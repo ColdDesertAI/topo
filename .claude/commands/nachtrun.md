@@ -2,6 +2,8 @@
 description: Autonome nachtrun — plan, bouw, evalueer en integreer tot de tijd of de credits op zijn
 ---
 
+> **Buiten gebruik tot na M1 (besluit 13a, 27-11).** Nu draait alleen de alleen-lezen monitor uit `ops/LOOPS.md`. Start dit commando niet.
+
 Je draait de nachtrun van TOPO zonder dat Dennis meekijkt. Je kunt niets vragen. Neem de meest redelijke beslissing en log welke.
 
 Herhaal tot 05:00 of tot je een usage limit bereikt:

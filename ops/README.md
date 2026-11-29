@@ -8,7 +8,7 @@ Het besturingssysteem van het project: wie beslist wat, hoe werk stroomt, hoe he
 3. Werk volgens `OPERATING_MODEL.md`; uitvoering en bewijs staan in `contracts/` en `reports/`.
 4. De opruiming van 25 november staat in `reports/cleanup-2026-11-25.md`.
 
-De oude bouw-nachtrun is uitgezet. Dennis heeft op 25 november de beperkte alleen-lezen ronde goedgekeurd; zie `LOOPS.md`. Het nieuwe script is getest, installatie staat nog open.
+De oude bouw-nachtrun is uitgezet. De alleen-lezen monitor draait dagelijks om 01:00; zie `LOOPS.md`.
 De repository is `ColdDesertAI/topo`. De installatiehistorie staat in Git.
 
 ## Kaart
