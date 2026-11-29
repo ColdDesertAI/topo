@@ -5,7 +5,7 @@
 - Taakbranches: `t/BL-123-korte-naam`, leven ≤ 3 dagen, één taak per branch.
 - Geen bouwende nachtrun (sinds 25-11). Automatisch werk loopt via de wekelijkse review (`LOOPS.md`): rapport + kleine fix-PR's, nooit automatisch mergen.
 - Langlopende branches alleen voor assets: `art/master`. Code gaat altijd via taakbranches.
-- **Maximaal 5 open taakbranches.** Zijn het er meer, dan gaat de nachtrun eerst integreren voordat er iets nieuws gebouwd wordt.
+- **Maximaal 5 open taakbranches.** Zijn het er meer, dan integreert de regie eerst voordat er iets nieuws gebouwd wordt.
 - Een land in ontwikkeling krijgt geen eigen langlopende branch. Het landpakket gaat in kleine PR's naar `main` achter een flag (`lands.<id>.status = "draft"`) en is pas zichtbaar na G4.
 
 ## 2. Commits en PR's

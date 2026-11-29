@@ -1,6 +1,6 @@
 # Onderhoud en optimalisatie
 
-## Wekelijks (in de nachtrun van maandag)
+## Wekelijks (in de weekreview op vrijdag, `LOOPS.md`)
 - `npm outdated` en `npm audit`: patch- en minor-updates als S-taak met tests. Majors komen als `idee` in de backlog.
 - Open branches > 3 dagen oud: integreren of sluiten
 - `docs/` controleren: nieuwe statusdocumenten? Verplaatsen en een les vastleggen

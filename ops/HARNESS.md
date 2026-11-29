@@ -49,7 +49,7 @@ Zijpaden: `review → fail(n) → bezig` · `fail(3) → idee (herplannen)` · `
 
 **Credits: de regels**
 1. **Eén bouwer per scope.** Claude Code en Codex nooit tegelijk aan hetzelfde.
-2. **Nachtrun binnen één 5-uursvenster**, start 01:00. Het venster is om 06:00 gereset, zodat jij overdag de volle capaciteit hebt.
+2. **Nachtrun binnen één 5-uursvenster** (geldt pas als de bouwende nachtrun na M1 terugkomt, besluit 13a; nu draait alleen de alleen-lezen monitor uit `LOOPS.md`), start 01:00. Het venster is om 06:00 gereset, zodat jij overdag de volle capaciteit hebt.
 3. **Context-hygiëne:** `/clear` tussen taken. Lees alleen de bestanden uit het contract. Laat subagents zoeken, niet de hoofdagent.
 4. **CLAUDE.md onder 60 regels.** Alles wat elke sessie geladen wordt, kost elke sessie credits.
 5. **Failover:** meldt Claude een usage limit, dan pakt Codex de volgende `ready`-taak met hetzelfde contract (`ops/scripts/nightly.sh`). De evaluator blijft Claude.
@@ -58,7 +58,7 @@ Zijpaden: `review → fail(n) → bezig` · `fail(3) → idee (herplannen)` · `
 ## 5. Bestanden en tools
 - Subagents: `.claude/agents/planner.md`, `evaluator.md`, `design-critic.md`
 - Commands: `.claude/commands/nachtrun.md`, `taak.md`, `brief.md`, `weekreview.md`, `nieuw-land.md`, `retro.md`
-- Headless: `ops/scripts/nightly.sh` (claude `-p`, git worktree, `gh pr create`, Telegram)
+- Headless: `ops/scripts/nightly.sh` is nu een alleen-lezen monitor (`LOOPS.md`). De bouwende variant (claude `-p`, worktree, PR, Telegram) komt pas na M1 terug (besluit 13a).
 - Hermes: plant de nachtrun, stuurt de brief door en houdt de Telegram-lijn naar Dennis open. Hermes bouwt zelf niet aan TOPO.
 - Paperclip: niet nodig voor TOPO. De backlog in de repo is de takenlijst.
 
