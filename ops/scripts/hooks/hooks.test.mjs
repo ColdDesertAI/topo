@@ -18,6 +18,10 @@ const repoNoReport = path.join(tmp, 'r-none');
 const repoFail = path.join(tmp, 'r-fail');
 const repoPass = path.join(tmp, 'r-pass');
 const repoOther = path.join(tmp, 'r-other');
+const mainCo = path.join(tmp, 'main-co');   // 'hoofdcheckout' op main
+const wtNone = path.join(tmp, 'wt-none');   // worktree zonder rapport, branch t/BL-041a-demo
+const mainCo2 = path.join(tmp, 'main-co2');
+const wtPass = path.join(tmp, 'wt-pass');   // worktree met VERDICT: PASS
 
 function mkRepo(dir, branch, report) {
   fs.mkdirSync(dir, { recursive: true });
@@ -37,6 +41,12 @@ before(() => {
   mkRepo(repoFail, 't/BL-041a-demo', 'VERDICT: FAIL\n| 1 | a | b | PASS | x |\n| 2 | a | b | PASS | x |\n');
   mkRepo(repoPass, 't/BL-041a-demo', '# Rapport\nVERDICT: PASS\n| 1 | a | b | PASS | x |\n');
   mkRepo(repoOther, 'feature/x', null);
+  mkRepo(mainCo, 'main', null);
+  execFileSync('git', ['-C', mainCo, 'worktree', 'add', '-q', '-b', 't/BL-041a-demo', wtNone]);
+  mkRepo(mainCo2, 'main', null);
+  execFileSync('git', ['-C', mainCo2, 'worktree', 'add', '-q', '-b', 't/BL-041a-demo', wtPass]);
+  fs.mkdirSync(path.join(wtPass, 'ops', 'reports'), { recursive: true });
+  fs.writeFileSync(path.join(wtPass, 'ops', 'reports', 'eval-BL-041a.md'), 'VERDICT: PASS\n');
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -56,6 +66,10 @@ const CASES = {
     ['Write op index.html (absoluut)', { tool_name: 'Write', tool_input: { file_path: path.join(proj, 'index.html') }, cwd: proj }, 2],
     ['Edit op index.html (relatief)', { tool_name: 'Edit', tool_input: { file_path: 'index.html' }, cwd: proj }, 2],
     ['Write op src/v2/x.js', { tool_name: 'Write', tool_input: { file_path: path.join(proj, 'src/v2/x.js') }, cwd: proj }, 0],
+    ['CLAUDE_PROJECT_DIR=A, bestand in sibling-worktree B', { tool_name: 'Write', tool_input: { file_path: path.join(wtNone, 'index.html') }, cwd: mainCo }, 2, { CLAUDE_PROJECT_DIR: mainCo }],
+    ['INDEX.html (hoofdletters)', { tool_name: 'Write', tool_input: { file_path: path.join(proj, 'INDEX.html') }, cwd: proj }, 2],
+    ['INDEX.html in sibling-worktree', { tool_name: 'Edit', tool_input: { file_path: path.join(wtNone, 'INDEX.html') }, cwd: mainCo }, 2, { CLAUDE_PROJECT_DIR: mainCo }],
+    ['src/v2/index.html in sibling-worktree', { tool_name: 'Edit', tool_input: { file_path: path.join(wtNone, 'src/v2/index.html') }, cwd: mainCo }, 0, { CLAUDE_PROJECT_DIR: mainCo }],
     ['Write op src/v2/index.html', { tool_name: 'Write', tool_input: { file_path: path.join(proj, 'src/v2/index.html') }, cwd: proj }, 0],
   ],
   'guard-bigread': () => [
@@ -63,6 +77,10 @@ const CASES = {
     ['Read docs/DECISIONS.md zonder limit', { tool_name: 'Read', tool_input: { file_path: path.join(proj, 'docs/DECISIONS.md') }, cwd: proj }, 2],
     ['Read index.html limit 200', { tool_name: 'Read', tool_input: { file_path: path.join(proj, 'index.html'), limit: 200 }, cwd: proj }, 0],
     ['Read ander bestand', { tool_name: 'Read', tool_input: { file_path: path.join(proj, 'README.md') }, cwd: proj }, 0],
+    ['Read index.html in sibling-worktree zonder limit', { tool_name: 'Read', tool_input: { file_path: path.join(wtNone, 'index.html') }, cwd: mainCo }, 2, { CLAUDE_PROJECT_DIR: mainCo }],
+    ['Read DECISIONS.md hoofdletters/sibling zonder limit', { tool_name: 'Read', tool_input: { file_path: path.join(wtNone, 'docs/decisions.md') }, cwd: mainCo }, 2, { CLAUDE_PROJECT_DIR: mainCo }],
+    ['Read INDEX.html zonder limit', { tool_name: 'Read', tool_input: { file_path: path.join(proj, 'INDEX.html') }, cwd: proj }, 2],
+    ['Read sibling index.html limit 200', { tool_name: 'Read', tool_input: { file_path: path.join(wtNone, 'index.html'), limit: 200 }, cwd: mainCo }, 0, { CLAUDE_PROJECT_DIR: mainCo }],
     ['Read index.html limit 401', { tool_name: 'Read', tool_input: { file_path: path.join(proj, 'index.html'), limit: 401 }, cwd: proj }, 2],
   ],
   'guard-git': () => [
@@ -93,13 +111,21 @@ const CASES = {
     ['VERDICT: PASS', bash('gh pr create --fill', repoPass), 0],
     ['andere branch niet geblokkeerd', bash('gh pr create --fill', repoOther), 0],
     ['ander commando', bash('git status', repoNoReport), 0],
+    ['--head vanuit main-checkout, geen rapport', bash('gh pr create --head t/BL-041a-demo --fill', mainCo), 2],
+    ['-H vanuit main-checkout, geen rapport', bash('gh pr create -H t/BL-041a-demo --fill', mainCo), 2],
+    ['--head= vanuit main-checkout, geen rapport', bash('gh pr create --head=t/BL-041a-demo --fill', mainCo), 2],
+    ['cd worktree && gh pr create, geen rapport', bash(`cd ${wtNone} && gh pr create --fill`, mainCo), 2],
+    ['--head vanuit main-checkout, rapport PASS in worktree', bash('gh pr create --head t/BL-041a-demo --fill', mainCo2), 0],
+    ['cd worktree && gh pr create, rapport PASS in worktree', bash(`cd ${wtPass} && gh pr create --fill`, mainCo2), 0],
+    ['--head niet-BL-branch vanuit main', bash('gh pr create --head feature/x --fill', mainCo), 0],
+    ['main-checkout zonder --head blijft doorgelaten', bash('gh pr create --fill', mainCo), 0],
   ],
 };
 
 function failures(dir, hook) {
   const bad = [];
-  for (const [name, payload, want] of CASES[hook]()) {
-    const r = run(dir, hook, JSON.stringify(payload));
+  for (const [name, payload, want, env] of CASES[hook]()) {
+    const r = run(dir, hook, JSON.stringify(payload), env);
     if (r.code !== want) bad.push(name);
   }
   return bad;
@@ -107,9 +133,9 @@ function failures(dir, hook) {
 
 for (const hook of HOOKS) {
   describe(hook, () => {
-    for (const [name, payload, want] of CASES[hook]()) {
+    for (const [name, payload, want, env] of CASES[hook]()) {
       test(`${name} -> exit ${want}`, () => {
-        const r = run(DIR, hook, JSON.stringify(payload));
+        const r = run(DIR, hook, JSON.stringify(payload), env);
         assert.equal(r.code, want, r.stderr);
         if (want === 2) {
           const lines = r.stderr.trim().split('\n');
