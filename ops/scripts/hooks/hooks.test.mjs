@@ -22,6 +22,8 @@ const mainCo = path.join(tmp, 'main-co');   // 'hoofdcheckout' op main
 const wtNone = path.join(tmp, 'wt-none');   // worktree zonder rapport, branch t/BL-041a-demo
 const mainCo2 = path.join(tmp, 'main-co2');
 const wtPass = path.join(tmp, 'wt-pass');   // worktree met VERDICT: PASS
+const mainCo3 = path.join(tmp, 'main-co3'); // main-checkout met oude PASS
+const wtFail = path.join(tmp, 'wt-fail');   // worktree met VERDICT: FAIL
 
 function mkRepo(dir, branch, report) {
   fs.mkdirSync(dir, { recursive: true });
@@ -47,6 +49,10 @@ before(() => {
   execFileSync('git', ['-C', mainCo2, 'worktree', 'add', '-q', '-b', 't/BL-041a-demo', wtPass]);
   fs.mkdirSync(path.join(wtPass, 'ops', 'reports'), { recursive: true });
   fs.writeFileSync(path.join(wtPass, 'ops', 'reports', 'eval-BL-041a.md'), 'VERDICT: PASS\n');
+  mkRepo(mainCo3, 'main', 'VERDICT: PASS\n');
+  execFileSync('git', ['-C', mainCo3, 'worktree', 'add', '-q', '-b', 't/BL-041a-demo', wtFail]);
+  fs.mkdirSync(path.join(wtFail, 'ops', 'reports'), { recursive: true });
+  fs.writeFileSync(path.join(wtFail, 'ops', 'reports', 'eval-BL-041a.md'), 'VERDICT: FAIL\n');
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -102,6 +108,10 @@ const CASES = {
     ['gecombineerd ; push main', bash('echo hi; git push origin main'), 2],
     ['commit -m met "add ." in bericht', bash('git commit -m "fix: git add . en -a uitgelegd"'), 0],
     ['commit -m zonder -a', bash('git add ops/x.md && git commit -m "BL-053 x"'), 0],
+    ['commit -mupdate (a in bericht)', bash('git commit -mupdate'), 0],
+    ['commit -qmfix-a', bash('git commit -qmfix-a'), 0],
+    ['commit -Fpad/a.txt', bash('git commit -Fpad/a.txt'), 0],
+    ['commit -qam x', bash('git commit -qam x'), 2],
     ['push branch met main in naam', bash('git push origin t/BL-1-main-fix'), 0],
     ['git -C pad add .', bash('git -C /x add .'), 2],
   ],
@@ -117,6 +127,8 @@ const CASES = {
     ['cd worktree && gh pr create, geen rapport', bash(`cd ${wtNone} && gh pr create --fill`, mainCo), 2],
     ['--head vanuit main-checkout, rapport PASS in worktree', bash('gh pr create --head t/BL-041a-demo --fill', mainCo2), 0],
     ['cd worktree && gh pr create, rapport PASS in worktree', bash(`cd ${wtPass} && gh pr create --fill`, mainCo2), 0],
+    ['--head: FAIL in worktree wint van oude PASS in main', bash('gh pr create --head t/BL-041a-demo --fill', mainCo3), 2],
+    ['cd worktree met FAIL, oude PASS in main', bash(`cd ${wtFail} && gh pr create --fill`, mainCo3), 2],
     ['--head niet-BL-branch vanuit main', bash('gh pr create --head feature/x --fill', mainCo), 0],
     ['main-checkout zonder --head blijft doorgelaten', bash('gh pr create --fill', mainCo), 0],
   ],

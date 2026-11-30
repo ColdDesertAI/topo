@@ -50,9 +50,12 @@ function check(seg) {
     for (const a of args) {
       if (skip) { skip = false; continue; }
       if (a === '--all') return 'git commit --all/-a is niet toegestaan. Voeg eigen paden toe met git add <pad>.';
-      if (/^-[A-Za-z]+$/.test(a)) {
-        if (a.includes('a')) return 'git commit --all/-a is niet toegestaan. Voeg eigen paden toe met git add <pad>.';
-        if (/[mFCct]$/.test(a)) skip = true;
+      if (/^-[^-]/.test(a)) {
+        // Korte opties: na m/F/C/c/t is de rest van het token (of het volgende token) het argument.
+        for (let i = 1; i < a.length; i++) {
+          if (a[i] === 'a') return 'git commit --all/-a is niet toegestaan. Voeg eigen paden toe met git add <pad>.';
+          if ('mFCct'.includes(a[i])) { if (i === a.length - 1) skip = true; break; }
+        }
       } else if (/^--(message|file|reuse-message|reedit-message|author|date|template)$/.test(a)) skip = true;
     }
   } else if (sub === 'add') {

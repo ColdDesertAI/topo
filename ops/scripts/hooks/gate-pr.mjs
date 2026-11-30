@@ -82,12 +82,13 @@ for (const base of [eff, cwd0]) {
   const top = git(base, 'rev-parse', '--show-toplevel');
   dirs.push(top.status === 0 ? top.stdout.trim() : base);
 }
+// Het eerste gevonden rapport (worktree van de branch gaat voor) beslist; een oudere PASS elders telt dan niet.
 let ok = false;
 for (const d of dirs) {
-  try {
-    const f = path.join(d, 'ops', 'reports', `eval-BL-${id}.md`);
-    if (fs.readFileSync(f, 'utf8').split(/\r?\n/).some(l => l.trim() === 'VERDICT: PASS')) { ok = true; break; }
-  } catch { /* ontbreekt */ }
+  let txt;
+  try { txt = fs.readFileSync(path.join(d, 'ops', 'reports', `eval-BL-${id}.md`), 'utf8'); } catch { continue; }
+  ok = txt.split(/\r?\n/).some(l => l.trim() === 'VERDICT: PASS');
+  break;
 }
 if (!ok) {
   process.stderr.write(`Geblokkeerd: ops/reports/eval-BL-${id}.md ontbreekt of heeft geen regel "VERDICT: PASS". Laat eerst de evaluator toetsen.\n`);
