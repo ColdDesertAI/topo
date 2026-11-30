@@ -3,6 +3,9 @@
 **Doel (1 zin):**
 **Waarom nu (target/mijlpaal):**
 **Bouwer:** Claude Code (Sonnet) / Codex · **Evaluator:** evaluator-subagent · **Max runs:** 1/3
+**Budget:** max. __ minuten en max. __ builder-iteraties (verplicht).
+**Voortgang:** `ops/progress/BL-___.md` (uit `ops/progress/_TEMPLATE.md`).
+**Exit-regel:** zelfde fout 2× of budget op = stop. Noteer in PROGRESS en `ops/STATE.md` en escaleer naar de regie. Niet zelf een derde poging doen.
 
 ## Scope
 - Wel:
