@@ -47,3 +47,5 @@ Formaat:
 - 27-11 UK-01c VK en Ierland in Frankrijk-vorm gebouwd (hoofdsessie), evaluator PASS; na evaluatie staand-layout, 3 labels en 'Welk meer' gefixt. Wacht op G4.
 - 2026-11-27 Claude (hoofdsessie) — FR-04 na G4 gemerged (#131) en live op /frankrijk/; live-bestand byte-gelijk, oefenkaart-e2e OK op live versie.
 - 2026-11-28 Claude (CoS) — besluiten Dennis 28-11: geen oefenkaarten in het portal, Frankrijk pas als volwaardig land na compleet artwork (FR-05); BL-010 speeltest vandaag; PR #127 akkoord.
+2026-11-29 | claude/opus + builder/sonnet + evaluator/opus | taak | BL-053 | PASS | mid | 4 hooks + 63 stdin-tests; r1 FAIL (gate-pr negeerde --head/-H/cd vanuit main; guard-index/bigread alleen CLAUDE_PROJECT_DIR, niet de worktree, en hoofdlettergevoelig) → r2 PASS; rooktest claude -p weigerde Edit op index.html
+- 2026-11-30 Claude (regie) — DECIDE 18–20: BL-053 Codex-P2-fixes (commit -m<bericht>, FAIL in doel-worktree), eval r3 PASS; hooks-hardening hernummerd BL-054 → BL-055; #134 (BL-054 design-critic) gemerged, bouwen na BL-007; Idee 004 → BL-056 (#136).
