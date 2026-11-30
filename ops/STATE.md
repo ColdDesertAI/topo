@@ -27,7 +27,7 @@ M0 sluit zodra Hermes crit. 3 PASS geeft (besluit 27-11, 1a); BL-046 is live (PR
 5. Parallel (Codex): FR-01/FR-02 als data naar `src/lands/fr/` (status draft).
 
 ## Harness
-- BL-053 hooks (`.claude/settings.json`, `ops/scripts/hooks/`): eval r3 PASS 30-11, gemerged na akkoord Dennis (DECIDE 18). Let op: in cloud-sessies laden de hooks niet vanzelf (BL-055). Hardening-gaten → BL-055. Codex-P2 (commit -m…, FAIL in doel-worktree) gefikst 30-11.
+- BL-053 hooks (`.claude/settings.json`, `ops/scripts/hooks/`): eval r3 PASS 30-11, gemerged na akkoord Dennis (DECIDE 18). Codex-P2-fixes 30-11. Hardening-gaten → BL-055; let op: in cloud-sessies laden de hooks niet vanzelf.
 
 ## Afspraken
 - Docs-only PR's mag de regie zelf mergen; site-wijzigingen via evaluator-PASS en G4.
