@@ -1,0 +1,25 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/ops/scripts/hooks/guard-index.mjs" }
+        ]
+      },
+      {
+        "matcher": "Read",
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/ops/scripts/hooks/guard-bigread.mjs" }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/ops/scripts/hooks/guard-git.mjs" },
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/ops/scripts/hooks/gate-pr.mjs" }
+        ]
+      }
+    ]
+  }
+}

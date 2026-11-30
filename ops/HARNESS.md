@@ -61,6 +61,7 @@ Zijpaden: `review → fail(n) → bezig` · `fail(3) → idee (herplannen)` · `
 - Headless: `ops/scripts/nightly.sh` is nu een alleen-lezen monitor (`LOOPS.md`). De bouwende variant (claude `-p`, worktree, PR, Telegram) komt pas na M1 terug (besluit 13a).
 - Hermes: plant de nachtrun, stuurt de brief door en houdt de Telegram-lijn naar Dennis open. Hermes bouwt zelf niet aan TOPO.
 - Paperclip: niet nodig voor TOPO. De backlog in de repo is de takenlijst.
+- Hooks: `.claude/settings.json`, zie `ops/scripts/hooks/`
 
 ## 6. Harness-onderhoud
 Na elke modelupgrade (een nieuwe Claude- of Codex-versie) volgt een retro-vraag: welke regels en stappen zijn nu overbodig? Haal weg wat het model zelf al goed doet. Een harness hoort met de tijd lichter te worden, niet zwaarder.

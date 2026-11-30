@@ -23,6 +23,7 @@
     "build:v3": "TOPO_V3_RELEASE=1 node scripts/build-v3-preview.mjs",
     "test:fr": "node scripts/land/oefenkaart-e2e.mjs src/lands/fr/app/oefenkaart.html 44 \"Topo Frankrijk\"",
     "test:uk-ie": "node scripts/land/uk-ie-check.mjs && node scripts/land/uk-ie-build.mjs && node scripts/land/uk-ie-e2e.mjs",
+    "test:hooks": "node --test ops/scripts/hooks/hooks.test.mjs",
     "test:characterization": "node --test --test-concurrency=1 tests/characterization/*.test.mjs"
   },
   "devDependencies": {

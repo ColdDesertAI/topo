@@ -1,6 +1,6 @@
 # STATE — huidige stand
 
-Bijgewerkt: 27 november 2026, Claude Code (weekreview 48). Historie: `RUNLOG.md`. Max. 60 regels, overschrijven.
+Bijgewerkt: 29 november 2026, Claude Code (BL-053). Historie: `RUNLOG.md`. Max. 60 regels, overschrijven.
 
 ## Nu
 M0 sluit zodra Hermes crit. 3 PASS geeft (besluit 27-11, 1a); BL-046 is live (PR #124, `c41f241`). Speeltest BL-010 → M1, datum vóór 11-12 (Dennis). Daarna M1 met BL-007. Bouwende nachtrun pas na M1 (3a). Koers en besluiten: `ops/ROADMAP.md` §Koers, `docs/DECISIONS.md` 26-11 en 27-11.
@@ -25,6 +25,9 @@ M0 sluit zodra Hermes crit. 3 PASS geeft (besluit 27-11, 1a); BL-046 is live (PR
 3. BL-010 speeltest — **za 28-11** (Dennis, 2 kinderen, echte iPad 9 mee); daarna verwerken volgens `docs/qa/usability-v3/RELEASE_ACCEPTANCE.md`.
 4. Daarna M1 stap 2: catalogus en learning/rewards extraheren (`docs/v3/ARCHITECTUUR.md` §2). Contract volgt na BL-007 PASS.
 5. Parallel (Codex): FR-01/FR-02 als data naar `src/lands/fr/` (status draft).
+
+## Harness
+- BL-053 hooks (`.claude/settings.json`, `ops/scripts/hooks/`): eval r3 PASS 30-11, gemerged na akkoord Dennis (DECIDE 18). Codex-P2-fixes 30-11. Hardening-gaten → BL-055; let op: in cloud-sessies laden de hooks niet vanzelf.
 
 ## Afspraken
 - Docs-only PR's mag de regie zelf mergen; site-wijzigingen via evaluator-PASS en G4.
