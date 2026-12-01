@@ -90,11 +90,14 @@ export function splitSite(dir, { maxHtml = 2e6 } = {}) {
   // riding along on the bar. The bar always runs to 100%, the loader stays at least 1.2 s (the 0.4 s ride-out included,
   // so a warm start stays ≈ 1.2 s), at 100% the Vespa rides out to the right, then the loader fades and leaves the tree. At most 6 s (fallback: the loader never hangs).
   // prefers-reduced-motion: no Vespa, no ride, only bar and fade.
+  // BL-059: the lavender page colour only while loading (html:not(.v3Shown)). A background on <html> stops the body's
+  // background (the V3 landscape) from spreading to the whole window, so on a screen shorter than the window (e.g. the
+  // finish screen on a tall desktop) the landscape stopped at the end of <body> and a lavender band showed below it.
   const vespaBuf = readFileSync(vespaSrc);
   const vespaName = createHash('sha256').update(vespaBuf).digest('hex').slice(0, 16) + '.webp';
   if (!written.has(vespaName)) { writeFileSync(join(out, vespaName), vespaBuf); written.set(vespaName, vespaBuf.length); bytes += vespaBuf.length; }
   const vespaUrl = 'assets/' + vespaName;
-  const css = '<style>html{background:#f4f1fd}#v3Loader{--p:0;position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;justify-items:center;gap:30px;background:#f4f1fd;visibility:visible;overflow:hidden;transition:opacity .25s ease;font:800 40px/1 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;letter-spacing:.04em;color:#2a2440}'
+  const css = '<style>html:not(.v3Shown){background:#f4f1fd}#v3Loader{--p:0;position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;justify-items:center;gap:30px;background:#f4f1fd;visibility:visible;overflow:hidden;transition:opacity .25s ease;font:800 40px/1 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;letter-spacing:.04em;color:#2a2440}'
     + '#v3Loader .v3Track{position:relative;width:min(260px,70vw);height:6px;margin-top:56px}'
     + '#v3Loader i{display:block;position:absolute;inset:0;border-radius:3px;background:#e2dcfb;overflow:hidden}#v3Loader i::after{content:"";position:absolute;inset:0 auto 0 0;width:calc(var(--p)*100%);border-radius:3px;background:#6a52e0}'
     + '#v3Loader img{position:absolute;bottom:4px;left:calc(var(--p)*(100% - 84px));width:84px;height:56px;max-width:none;pointer-events:none;transition:transform .4s cubic-bezier(.55,0,.85,.45)}'
