@@ -4,6 +4,10 @@ import {createHash} from 'node:crypto';
 // Historical source audits may exclude ONLY the exact two NINO favicon links (replaced the PR65 icons on 7 November 2026).
 // Verify pinned binary hashes first; arbitrary contents inside the marker fail.
 export function withoutMicroIcons(html){
+ // BL-058 (1-12): goedgekeurde drempel 3→2 voor "Goed onthouden" (besluit Dennis).
+ {const now="a.streak>=2?'Goed onthouden'",old="a.streak>=3?'Goed onthouden'",n=html.split(now).length-1,o=html.split(old).length-1;
+  // Idempotent: the helpers nest, so a second pass sees the already restored (old) expression exactly once.
+  if(n===1&&o===0)html=html.replace(now,()=>old);else if(!(n===0&&o===1))throw Error(`BL-058 threshold expression expected exactly once, found new ${n}, old ${o}`);}
  html=withoutCplus(withoutV2(html));
  if(!html.includes('<!-- BEGIN NINO MICRO ICONS -->'))return html;
  const files=[['NINO-favicon-16.png','3a3e320851dbdd3c87210cba284aade1d95f8efdb0a677f82600c2b372272143'],['NINO-favicon-32.png','3f737bc4f4910f16f7065f73fcfc9dff76b33718ee4f4ad7706b00a006aba1d9']];
