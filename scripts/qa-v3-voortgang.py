@@ -27,7 +27,7 @@ DEMOS = ['bezig', 'afgerond', 'alles']
 
 READ_JS = '''() => { const v = document.querySelector('.v3View-voortgang'), vis = e => e && e.getBoundingClientRect().width > 1 && e.checkVisibility();
   // Independent reading of the V2 skill history with the V2 paspoort rules.
-  const label = a => !a ? 'Nog oefenen' : a.streak === 0 ? 'Herhalen' : a.due <= Date.now() ? 'Opfrissen' : a.streak >= 3 ? 'Goed onthouden' : 'Op weg';
+  const label = a => !a ? 'Nog oefenen' : a.streak === 0 ? 'Herhalen' : a.due <= Date.now() ? 'Opfrissen' : a.streak >= 2 ? 'Goed onthouden' : 'Op weg';
   const expect = Object.fromEntries(ITEMS.map(i => { const s = state.route.items[i.id]?.skills || {}, f = label(s.point), n = label(s.write);
     return [i.id, f === 'Goed onthouden' && n === 'Goed onthouden' ? 'beheerst' : f !== 'Nog oefenen' || n !== 'Nog oefenen' ? 'bezig' : 'nog']; }));
   const svg = v?.querySelector('svg.v3VgMap'), shown = {};
