@@ -2,7 +2,7 @@
 
 Branch `claude/project-thread-v633au` @ `53d2401`, basis `288d889`. Evaluator, 2026-12-01. Alles is zelf gedraaid in schone worktrees van HEAD en van de basis (node_modules gesymlinkt), één test tegelijk.
 
-VERDICT: FAIL
+VERDICT: PASS (ronde 2, zie onderaan; ronde 1 was FAIL)
 
 | # | Criterium | Methode | Resultaat | Bewijs |
 |---|---|---|---|---|
@@ -38,3 +38,35 @@ Over de strengheid: inhoudelijk is de stap strikt. Hij matcht één exacte expre
 
 ## Les
 Een "herstelstap voor historische tests" in een gedeelde bron-helper raakt ook elk script dat die helper gebruikt om bestanden te **schrijven**. Controleer bij een uitzondering in `*-source.mjs` altijd met `grep -rn <helper> scripts/embed-*.mjs scripts/build.mjs` of de helper in het buildpad zit, en draai `npm run build` op een schone worktree vóór de PASS-claim.
+
+---
+
+# Ronde 2 (HEAD `c6ea8c3`: fix `8f0ea4a` + Amendement 2)
+
+VERDICT: PASS
+
+Alles opnieuw gedraaid, één tegelijk, in een schone worktree van `c6ea8c3`. De basis is gemeten in een worktree van `288d889`.
+
+| # | Criterium | Methode | Resultaat | Bewijs |
+|---|---|---|---|---|
+| 1 | De vier labelgevallen | `qa-bl058-speelpad.mjs` (via `TOPO_V3.voortgang.passport()`, dat `#masteryGrid` leest) | PASS | Exit 0. Er zijn nieuwe asserts voor streak 1 = "Op weg" en streak 0 = "Herhalen" (due in de toekomst), naast de bestaande voor Goed onthouden en Opfrissen. **Mutatietoets:** preview gekopieerd met `a.streak===0?'Herhalen'` → `===-1`: exit 1 ("streak 0 geen Herhalen: Op weg/Opfrissen"). `'Op weg'` → `'Op wegX'`: exit 1 ("streak 1 geen Op weg"). De asserts vangen dus echte fouten en wijzen naar de juiste plekken. |
+| 2 | Speelpad 6/45, 6/6, stippen, legenda, pizza 100 | idem | PASS | Exit 0. De nulmeting uit ronde 1 (basis exit 1) blijft geldig, want het speelpaddeel is ongewijzigd. |
+| 3 | Na due → Opfrissen/bezig | idem | PASS | Exit 0. |
+| 4 | Bron en pin | `assemble-index.mjs`, `npm run lint` | PASS | assemble: "matches pin" f7fdaf24…, exit 0. Lint exit 0. |
+| 5 | Geen regressie | `npm test` per segment; `qa-v3-paspoort.mjs` | PASS | 20 van 21 segmenten zijn 0, ook schoolblad, discovery-map, map-hit en focus-mode. Alleen `nino-art.test.mjs` is 1, en die faalt identiek op de basis (ondiepe historie, 8a704cb). qa-v3-paspoort: 0 fouten. |
+| 6 | QA-script drempel | diff | PASS | Ongewijzigd sinds ronde 1 (`streak >= 2`). |
+| 7 | Besluit vastgelegd | DECISIONS | PASS | Ongewijzigd sinds ronde 1. |
+| 8 | `npm run build` laat de drempel staan | build + hashvergelijking | PASS | `npm run build` exit 0. De sha256 van `index.html` en alle `output/html/*.html` is voor en na de build identiek. `git status` is schoon. De drempel in index.html blijft `a.streak>=2?'Goed onthouden'`. (Ronde 1: exit 1 en de drempel ging terug naar 3.) |
+
+**Strengheid en plaatsing van `restoreBL058Threshold`** (`scripts/focus-source.mjs`):
+- **Streng:** de functie matcht één letterlijke expressie en eist precies 1× nieuw en 0× oud (vervangt dan) of 0× nieuw en 1× oud (no-op). In elk ander geval gooit hij een fout. Geen regex, geen ruimere uitzondering.
+- **Plaatsing:** grep in de hele repo (buiten `node_modules`) vindt alleen de definitie, `map-hit-source.mjs` (`restoreLegacyMapHit`) en `focus-mode.test.mjs`. `restoreLegacyMapHit` wordt alleen gebruikt door `map-hit.test`, `schoolblad.test`, `discovery-map.test` en `audit-release-1-2`. Geen `embed-*.mjs` en geen `build.mjs`. `withoutMicroIcons` en `withoutFocus` zijn terug in de basisvorm.
+- **Opmerking:** `restoreLegacyMapHit` is een gedeelde audit-adapter. Elke toekomstige aanroeper erft dus deze herstelstap. Dat is acceptabel zolang die adapter niet in een schrijfpad belandt.
+
+**Audits buiten scope (Amendement 2), zelf gemeten:** `audit-nino-v2`, `audit-map-picker-revision` en `audit-release-1-2` geven exit 1 op zowel `288d889` als `c6ea8c3`. `audit-release-1-2` stopt al vóór de BL-058-code op "nino-guide.webp … not in 047f743" (ondiepe historie). Die audit kan de nieuwe herstelstap hier dus niet bevestigen of ontkrachten.
+
+**Scope:** commit `8f0ea4a` raakt alleen paden die Amendement 2 toestaat (`focus-source.mjs`, `map-hit-source.mjs`, `focus-mode.test.mjs`, `qa-bl058-speelpad.mjs`, progress).
+
+**Buiten scope (r2):** het herstel van de historie-audits (ondiepe clone) blijft een backlog-idee. Voor een volledige `release:check` is een volledige clone nodig.
+
+**Les (r2):** test nieuwe QA-asserts met een mutatie (een kopie van de preview met één bewust kapot label) voordat je ze als bewijs accepteert. Twee mutaties kostten hier minder dan een minuut en toonden aan dat de asserts de juiste plekken raken.
