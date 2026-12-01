@@ -7,6 +7,7 @@ Dit bestand is bewust kort, want het wordt elke sessie geladen. Lees de rest **a
 ## Altijd
 1. Begin met `ops/STATE.md` (≤ 60 regels: waar staan we, wat is de volgende taak).
 2. Werk aan **één** taak uit `ops/BACKLOG.md`, met een sprintcontract (`ops/templates/SPRINT_CONTRACT.md`). Geen contract betekent niet bouwen.
+   Per taak een voortgangsbestand `ops/progress/BL-xxx.md`: lees het bij de start en na elke compaction, werk het bij na elke stap. Zelfde fout 2× of budget op = stop en escaleer (exit-regel in het contract).
 3. Houd je aan de projectregels in `AGENTS.md` (geografie, `src/v2` en niet `index.html`, iPad 9 als ondergrens).
 4. Klaar betekent dat de **evaluator** (`.claude/agents/evaluator.md`) PASS geeft. Je keurt je eigen werk nooit goed.
 5. Sluit af door `ops/STATE.md` bij te werken, één regel aan `ops/RUNLOG.md` toe te voegen en een les (als die er is) in `ops/LEARNINGS.md` te zetten.
