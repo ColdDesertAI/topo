@@ -1,5 +1,5 @@
-// BL-057: speelpad-check. Hoofdstuk 1 foutloos (discover, point, write, gold) -> Voortgang toont 6 plekken beheerst.
-// Build first: node scripts/build-v3-preview.mjs. Run: node scripts/qa-bl057-speelpad.mjs. Exit code 1 on any failure.
+// BL-058: speelpad-check. Hoofdstuk 1 foutloos (discover, point, write, gold) -> Voortgang toont 6 plekken beheerst.
+// Build first: node scripts/build-v3-preview.mjs. Run: node scripts/qa-bl058-speelpad.mjs. Exit code 1 on any failure.
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 const {chromium}=createRequire(import.meta.url)('playwright');

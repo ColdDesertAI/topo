@@ -973,7 +973,7 @@ Dennis vraagt de voorgestelde alleen-lezen controleronde te implementeren. Verva
 **Decision** `/frankrijk/` en `/vk-ierland/` blijven buiten het portal (alleen directe link). Frankrijk komt pas in het portal als volwaardige broer van Italië (zelfde app, landpakket, M2), en pas zodra het artwork compleet is en het niveau van Italië haalt. Speeltest BL-010 draait za 28-11. **Reason** De oefenkaarten zijn wegwerp-UI voor de overhoring van 1-12; het portal toont alleen landen op Italië-niveau. **Status** ACTIVE (Dennis, 28-11, via het CoS-HQ). **Supersedes** —
 
 
-## 2026-12-01 — Paspoort: "Goed onthouden" bij 2× goed op rij (BL-057)
+## 2026-12-01 — Paspoort: "Goed onthouden" bij 2× goed op rij (BL-058)
 
 - **Besluit (Dennis, 1-12, optie A):** de drempel van 2026-11-09 (V3.0 Voortgang, streak ≥ 3) wordt streak ≥ 2. Een plek is beheerst als Vinden en Naam beide "Goed onthouden" zijn: streak ≥ 2 en due nog in de toekomst.
 - **Reden:** een foutloos hoofdstuk met goud geeft streak 2 per vaardigheid; met drempel 3 toonde dat 0/6 en pizza's op 75%.

@@ -14,7 +14,7 @@
  const mastery=$('details.mastery'),grid=$('#masteryGrid');
  let passEsc=null; // BL-041a: Esc handler of the last rendered Kennispaspoort, removed at the next render
 
- // BL-057: 'Goed onthouden' (= beheerst) is streak >= 2 in 05-app-kern.js (was 3, see DECISIONS 2026-12-01).
+ // BL-058: 'Goed onthouden' (= beheerst) is streak >= 2 in 05-app-kern.js (was 3, see DECISIONS 2026-12-01).
  // The V2 paspoort builds its table when opened; it is moved into Voortgang and rebuilt on every visit.
  function passport(){
   if(!mastery||!grid)return null;

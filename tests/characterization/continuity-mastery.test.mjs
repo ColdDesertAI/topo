@@ -38,7 +38,7 @@ test('completed pointing replay gives daily credit once per accepted answer, but
  b.clock.advance(86400000);b.ev('renderDailyGoal()');assert.equal(b.q('#dailyProgress').value,0,'new day shows zero without losing lifetime rewards');
 });
 
-test('knowledge passport and V3 mastery use both streaks >=2 (BL-057) and a strictly future due time',async t=>{
+test('knowledge passport and V3 mastery use both streaks >=2 (BL-058) and a strictly future due time',async t=>{
  const a=await boot(t);
  a.ev(`for(const mode of ['point','write'])for(let n=0;n<2;n++)TopoRoute.track(state.route,'city-1',mode,true,Date.now());
   for(const mode of ['point','write'])for(let n=0;n<(mode==='point'?1:2);n++)TopoRoute.track(state.route,'city-2',mode,true,Date.now());
