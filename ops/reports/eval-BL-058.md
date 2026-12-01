@@ -1,0 +1,40 @@
+# Evaluatie BL-058: Paspoort "Goed onthouden" bij 2× goed op rij
+
+Branch `claude/project-thread-v633au` @ `53d2401`, basis `288d889`. Evaluator, 2026-12-01. Alles is zelf gedraaid in schone worktrees van HEAD en van de basis (node_modules gesymlinkt), één test tegelijk.
+
+VERDICT: FAIL
+
+| # | Criterium | Methode | Resultaat | Bewijs |
+|---|---|---|---|---|
+| 1 | Label: streak 2 + due in de toekomst = Goed onthouden, streak 1 = Op weg, streak 0 = Herhalen, due ≤ nu = Opfrissen | `qa-bl058-speelpad.mjs` hoort deze vier gevallen via `#masteryGrid` te toetsen, plus de diff van de characterization-test | **FAIL (methode onvolledig)** | Het script toetst alleen "Goed onthouden" (streak 2) en "Opfrissen". "Op weg" (streak 1) en "Herhalen" (streak 0) zitten er niet in. Zelf nagemeten via `TOPO_V3.voortgang.passport()`, dat `#masteryGrid` leest: streak 2/due+1d = Goed onthouden/beheerst, 1 = Op weg/bezig, 0 = Herhalen/bezig, 2/due=nu = Opfrissen/bezig, 3 = beheerst. Het gedrag klopt dus. De diff van de characterization-test is correct (city-2 point streak 1 → bezig, interval 3 dagen). |
+| 2 | Speelpad: hoofdstuk 1 foutloos → 6 beheerst, 6 / 45, 6 / 6, stippen `v3St-beheerst`, Beheerst · 6, pizza 100 | `build-v3-preview` + `qa-bl058-speelpad.mjs`, met nulmeting | PASS | HEAD: exit 0 ("OK: hoofdstuk 1 foutloos = 6/45 …"). Basis (script gekopieerd): exit 1 met `Op weg/Op weg ×6`, teller 0 / 45, hoofdstuk 0 / 6, stippen false, Beheerst · 0, pizza 75,75. Screenshot op 1440×900 bevestigt 6 / 45, "Steden 1–6 6 / 6", 6 donkerpaarse stippen en Beheerst · 6. |
+| 3 | Na verstreken due terug naar Opfrissen/bezig | zelfde script | PASS | Exit 0. Het script zet `due = now-1`, waarna alles Opfrissen/bezig toont. |
+| 4 | Bron en pin consistent | `assemble-index.mjs`, `npm run lint` | PASS (los) | assemble: "matches pin" f7fdaf24…, exit 0. Lint exit 0. **Maar** zie FAIL-reden A: `npm run build` breekt precies deze consistentie. |
+| 5 | Geen regressie | `npm test` per segment; `qa-v3-paspoort.mjs` | **FAIL** | Alle 21 segmenten van `npm test` zijn 0, behalve `nino-art.test.mjs`. Die faalt identiek op de basis ("path … not in 8a704cb", ondiepe historie), dus dat is geen regressie. qa-v3-paspoort: 0 fouten. **Regressie buiten `npm test`:** `npm run build` is exit 0 op de basis en exit 1 op HEAD, en zet daarbij de drempel terug naar 3 (zie A). |
+| 6 | QA-script volgt de nieuwe drempel | diff | PASS | `scripts/qa-v3-voortgang.py`: `a.streak >= 2`. Kon het script niet draaien: python-playwright ontbreekt in deze omgeving. De diff is de vastgelegde methode. |
+| 7 | Besluit vastgelegd | DECISIONS | PASS | Nieuwe sectie "2026-12-01 — Paspoort: … (BL-058)" onderaan, met verwijzing naar 2026-11-09. Bestaande secties zijn niet gewijzigd. |
+
+## FAIL-redenen (concreet, reproduceerbaar)
+
+**A. De herstelstap in `scripts/focus-source.mjs` draait ook in het schrijfpad van de build en zet de goedgekeurde drempel terug.**
+`withoutMicroIcons()` wordt niet alleen in historische audits/tests gebruikt. Via `withoutFocus()` roept `scripts/embed-focus-mode.mjs` hem ook aan, en dat script schrijft `index.html` terug (`writeFileSync(file,html)`). `scripts/build.mjs` roept `embed-focus-mode.mjs` aan. Reproductie in een schone worktree van `53d2401`:
+```
+npm run build            # exit 1
+grep -o "a.streak>=[0-9]?'Goed onthouden'" index.html   # -> a.streak>=3?'Goed onthouden'
+sha256sum index.html     # 4b113f98… = de BASIS-pin, niet f7fdaf24…
+# check-syntax: "index.html differs from src/v2 + assets/v2"
+# git status: index.html + 6 output/html/* gewijzigd
+```
+Op de basis `288d889` is `npm run build` exit 0 en blijft de werkboom schoon. Gevolg: `npm run build` en dus ook `npm run release:check` zijn stuk, en wie de build draait zonder op de exitcode te letten, zet de oude drempel 3 terug in `index.html` en de output-kopieën.
+Over de strengheid: inhoudelijk is de stap strikt. Hij matcht één exacte expressie, controleert de telling (precies 1× nieuw of precies 1× oud, anders throw) en is idempotent. De **plaats** is echter te ruim: een uitzondering die alleen voor historische vergelijkingen bedoeld is, zit in een gedeelde helper die ook productiebestanden opbouwt. Die hoort in een aparte wrapper die alleen de testen/audits gebruiken (bijvoorbeeld in `schoolblad/discovery/map-hit/focus-mode`-tests of een `historical-source.mjs`), niet in `withoutMicroIcons`/`withoutFocus` die `embed-focus-mode.mjs` deelt.
+
+**B. Criterium 1 is niet volgens de contractmethode getoetst.** `scripts/qa-bl058-speelpad.mjs` bevat geen gevallen voor streak 1 → "Op weg" en streak 0 → "Herhalen". Omdat de characterization-harness stuk is (amendement), is het losse script de enige uitvoerbare toets, en die moet alle vier gevallen afdekken. Het gedrag zelf is correct (zelf gemeten, zie tabel), dus dit is een kleine aanvulling van twee asserts.
+
+## Buiten scope opgemerkt (→ backlog-idee)
+- `audit-map-picker-revision.mjs` en `audit-nino-v2.mjs` falen op basis én HEAD (assertion op historische bron). Geen regressie, maar daardoor is `release:check` ook los van BL-058 niet groen. Hoort bij het BL-007-/historie-terrein.
+- `nino-art.test.mjs` faalt door de ondiepe clone (commit 8a704cb ontbreekt). Een omgevingsprobleem, al gemeld.
+- `scripts/qa-v3-voortgang.py` is niet draaibaar zonder python-playwright in de omgeving.
+- Commits heten deels nog `BL-057:` (zie het hernummeren). Bij een squash naar één `BL-058:`-message vervalt dit.
+
+## Les
+Een "herstelstap voor historische tests" in een gedeelde bron-helper raakt ook elk script dat die helper gebruikt om bestanden te **schrijven**. Controleer bij een uitzondering in `*-source.mjs` altijd met `grep -rn <helper> scripts/embed-*.mjs scripts/build.mjs` of de helper in het buildpad zit, en draai `npm run build` op een schone worktree vóór de PASS-claim.
