@@ -38,6 +38,11 @@ if(r.fills.length!==6||r.fills.some(f=>f!=='100,100'))fail('pizza-cellen '+JSON.
 await p.evaluate(()=>{for(const id of ROUTE_CHAPTERS[0].itemIds)for(const m of ['point','write']){const s=state.route.items[id].skills[m];s.due=Date.now()-1;}TOPO_V3.go('oefenen');TOPO_V3.go('voortgang');});
 await p.waitForTimeout(900);r=await read();
 if(r.status.some(s=>s!=='bezig')||r.labels.some(l=>l!=='Opfrissen/Opfrissen'))fail('na due niet Opfrissen/bezig: '+r.labels+' '+r.status);
+// Criterium 1: streak 1 = "Op weg", streak 0 = "Herhalen" (Vinden), due in de toekomst.
+await p.evaluate(()=>{const [a,b]=ROUTE_CHAPTERS[0].itemIds,f=Date.now()+864e5;Object.assign(state.route.items[a].skills.point,{streak:1,due:f});Object.assign(state.route.items[b].skills.point,{streak:0,due:f});TOPO_V3.go('oefenen');TOPO_V3.go('voortgang');});
+await p.waitForTimeout(900);r=await read();
+if(r.labels[0].split('/')[0]!=='Op weg')fail('streak 1 geen Op weg: '+r.labels[0]);
+if(r.labels[1].split('/')[0]!=='Herhalen')fail('streak 0 geen Herhalen: '+r.labels[1]);
 if(errors.length)fail('pageerror: '+errors.join('; '));
 await b.close();
 if(fails.length){console.error('FAIL\n'+fails.join('\n'));process.exit(1);}
