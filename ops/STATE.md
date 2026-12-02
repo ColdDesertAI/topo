@@ -21,7 +21,7 @@ Bijgewerkt: 2 december 2026, regie (start BL-007). Historie: `RUNLOG.md`. Max. 6
 0c. BL-059 reisboekje-achtergrond (webversie): eval PASS 1-12, PR #139 wacht op G4.
 0. UK-01c VK en Ierland in de Frankrijk-vorm: **live** op `/vk-ierland/` sinds 27-11 (PR #130). Overhoring di 1-12.
 0b. FR-04 oefenkaart Frankrijk: **live** op `/frankrijk/` sinds 27-11 (PR #131, `7490075`), niet in het portal. Live-bestand byte-gelijk aan repo, `test:fr` OK op de live versie.
-1. BL-007 karakterisering groen op main — **doing** sinds 2-12 (voortgang `ops/progress/BL-007.md`).
+1. BL-007 karakterisering: 30/30 groen, in `npm test`, evaluator PASS 2-12; PR wacht op G4. Daarna M1 stap 2 (contract).
 2. (klaar) M0 dicht en BL-010 compleet, zie Nu.
 3. Verbeterpunten speeltest: BL-057 (na M1).
 4. Daarna M1 stap 2: catalogus en learning/rewards extraheren (`docs/v3/ARCHITECTUUR.md` §2). Contract volgt na BL-007 PASS.

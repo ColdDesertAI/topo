@@ -1,6 +1,6 @@
 # BL-007 — gedrag vóór de runtime-migratie
 
-Referentie: `ColdDesertAI/topo` **main `8ad5002d525636423828374c7535ed69bcbd00f4`**. V2.0.2 `index.html` SHA256 **`3aced3c31259011b0af2947c78f71965cb4beb2e88c69d1663e61792b0304f5a`**. Dit pakket verandert geen app-code, afhankelijkheden, opslag of fixtures buiten deze testmap; alleen `test:characterization` is aan package.json toegevoegd.
+Referentie: `ColdDesertAI/topo` **main `8ad5002d525636423828374c7535ed69bcbd00f4`**. Oorspronkelijke V2.0.2 `index.html`-hash `3aced3c3…`; sinds BL-007 (2-12) gepind op de huidige `index.html` van main, **`f7fdaf24…`** (zie `INDEX_SHA` in `support.mjs`). Dit pakket verandert geen app-code, afhankelijkheden, opslag of fixtures buiten deze testmap; alleen `test:characterization` is aan package.json toegevoegd.
 
 ```sh
 npm ci
@@ -38,7 +38,7 @@ Alleen beeldpayloads, scroll, modal-, download-, clipboard- en browser-timingpri
 - De oude geannuleerde-importafwijking uit ARCHITECTUUR is op deze main al hersteld: annuleren moet voortgang, profiel én uitslagen intact laten, ook na een eerdere geslaagde import. De oude verwachting die uitslagenverlies vastlegde is dus niet overgenomen.
 - **Geobserveerde resetbeperking:** de legacy sleutel `topo-italie-v2` wordt door een volledige reset niet verwijderd. De nulsave onder schema 3 heeft bij herladen voorrang. Dit is zichtbaar vastgelegd, geen goedkeuring of stilzwijgende bugfix; een bewuste latere verandering vereist een expliciete gewijzigde verwachting.
 
-`baseline.json` bevat alleen vaste hashes/hoofdstukmetadata. Niet automatisch opnieuw genereren om falende tests te verbergen. Bij M1 verandert de runtime-/DOM-adapter; gedragsverwachtingen, economische uitkomsten, schema's en opgeslagen referentie blijven de vergelijkingsbasis. De index-hash betreft de bevroren referentie, niet de bronbytes van een toekomstige kandidaat.
+`baseline.json` bevat alleen vaste hashes/hoofdstukmetadata. Niet automatisch opnieuw genereren om falende tests te verbergen. Bij M1 verandert de runtime-/DOM-adapter; gedragsverwachtingen, economische uitkomsten, schema's en opgeslagen referentie blijven de vergelijkingsbasis. De index-hash pint de huidige `index.html` van main en signaleert alleen dat de bron veranderde; de echte databewaking zit in de hashes van `baseline.json`. Opnieuw pinnen alleen met bron (BL-item of besluit).
 
 ## Grenzen
 
