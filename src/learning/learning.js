@@ -1,5 +1,4 @@
-/* Zuivere leerkern (BL-061a): kaartenstapel, fouten en migratie. Random komt van de aanroeper.
-   Vereist src/rewards/rewards.js eerder in de laadvolgorde. Registreert zich op globalThis.TopoCore.learning. */
+/* BL-061a: zuivere leerkern; random komt van de aanroeper. Na rewards.js laden. */
 (function (root) {
     'use strict';
     const PIZZAS_PER_TRIP = root.TopoCore.rewards.PIZZAS_PER_TRIP;
@@ -23,7 +22,6 @@
         return { deck: shuffle(items.map(item => item.id), random), lastId: null, turns: 0 };
     }
 
-    // Muteert `state`, net als de referentie. `mistakes` en `random` zijn verplicht.
     function draw(state, items, mistakes, random) {
         if (!items.length) return null;
         const available = new Map(items.map(item => [item.id, item]));
@@ -75,6 +73,5 @@
         return Array.isArray(values) ? [...new Set(values.filter(value => typeof value === 'string'))] : [];
     }
 
-    const core = root.TopoCore || (root.TopoCore = {});
-    core.learning = { shuffle, session, draw, migrate, matchesCode };
+    (root.TopoCore || (root.TopoCore = {})).learning = { shuffle, session, draw, migrate, matchesCode };
 })(globalThis);

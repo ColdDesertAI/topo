@@ -1,12 +1,10 @@
-/* Zuivere, dependencyvrije leerroute-kern (BL-061a). Klok en random komen van de aanroeper.
-   Geen land, geen opslag, geen scherm. Registreert zich op globalThis.TopoCore.route. */
+/* BL-061a: zuivere route-kern; klok en random komen van de aanroeper. */
 (function (root) {
     'use strict';
     const DAY = 86400000;
     const STAGES = ['discover', 'point', 'write'];
     const MODES = ['discover', 'point', 'write'];
-    // Vaste sleutels, dus gelijkwaardig aan de ingebouwde paar-naar-object-omzetting.
-    const toObject = pairs => pairs.reduce((out, [name, value]) => { out[name] = value; return out; }, {});
+    const toObject = p => p.reduce((o, [k, v]) => (o[k] = v, o), {});
     const integer = value => Number.isSafeInteger(value) && value >= 0 ? value : 0;
     const key = task => task.id + ':' + task.mode;
     const resolveChapter=(chapters,id)=>id==='smart'?{id:'smart',itemIds:[...new Set(chapters.flatMap(c=>c.itemIds))]}:chapters.find(c=>c.id===id);
@@ -75,7 +73,7 @@
       if (s.done && (!s.result || !s.answered)) return false;
       // Legacy code sessions are intentionally closed during the supported migration.
       if (raw.schema === 1 && s.kind === 'codes') return true;
-      // the validity of the active session does not depend on the clock
+      // klok-onafhankelijk
       return restore(raw, chapters, 0).active !== null;
     }
     // stap 3: naar src/storage

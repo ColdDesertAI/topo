@@ -47,3 +47,13 @@ Deze tests bewijzen gedrag in jsdom, geen echte browserpixels, native SVG-fill/s
 ## BL-007: aanpassingen aan de verwachtingen
 
 Zie `ops/reports/BL-007.md` voor de volledige lijst met bronnen. Kort: scriptlijst 13 → 15 (BL-036), metadata-adapter uitgebreid met `CHAPTER_ITEMS`/`readFileSync`/`URL` (builder sinds BL-037), timer-cap 1e6 (rit.js `setInterval` 400 ms, BL-036 C), `INDEX_SHA` opnieuw gepind (index.html gewijzigd in BL-037.10 en BL-058), paspoortlijst-selector `.v3VgPas > li` (BL-035 punt 5 / Menu 1).
+
+## Kandidaatadapter (BL-061a)
+
+```sh
+npm run test:characterization                                   # referentie, daarna kandidaat
+TOPO_ENGINE=candidate node --test --test-concurrency=1 tests/characterization/*.test.mjs
+node --test tests/core/parity.test.mjs                          # functionele pariteit referentie versus kandidaat
+```
+
+Zonder `TOPO_ENGINE` (of met `reference`) draait het harnas op de bevroren inline V2-engines, zoals voorheen. Met `TOPO_ENGINE=candidate` vervangt `boot()` in het geheugen de inhoud van inline script 1 en 2 door `candidateEngines()` (`src/compat/candidate.mjs`, de enige plek met de laadvolgorde). Het harnas controleert daarbij dat elke referentietekst vóór de vervanging precies één keer voorkomt en erna nul keer, en dat de kandidaat precies één keer voorkomt en `TopoLearning`/`TopoRoute` één keer definieert. De orakels (`*.test.mjs`) en `baseline.json` zijn voor beide runs dezelfde bestanden. `index.html` en de site-build blijven onaangeroerd; de kandidaat draait alleen in tests. Een kandidaatfout die een scenario laat hangen in plaats van falen: voeg `--test-timeout=40000` toe.

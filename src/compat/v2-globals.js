@@ -1,41 +1,29 @@
-/* Dunne adapter (BL-061a): bouwt de V2-globals TopoLearning en TopoRoute met dezelfde sleutels,
-   constanten, signaturen en resultaatvormen uit de zuivere kern en src/lands/it/reis.js.
-   Alleen hier staan de standaardwaarden voor klok en random. Deze adapter verdwijnt in stap 5. */
+/* BL-061a: dunne adapter naar de V2-globals; enige plek met Date.now/Math.random-defaults. Verdwijnt in stap 5. */
 (function (root) {
     'use strict';
-    const core = root.TopoCore;
-    const { rewards, learning, route } = core;
-    const STOPS = core.lands.it.STOPS;
-
+    const { rewards: w, learning: l, route: r, lands } = root.TopoCore;
+    const STOPS = lands.it.STOPS;
     root.TopoLearning = {
-        shuffle: (values, random = Math.random) => learning.shuffle(values, random),
-        session: (items, random = Math.random) => learning.session(items, random),
-        draw: (state, items, mistakes = [], random = Math.random) => learning.draw(state, items, mistakes, random),
-        migrate: learning.migrate,
-        award: progress => rewards.award(progress, STOPS),
-        journey: tripNumber => rewards.journey(STOPS, tripNumber),
-        matchesCode: learning.matchesCode,
-        SLICES_PER_PIZZA: rewards.SLICES_PER_PIZZA,
-        PIZZAS_PER_TRIP: rewards.PIZZAS_PER_TRIP,
-        STOPS
+        shuffle: (v, rnd = Math.random) => l.shuffle(v, rnd),
+        session: (i, rnd = Math.random) => l.session(i, rnd),
+        draw: (s, i, m = [], rnd = Math.random) => l.draw(s, i, m, rnd),
+        migrate: l.migrate,
+        award: p => w.award(p, STOPS),
+        journey: n => w.journey(STOPS, n),
+        matchesCode: l.matchesCode,
+        SLICES_PER_PIZZA: w.SLICES_PER_PIZZA, PIZZAS_PER_TRIP: w.PIZZAS_PER_TRIP, STOPS
     };
-
     root.TopoRoute = {
-        resolveChapter: route.resolveChapter,
-        skill: route.skill,
-        track: (data, id, mode, ok, now = Date.now()) => route.track(data, id, mode, ok, now),
-        smartDeck: (data, chapters, now = Date.now()) => route.smartDeck(data, chapters, now),
-        DAY: route.DAY,
-        STAGES: route.STAGES,
-        fresh: route.fresh,
-        validBackup: route.validBackup,
-        restore: (raw, chapters, now = Date.now()) => route.restore(raw, chapters, now),
-        record: route.record,
-        unlocked: route.unlocked,
-        start: (data, chapters, chapterId, kind, now = Date.now(), random = Math.random) => route.start(data, chapters, chapterId, kind, now, random),
-        current: route.current,
-        answer: (data, chapters, ok, now = Date.now(), random = Math.random) => route.answer(data, chapters, ok, now, random),
-        advance: (data, chapters, now = Date.now()) => route.advance(data, chapters, now),
-        due: (data, chapters, now = Date.now()) => route.due(data, chapters, now)
+        resolveChapter: r.resolveChapter, skill: r.skill,
+        track: (d, i, m, ok, now = Date.now()) => r.track(d, i, m, ok, now),
+        smartDeck: (d, c, now = Date.now()) => r.smartDeck(d, c, now),
+        DAY: r.DAY, STAGES: r.STAGES, fresh: r.fresh, validBackup: r.validBackup,
+        restore: (raw, c, now = Date.now()) => r.restore(raw, c, now),
+        record: r.record, unlocked: r.unlocked,
+        start: (d, c, id, kind, now = Date.now(), rnd = Math.random) => r.start(d, c, id, kind, now, rnd),
+        current: r.current,
+        answer: (d, c, ok, now = Date.now(), rnd = Math.random) => r.answer(d, c, ok, now, rnd),
+        advance: (d, c, now = Date.now()) => r.advance(d, c, now),
+        due: (d, c, now = Date.now()) => r.due(d, c, now)
     };
 })(globalThis);
