@@ -21,11 +21,14 @@ Bijgewerkt: 2 december 2026, regie (start BL-007). Historie: `RUNLOG.md`. Max. 6
 0c. BL-059 reisboekje-achtergrond (webversie): eval PASS 1-12, PR #139 wacht op G4.
 0. UK-01c VK en Ierland in de Frankrijk-vorm: **live** op `/vk-ierland/` sinds 27-11 (PR #130). Overhoring di 1-12.
 0b. FR-04 oefenkaart Frankrijk: **live** op `/frankrijk/` sinds 27-11 (PR #131, `7490075`), niet in het portal. Live-bestand byte-gelijk aan repo, `test:fr` OK op de live versie.
-1. BL-007 karakterisering: 30/30 groen, in `npm test`, evaluator PASS 2-12; PR wacht op G4. Daarna M1 stap 2 (contract).
+1. BL-007 karakterisering: klaar (PR #140 gemerged 2-12, eval PASS). 30/30 groen in `npm test`.
 2. (klaar) M0 dicht en BL-010 compleet, zie Nu.
 3. Verbeterpunten speeltest: BL-057 (na M1).
-4. Daarna M1 stap 2: catalogus en learning/rewards extraheren (`docs/v3/ARCHITECTUUR.md` §2). Contract volgt na BL-007 PASS.
+4. M1 stap 2 gesplitst: **BL-061a** (kern learning/route/rewards + kandidaatadapter) eval PASS 2-12, PR #141 wacht op G4. BL-061b (catalogus naar `src/lands/it/` + manifest) in bouw, `ops/contracts/BL-061b.md`.
 5. Parallel (Codex): FR-01/FR-02 als data naar `src/lands/fr/` (status draft).
+
+## Besluiten
+- **DECIDE 21 (Dennis 2-12, optie A):** M1-exit op vr 11-12 = de gedeelde motor: stappen 1–3, `src/lands/it/` met manifest en een build per land met dezelfde UI; Italië functioneel gelijk, iPad 9 groen. Stap 4/5 (schermen herbedraden, V2-DOM weg) wordt **M1b**, vóór de FR-bouw.
 
 ## Harness
 - BL-053 hooks (`.claude/settings.json`, `ops/scripts/hooks/`): eval r3 PASS 30-11, gemerged na akkoord Dennis (DECIDE 18). Codex-P2-fixes 30-11. Hardening-gaten → BL-055; let op: in cloud-sessies laden de hooks niet vanzelf.
@@ -34,6 +37,6 @@ Bijgewerkt: 2 december 2026, regie (start BL-007). Historie: `RUNLOG.md`. Max. 6
 - Docs-only PR's mag de regie zelf mergen; site-wijzigingen via evaluator-PASS en G4.
 - Max. 5 taakbranches; `art/master` mag langlopend blijven.
 - Geen verwijdering van uniek werk zonder gecontroleerde archiefkopie.
-- Weekreview vrijdag (`ops/reviews/`), retro do 4-12. Bouwende nachtrun pas na M1 (voorstel, beslissing 3).
+- Weekreview vrijdag (`ops/reviews/`), retro vr 4-12. Bouwende nachtrun pas na M1 (voorstel, beslissing 3).
 - Portal: geen link naar `/frankrijk/` of `/vk-ierland/`; Frankrijk pas als volwaardig land na compleet artwork (besluit 28-11, FR-05).
 - `ops/ROADMAP.md` is de roadmap; deadlines niet stilzwijgend verschuiven (M1: 11-12).
