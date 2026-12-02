@@ -10,9 +10,9 @@
 4. **Af en toe automatische review:** tests, updates en verbeteringen op de stam, die gelden voor alle landen → wekelijkse review (BL-043, `LOOPS.md`).
 5. **TOPO Next** als eigen spoor na Frankrijk (BL-045).
 
-**Stand 26-11:** M0 inhoudelijk klaar (opruiming, V3 live, `main` beschermd); exit wacht op Hermes-hertest (BL-004) en speeltest (BL-010). M1 start parallel met BL-007 (raakt de site niet, besluit 5a).
+**Stand 2-12:** **M0 gesloten** (iPad-test 1-12 positief, geldt als crit. 3 van BL-004). **BL-010 compleet:** 2 testers uit groep 7 (iMac en iPad), beide positief; punten → BL-057. **DECIDE 16 (Dennis 2-12):** M1 blijft op vr 11-12; BL-007 is gestart op 2-12. M1 is nu de actieve mijlpaal.
 
-## M0 — Consolidatie · deadline **vr 20 nov**
+## M0 — Consolidatie · deadline **vr 20 nov** · **gesloten 2-12**
 Doel: `main` is weer de waarheid en Italië V3.0 staat live.
 - `ops/` op `main`; branches van 71 naar ≤ 10 (actief ≤ 5), de rest getagd en gearchiveerd
 - V3.0 (`codex/topo-v3`) door G3 (Hermes-hertest, iPad-test door Dennis) → `main` → Vercel productie
