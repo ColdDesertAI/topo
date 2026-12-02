@@ -25,7 +25,10 @@ Doel: de kern kent geen land, en Italië is het eerste pakket (`ARCHITECTUUR.md`
 - Karakterisering groen op de referentie én de kandidaat
 - `src/lands/it/` plus manifestvalidatie; build maakt één HTML per land
 - Opslagmigratie `topo-italie-v3` → `lands.it` zonder dataverlies
-- **Exit:** de Italië-build is functioneel gelijk aan V3.0, iPad 9 groen, en een land toevoegen vraagt nul kernwijzigingen
+- **Exit (DECIDE 21, 2-12):** gedeelde motor af (ARCHITECTUUR §2 stappen 1–3), `src/lands/it/` met manifest, build per land met dezelfde UI; de Italië-build is functioneel gelijk aan V3.0, iPad 9 groen, en een land toevoegen vraagt nul kernwijzigingen in de motor.
+
+## M1b — Schermen op de motor · vóór de FR-bouw
+Doel: ARCHITECTUUR §2 stappen 4–5: V3-schermen rechtstreeks op de status, verborgen V2-DOM weg, nieuw offline bestand vergeleken met de referentie (fysieke iPad, Hermes). Datum volgt na M1.
 
 ## M2 — Frankrijk via het playbook · deadline **vr 15 jan**
 Doel: het eerste land dat volledig via `playbooks/NIEUW_LAND.md` gaat, en het playbook leert ervan.

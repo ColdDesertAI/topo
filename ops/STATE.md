@@ -27,12 +27,8 @@ Bijgewerkt: 2 december 2026, regie (start BL-007). Historie: `RUNLOG.md`. Max. 6
 4. M1 stap 2 gesplitst: **BL-061a** (kern learning/route/rewards + kandidaatadapter) is `ready`, `ops/contracts/BL-061a.md`. Daarna BL-061b (catalogus naar `src/lands/it/` + manifest).
 5. Parallel (Codex): FR-01/FR-02 als data naar `src/lands/fr/` (status draft).
 
-## Open beslissingen
-- **M1-deadline 11-12 onder druk (planner 2-12).** Er zijn nog 7 werkdagen. Ruwe schatting: 061a 1 dag, 061b 1 dag, stap 3 (opslag naar `lands.it`) 1–2 dagen, stap 4 (scherm voor scherm, V2-DOM weg) 3–4 dagen, stap 5 (nieuw bestand, fysieke iPad, G4) 1–2 dagen. Samen 7–10 dagen, zonder speling.
-  Keuze voor Dennis:
-  - **(A) Scope kleiner (aanbevolen):** M1-exit = de gedeelde motor. Dat zijn stappen 1–3, het pakket `src/lands/it/` met manifest, en een build per land met dezelfde UI. Italië blijft functioneel gelijk en iPad 9 groen. Stap 4/5 (schermen herbedraden, V2-DOM weg) wordt M1b vóór de FR-bouw.
-  - **(B) Deadline naar vr 18-12** met de volledige scope.
-  - **(C) Niets veranderen** en het risico accepteren.
+## Besluiten
+- **DECIDE 21 (Dennis 2-12, optie A):** M1-exit op vr 11-12 = de gedeelde motor: stappen 1–3, `src/lands/it/` met manifest en een build per land met dezelfde UI; Italië functioneel gelijk, iPad 9 groen. Stap 4/5 (schermen herbedraden, V2-DOM weg) wordt **M1b**, vóór de FR-bouw.
 
 ## Harness
 - BL-053 hooks (`.claude/settings.json`, `ops/scripts/hooks/`): eval r3 PASS 30-11, gemerged na akkoord Dennis (DECIDE 18). Codex-P2-fixes 30-11. Hardening-gaten → BL-055; let op: in cloud-sessies laden de hooks niet vanzelf.
