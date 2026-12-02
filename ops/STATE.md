@@ -24,7 +24,7 @@ Bijgewerkt: 2 december 2026, regie (start BL-007). Historie: `RUNLOG.md`. Max. 6
 1. BL-007 karakterisering: klaar (PR #140 gemerged 2-12, eval PASS). 30/30 groen in `npm test`.
 2. (klaar) M0 dicht en BL-010 compleet, zie Nu.
 3. Verbeterpunten speeltest: BL-057 (na M1).
-4. M1 stap 2 gesplitst: **BL-061a** (kern learning/route/rewards + kandidaatadapter) eval PASS 2-12, PR #141 wacht op G4. Volgende: BL-061b (catalogus naar `src/lands/it/` + manifest), contract schrijven.
+4. M1 stap 2 gesplitst: **BL-061a** (kern learning/route/rewards + kandidaatadapter) eval PASS 2-12, PR #141 wacht op G4. BL-061b (catalogus naar `src/lands/it/` + manifest) in bouw, `ops/contracts/BL-061b.md`.
 5. Parallel (Codex): FR-01/FR-02 als data naar `src/lands/fr/` (status draft).
 
 ## Besluiten
@@ -37,6 +37,6 @@ Bijgewerkt: 2 december 2026, regie (start BL-007). Historie: `RUNLOG.md`. Max. 6
 - Docs-only PR's mag de regie zelf mergen; site-wijzigingen via evaluator-PASS en G4.
 - Max. 5 taakbranches; `art/master` mag langlopend blijven.
 - Geen verwijdering van uniek werk zonder gecontroleerde archiefkopie.
-- Weekreview vrijdag (`ops/reviews/`), retro do 4-12. Bouwende nachtrun pas na M1 (voorstel, beslissing 3).
+- Weekreview vrijdag (`ops/reviews/`), retro vr 4-12. Bouwende nachtrun pas na M1 (voorstel, beslissing 3).
 - Portal: geen link naar `/frankrijk/` of `/vk-ierland/`; Frankrijk pas als volwaardig land na compleet artwork (besluit 28-11, FR-05).
 - `ops/ROADMAP.md` is de roadmap; deadlines niet stilzwijgend verschuiven (M1: 11-12).
