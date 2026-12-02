@@ -69,3 +69,5 @@ Dit is waar het systeem slimmer wordt. Elke FAIL, elke correctie van Dennis en e
 - 27-11 UK-01c: e2e haalde alle criteria terwijl staand (810×1080) de vraag onder de vouw viel; bij een andere kaartverhouding dan het sjabloon altijd checken dat `.prompt` zonder scrollen in beeld staat (nu in uk-ie-e2e).
 - 29-11 BL-053: een hook die argumenten parst moet alle vormen van een optie testen (`--x v`, `--x=v`, `-X v`, `-Xv`) en de flow waarin hij echt draait (hoofdsessie op main met `--head`, builder in een sibling-worktree). Padchecks tegen de git-toplevel van het doelbestand, hoofdletterongevoelig op APFS.
 - 01-12 BL-059: zet in de webbuild geen eigen achtergrond op `<html>` als de app een body-achtergrond heeft: die wordt dan alleen binnen de body getekend en stopt bij korte inhoud. `npm test` in een shallow clone faalt op 16 historische commits (git show); haal die eerst op.
+
+- 2026-12-02 (BL-061a, kandidaat): een grep als acceptatiecriterium zonder woordgrenzen of zonder begrip van structuur dwingt de bouwer tot cosmetische omwegen (andere API, andere inspringing). Schrijf greps met woordgrenzen of toets op structuur.

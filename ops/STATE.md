@@ -24,7 +24,7 @@ Bijgewerkt: 2 december 2026, regie (start BL-007). Historie: `RUNLOG.md`. Max. 6
 1. BL-007 karakterisering: klaar (PR #140 gemerged 2-12, eval PASS). 30/30 groen in `npm test`.
 2. (klaar) M0 dicht en BL-010 compleet, zie Nu.
 3. Verbeterpunten speeltest: BL-057 (na M1).
-4. M1 stap 2 gesplitst: **BL-061a** (kern learning/route/rewards + kandidaatadapter) is `ready`, `ops/contracts/BL-061a.md`. Daarna BL-061b (catalogus naar `src/lands/it/` + manifest).
+4. M1 stap 2 gesplitst: **BL-061a** (kern learning/route/rewards + kandidaatadapter) eval PASS 2-12, PR #141 wacht op G4. Volgende: BL-061b (catalogus naar `src/lands/it/` + manifest), contract schrijven.
 5. Parallel (Codex): FR-01/FR-02 als data naar `src/lands/fr/` (status draft).
 
 ## Besluiten
