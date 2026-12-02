@@ -1,9 +1,9 @@
 # STATE — huidige stand
 
-Bijgewerkt: 29 november 2026, Claude Code (BL-053). Historie: `RUNLOG.md`. Max. 60 regels, overschrijven.
+Bijgewerkt: 2 december 2026, regie (start BL-007). Historie: `RUNLOG.md`. Max. 60 regels, overschrijven.
 
 ## Nu
-M0 sluit zodra Hermes crit. 3 PASS geeft (besluit 27-11, 1a); BL-046 is live (PR #124, `c41f241`). Speeltest BL-010 → M1, datum vóór 11-12 (Dennis). Daarna M1 met BL-007. Bouwende nachtrun pas na M1 (3a). Koers en besluiten: `ops/ROADMAP.md` §Koers, `docs/DECISIONS.md` 26-11 en 27-11.
+**M0 gesloten** (2-12): iPad-test 1-12 positief, geldt als crit. 3. **BL-010 compleet**: 2 testers groep 7 (iMac en iPad), beide positief. **DECIDE 16** (Dennis 2-12): M1 blijft vr 11-12, BL-007 gestart 2-12. Bouwende nachtrun pas na M1 (3a). Koers en besluiten: `ops/ROADMAP.md` §Koers, `docs/DECISIONS.md` 26-11 en 27-11.
 
 ## Product
 - Productie = `main` (Vercel deployt elke merge). V3 Italië; app laatst gewijzigd 27-11 (`c41f241`, BL-046). Docs/ops-commits bouwen niet meer (#125).
@@ -21,9 +21,9 @@ M0 sluit zodra Hermes crit. 3 PASS geeft (besluit 27-11, 1a); BL-046 is live (PR
 0c. BL-059 reisboekje-achtergrond (webversie): eval PASS 1-12, PR #139 wacht op G4.
 0. UK-01c VK en Ierland in de Frankrijk-vorm: **live** op `/vk-ierland/` sinds 27-11 (PR #130). Overhoring di 1-12.
 0b. FR-04 oefenkaart Frankrijk: **live** op `/frankrijk/` sinds 27-11 (PR #131, `7490075`), niet in het portal. Live-bestand byte-gelijk aan repo, `test:fr` OK op de live versie.
-1. Hermes-hertest crit. 3 (BL-004) op de live BL-046-fix → bij PASS M0 dicht.
-2. BL-007 karakterisering terug op main — Claude Code, contract klaar.
-3. BL-010 speeltest — **za 28-11** (Dennis, 2 kinderen, echte iPad 9 mee); daarna verwerken volgens `docs/qa/usability-v3/RELEASE_ACCEPTANCE.md`.
+1. BL-007 karakterisering: 30/30 groen, in `npm test`, evaluator PASS 2-12; PR wacht op G4. Daarna M1 stap 2 (contract).
+2. (klaar) M0 dicht en BL-010 compleet, zie Nu.
+3. Verbeterpunten speeltest: BL-057 (na M1).
 4. Daarna M1 stap 2: catalogus en learning/rewards extraheren (`docs/v3/ARCHITECTUUR.md` §2). Contract volgt na BL-007 PASS.
 5. Parallel (Codex): FR-01/FR-02 als data naar `src/lands/fr/` (status draft).
 

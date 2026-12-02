@@ -1,19 +1,21 @@
 # BL-007 — gedrag vóór de runtime-migratie
 
-Referentie: `ColdDesertAI/topo` **main `8ad5002d525636423828374c7535ed69bcbd00f4`**. V2.0.2 `index.html` SHA256 **`3aced3c31259011b0af2947c78f71965cb4beb2e88c69d1663e61792b0304f5a`**. Dit pakket verandert geen app-code, afhankelijkheden, opslag of fixtures buiten deze testmap; alleen `test:characterization` is aan package.json toegevoegd.
+Referentie: `ColdDesertAI/topo` **main `8ad5002d525636423828374c7535ed69bcbd00f4`**. Oorspronkelijke V2.0.2 `index.html`-hash `3aced3c3…`; sinds BL-007 (2-12) gepind op de huidige `index.html` van main, **`f7fdaf24…`** (zie `INDEX_SHA` in `support.mjs`). Dit pakket verandert geen app-code, afhankelijkheden, opslag of fixtures buiten deze testmap; alleen `test:characterization` is aan package.json toegevoegd.
 
 ```sh
 npm ci
-npm run test:characterization
+npm run test:characterization      # ook onderdeel van `npm test`
 ```
 
-Bestaande dependency: jsdom 30.1.1; geverifieerd met Node 25.8.2. Geen netwerk tijdens de tests. De 30 tests draaien in afzonderlijke testbestanden, achtereenvolgens om geheugen te begrenzen. Iedere boot heeft eigen lokale opslag en wordt gesloten. Reken op circa 20 seconden op deze machine.
+**Node 22:** `node --test tests/characterization/` (map als argument) faalt met MODULE_NOT_FOUND. Gebruik de glob zoals het script: `node --test --test-concurrency=1 tests/characterization/*.test.mjs`.
+
+Bestaande dependency: jsdom 30.1.1; oorspronkelijk geverifieerd met Node 25.8.2, in BL-007 groen bevonden op Node 22.23.5. Geen netwerk tijdens de tests. De 30 tests draaien in afzonderlijke testbestanden, achtereenvolgens om geheugen te begrenzen. Iedere boot heeft eigen lokale opslag en wordt gesloten. Reken op circa 20 seconden op deze machine.
 
 ## Harnas en referentie
 
 `docs/v3/ARCHITECTUUR.md` ontbreekt op deze main. De gevraagde §2 stap 1 is gelezen op `arch/v3-runtime` **`75263a72a4c629f6a6f4c82258ef0186716e081d`**; de eerdere karakterisering uit diezelfde branch vormt het vertrekpunt. De verwachtingen zijn gecontroleerd op de huidige main, niet op de oude V3-pin. Geen runtime-migratie of architectuurbesluit in deze levering.
 
-`support.mjs` voert de echte inline V2-code uit. Voor toetsen, hun geschiedenis en V3-import/resetkoppelingen laadt hij ook alle dertien bestaande V3-scripts in de volgorde van de releasebouwer. Dat is nodig omdat `topo-v3-toetsen-v1` niet in de bevroren V2-HTML zit. De metadata-voorbereiding van de echte releasebouwer wordt in geheugen uitgevoerd, zonder een preview te bouwen of bestanden te schrijven. Grading, route, beloningen en opslaghandlers worden niet vervangen of nagebouwd.
+`support.mjs` voert de echte inline V2-code uit. Voor toetsen, hun geschiedenis en V3-import/resetkoppelingen laadt hij ook alle vijftien bestaande V3-scripts (BL-007: uitleg.js en rit.js zijn er sinds BL-036 bij) in de volgorde van de releasebouwer. Dat is nodig omdat `topo-v3-toetsen-v1` niet in de bevroren V2-HTML zit. De metadata-voorbereiding van de echte releasebouwer wordt in geheugen uitgevoerd, zonder een preview te bouwen of bestanden te schrijven. Grading, route, beloningen en opslaghandlers worden niet vervangen of nagebouwd.
 
 Alleen beeldpayloads, scroll, modal-, download-, clipboard- en browser-timingprimitieven hebben testadapters. Tijdzone **UTC**, klok **2026-11-10T12:00:00.000Z**, LCG-seed **0x70f0** voor Math.random en crypto.getRandomValues. Date, performance, timeouts, intervals en rAF zijn gecontroleerd; positieve timers lopen alleen als de test de klok vooruitzet. Geen echte wachttijden of browseropslag. Ook het harnas zelf heeft een timer-/seedtest; twee echte toetsen op afzonderlijke boots moeten exact dezelfde volgorde, antwoorden, uitslag en opslag geven.
 
@@ -36,8 +38,12 @@ Alleen beeldpayloads, scroll, modal-, download-, clipboard- en browser-timingpri
 - De oude geannuleerde-importafwijking uit ARCHITECTUUR is op deze main al hersteld: annuleren moet voortgang, profiel én uitslagen intact laten, ook na een eerdere geslaagde import. De oude verwachting die uitslagenverlies vastlegde is dus niet overgenomen.
 - **Geobserveerde resetbeperking:** de legacy sleutel `topo-italie-v2` wordt door een volledige reset niet verwijderd. De nulsave onder schema 3 heeft bij herladen voorrang. Dit is zichtbaar vastgelegd, geen goedkeuring of stilzwijgende bugfix; een bewuste latere verandering vereist een expliciete gewijzigde verwachting.
 
-`baseline.json` bevat alleen vaste hashes/hoofdstukmetadata. Niet automatisch opnieuw genereren om falende tests te verbergen. Bij M1 verandert de runtime-/DOM-adapter; gedragsverwachtingen, economische uitkomsten, schema's en opgeslagen referentie blijven de vergelijkingsbasis. De index-hash betreft de bevroren referentie, niet de bronbytes van een toekomstige kandidaat.
+`baseline.json` bevat alleen vaste hashes/hoofdstukmetadata. Niet automatisch opnieuw genereren om falende tests te verbergen. Bij M1 verandert de runtime-/DOM-adapter; gedragsverwachtingen, economische uitkomsten, schema's en opgeslagen referentie blijven de vergelijkingsbasis. De index-hash pint de huidige `index.html` van main en signaleert alleen dat de bron veranderde; de echte databewaking zit in de hashes van `baseline.json`. Opnieuw pinnen alleen met bron (BL-item of besluit).
 
 ## Grenzen
 
 Deze tests bewijzen gedrag in jsdom, geen echte browserpixels, native SVG-fill/stroke, IME, fysiek iPad/Safari, geheugen of printeruitvoer. Voor punt-afstand levert het harnas alleen CTM/DOMPoint aan de echte resolver; grens-/rivierhit-testing blijft browser-QA. Beeldbytes zijn vervangen, niet inhoudelijk beoordeeld. Multi-tabconflicten, echte OS-quota en alle mogelijke corrupte importcombinaties zijn niet uitputtend getest. De bestaande regressies en Hermes-/device-QA blijven naast deze suite nodig.
+
+## BL-007: aanpassingen aan de verwachtingen
+
+Zie `ops/reports/BL-007.md` voor de volledige lijst met bronnen. Kort: scriptlijst 13 → 15 (BL-036), metadata-adapter uitgebreid met `CHAPTER_ITEMS`/`readFileSync`/`URL` (builder sinds BL-037), timer-cap 1e6 (rit.js `setInterval` 400 ms, BL-036 C), `INDEX_SHA` opnieuw gepind (index.html gewijzigd in BL-037.10 en BL-058), paspoortlijst-selector `.v3VgPas > li` (BL-035 punt 5 / Menu 1).
