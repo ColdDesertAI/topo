@@ -76,3 +76,15 @@ test('R10 STOPS', () => {
   assert.deepEqual(rules(run({files: {[REIS]: s => s.replace(/STOPS: \[.*?\]/, "STOPS: ['Rome', '']")}})), ['R10']);
   assert.deepEqual(rules(run({files: {[REIS]: s => s.replace(/STOPS: \[.*?\]/, 'STOPS: 5')}})), ['R10']);
 });
+test('R11 build.shell: script onder scripts/, env van strings, output onder output/', () => {
+  const only = mut => rules(run({manifest: m => { mut(m); return m; }}));
+  assert.deepEqual(only(m => { delete m.build; }), ['R11']);
+  assert.deepEqual(only(m => { m.build.shell.script = 'scripts/bestaat-niet.mjs'; }), ['R11']);
+  assert.deepEqual(only(m => { m.build.shell.script = 'src/build/land.mjs'; }), ['R11']);
+  assert.deepEqual(only(m => { m.build.shell.script = 'scripts/../package.json'; }), ['R11']);
+  assert.deepEqual(only(m => { m.build.shell.env = {TOPO_V3_RELEASE: 1}; }), ['R11']);
+  assert.deepEqual(only(m => { m.build.shell.env = ['x']; }), ['R11']);
+  assert.deepEqual(only(m => { m.build.shell.output = 'dist/x.html'; }), ['R11']);
+  assert.deepEqual(only(m => { m.build.shell.output = 'output/../x.html'; }), ['R11']);
+  assert.deepEqual(only(m => { m.build.shell.output = '/output/x.html'; }), ['R11']);
+});

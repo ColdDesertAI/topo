@@ -6,13 +6,13 @@ const read = path => readFileSync(new URL(path, ROOT), 'utf8');
 export const MANIFEST = 'src/lands/it/manifest.json';
 
 // BL-064: de lijst hangt af van het manifest dat je meegeeft; CANDIDATE_FILES is de standaard (Italië).
-export function candidateFiles(manifestPath = MANIFEST) {
+export function candidateFiles(manifestPath = MANIFEST, readText = read) {
   return [
     'src/rewards/rewards.js',
     'src/learning/learning.js',
     'src/learning/route.js',
     'src/learning/grading.js',
-    ...JSON.parse(read(manifestPath)).modules,
+    ...JSON.parse(readText(manifestPath)).modules,
     'src/compat/v2-globals.js'
   ];
 }
@@ -50,9 +50,10 @@ const must = (ok, message) => { if (!ok) throw new Error(message); };
 
 // Zuiver: HTML-tekst in, HTML-tekst uit. Vervangt de twee referentie-engines door de kandidaatkern en past ALL_PATCHES toe.
 // (Verplaatst uit tests/characterization/support.mjs, `withEngines`; dezelfde vervangingen en tellingen.)
-export function applyCandidate(source, {manifest = MANIFEST} = {}) {
-  const references = REFERENCE_ENGINE_FILES.map(read);
-  const candidate = candidateEngines(candidateFiles(manifest));
+// `readText` (optioneel) laat tests het manifest en de modules injecteren; standaard leest hij van schijf.
+export function applyCandidate(source, {manifest = MANIFEST, readText = read} = {}) {
+  const references = REFERENCE_ENGINE_FILES.map(readText);
+  const candidate = candidateFiles(manifest, readText).map(readText).join('\n');
   let out = source;
   references.forEach((reference, n) => {
     must(count(out, reference) === 1, `reference engine ${n + 1} must occur exactly once before replacement`);
