@@ -24,7 +24,7 @@ Bijgewerkt: 2 december 2026, regie (start BL-007). Historie: `RUNLOG.md`. Max. 6
 1. BL-007 karakterisering: klaar (PR #140 gemerged 2-12, eval PASS). 30/30 groen in `npm test`.
 2. (klaar) M0 dicht en BL-010 compleet, zie Nu.
 3. Verbeterpunten speeltest: BL-057 (na M1).
-4. M1 stap 2 gesplitst: **BL-061a** (kern learning/route/rewards + kandidaatadapter) eval PASS 2-12, PR #141 wacht op G4. BL-061b (catalogus naar `src/lands/it/` + manifest) in bouw, `ops/contracts/BL-061b.md`.
+4. M1 stap 2: **BL-061a** klaar (PR #141, `5c7b0f2`); **BL-061b** (catalogus Italië als landpakket + manifestvalidator) eval PASS 2-12, PR wacht op G4. Volgende: stap 3 opslaggrens (BL-063a) en build per land (BL-064), contracten vr 4-12. Planning tot 11-12 zonder speling: valt BL-063a na di 8-12, dan migratie `lands.it` (063b) naar M1b (Dennis beslist uiterlijk di 8-12).
 5. Parallel (Codex): FR-01/FR-02 als data naar `src/lands/fr/` (status draft).
 
 ## Besluiten

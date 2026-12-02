@@ -71,3 +71,4 @@ Dit is waar het systeem slimmer wordt. Elke FAIL, elke correctie van Dennis en e
 - 01-12 BL-059: zet in de webbuild geen eigen achtergrond op `<html>` als de app een body-achtergrond heeft: die wordt dan alleen binnen de body getekend en stopt bij korte inhoud. `npm test` in een shallow clone faalt op 16 historische commits (git show); haal die eerst op.
 
 - 2026-12-02 (BL-061a, kandidaat): een grep als acceptatiecriterium zonder woordgrenzen of zonder begrip van structuur dwingt de bouwer tot cosmetische omwegen (andere API, andere inspringing). Schrijf greps met woordgrenzen of toets op structuur.
+- 2026-12-02 (BL-061b, kandidaat): laat de planner bij elke nulmeting nagaan of de mutatie het gedrag echt verandert; een mutatie op dode code (accentregel binnen `[^a-z0-9 ]`) is geen bewijs.
