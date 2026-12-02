@@ -3,6 +3,14 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 // Historical source audits may exclude ONLY the exact two NINO favicon links (replaced the PR65 icons on 7 November 2026).
 // Verify pinned binary hashes first; arbitrary contents inside the marker fail.
+// BL-058 (1-12): goedgekeurde drempel 3→2 voor "Goed onthouden" (besluit Dennis). Alleen voor test/audit-paden, NIET in withoutFocus/withoutMicroIcons (die gebruikt de build).
+export function restoreBL058Threshold(html){
+ const now="a.streak>=2?'Goed onthouden'",old="a.streak>=3?'Goed onthouden'",n=html.split(now).length-1,o=html.split(old).length-1;
+ // Idempotent: nested helpers may see the already restored (old) expression exactly once.
+ if(n===1&&o===0)return html.replace(now,()=>old);
+ if(n===0&&o===1)return html;
+ throw Error(`BL-058 threshold expression expected exactly once, found new ${n}, old ${o}`);
+}
 export function withoutMicroIcons(html){
  html=withoutCplus(withoutV2(html));
  if(!html.includes('<!-- BEGIN NINO MICRO ICONS -->'))return html;
