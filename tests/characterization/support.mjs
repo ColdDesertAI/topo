@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {JSDOM,VirtualConsole} from 'jsdom';
 import {runInNewContext} from 'node:vm';
 import {project} from '../../scripts/geography/lakes.mjs';
-import {candidateEngines} from '../../src/compat/candidate.mjs';
+import {candidateEngines,CATALOG_PATCHES} from '../../src/compat/candidate.mjs';
 
 process.env.TZ='UTC';
 export const ROOT=new URL('../../',import.meta.url);
@@ -39,6 +39,13 @@ function withEngines(source){
  assert.equal(count(out,candidate),1,'candidate engines must occur exactly once');
  assert.equal(count(out,'root.TopoLearning ='),1,'candidate defines TopoLearning once');
  assert.equal(count(out,'root.TopoRoute ='),1,'candidate defines TopoRoute once');
+ // BL-061b: catalogus-patches; `from` is uit de V2-bron gesneden.
+ CATALOG_PATCHES.forEach(({from,to},n)=>{
+  assert.equal(count(out,from),1,`catalog patch ${n+1}: from must occur exactly once before`);
+  out=out.replace(from,()=>to);
+  assert.equal(count(out,from),0,`catalog patch ${n+1}: from must be gone after`);
+  assert.equal(count(out,to),1,`catalog patch ${n+1}: to must occur exactly once after`);
+ });
  return out;
 }
 const html=withEngines(imageless);

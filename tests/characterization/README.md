@@ -48,12 +48,17 @@ Deze tests bewijzen gedrag in jsdom, geen echte browserpixels, native SVG-fill/s
 
 Zie `ops/reports/BL-007.md` voor de volledige lijst met bronnen. Kort: scriptlijst 13 → 15 (BL-036), metadata-adapter uitgebreid met `CHAPTER_ITEMS`/`readFileSync`/`URL` (builder sinds BL-037), timer-cap 1e6 (rit.js `setInterval` 400 ms, BL-036 C), `INDEX_SHA` opnieuw gepind (index.html gewijzigd in BL-037.10 en BL-058), paspoortlijst-selector `.v3VgPas > li` (BL-035 punt 5 / Menu 1).
 
-## Kandidaatadapter (BL-061a)
+## Kandidaatadapter (BL-061a, BL-061b)
 
 ```sh
 npm run test:characterization                                   # referentie, daarna kandidaat
 TOPO_ENGINE=candidate node --test --test-concurrency=1 tests/characterization/*.test.mjs
-node --test tests/core/parity.test.mjs                          # functionele pariteit referentie versus kandidaat
+node --test tests/core/*.test.mjs                               # pariteit (kern, catalogus), manifest, structuur
+node src/build/manifest.mjs src/lands/it/manifest.json          # validator R1-R10 op het landpakket
 ```
 
-Zonder `TOPO_ENGINE` (of met `reference`) draait het harnas op de bevroren inline V2-engines, zoals voorheen. Met `TOPO_ENGINE=candidate` vervangt `boot()` in het geheugen de inhoud van inline script 1 en 2 door `candidateEngines()` (`src/compat/candidate.mjs`, de enige plek met de laadvolgorde). Het harnas controleert daarbij dat elke referentietekst vóór de vervanging precies één keer voorkomt en erna nul keer, en dat de kandidaat precies één keer voorkomt en `TopoLearning`/`TopoRoute` één keer definieert. De orakels (`*.test.mjs`) en `baseline.json` zijn voor beide runs dezelfde bestanden. `index.html` en de site-build blijven onaangeroerd; de kandidaat draait alleen in tests. Een kandidaatfout die een scenario laat hangen in plaats van falen: voeg `--test-timeout=40000` toe.
+Zonder `TOPO_ENGINE` (of met `reference`) draait het harnas op de bevroren inline V2-engines, zoals voorheen. Met `TOPO_ENGINE=candidate` vervangt `boot()` in het geheugen de inhoud van inline script 1 en 2 door `candidateEngines()` (`src/compat/candidate.mjs`, de enige geordende lijst; de landmodules komen uit `src/lands/it/manifest.json`). Het harnas controleert daarbij dat elke referentietekst vóór de vervanging precies één keer voorkomt en erna nul keer, en dat de kandidaat precies één keer voorkomt en `TopoLearning`/`TopoRoute` één keer definieert. De orakels (`*.test.mjs`) en `baseline.json` zijn voor beide runs dezelfde bestanden. `index.html` en de site-build blijven onaangeroerd; de kandidaat draait alleen in tests. 
+
+**Catalogus-patches (BL-061b).** Daarna past `withEngines` elke regel van `CATALOG_PATCHES` toe (`candidate.mjs`): `norm`, de naamvergelijking in `check`, `GROUPS`, `NAME_ANCHORS` en `ROUTE_TITLES`/`ROUTE_CHAPTERS` in V2-script `05-app-kern.js` worden door een korte verwijzing naar `TopoCore.v2` (adapter in `src/compat/v2-globals.js`) vervangen. Het `from`-stuk wordt uit de V2-bron gesneden (begin- en eindmarkering), nooit overgetypt. Per regel assert het harnas: `from` precies 1x vóór, 0x na, en `to` precies 1x na. Zonder `TOPO_ENGINE=candidate` verandert er niets.
+
+Beide runs in `npm run test:characterization` draaien met `--test-timeout=60000`, zodat een kandidaatfout die een scenario laat hangen faalt in plaats van blijft hangen. (De eerdere tekst met 40000 is daarmee rechtgetrokken.)
