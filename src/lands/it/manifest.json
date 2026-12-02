@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "id": "it",
+  "name": "Italië",
+  "projection": {"width": 890, "height": 1235},
+  "counts": {"items": 45, "chapters": 11},
+  "data": [
+    {"global": "ITEMS", "path": "src/v2/data/items.js", "sha256": "f9c4017812c2bbca28c6b92e5c992c353508696cc5f6ea4e2c12929b780a84f9"},
+    {"global": "italy", "path": "src/v2/data/italy.js", "sha256": "afba37e899aa3c70ddcddc40045319780d9c06d47f96124df49eb7570f8300bd"},
+    {"global": "CONTEXT_LAND", "path": "src/v2/data/context-land.js", "sha256": "15f5116480796147f188be47a911791a1500cfa4baf8714bf341fd3287869381"}
+  ],
+  "modules": ["src/lands/it/reis.js", "src/lands/it/catalog.js"]
+}

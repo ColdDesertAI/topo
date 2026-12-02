@@ -1,0 +1,78 @@
+// BL-061b: validateLand: per regel R1-R10 een negatief geval, plus het echte manifest.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {validateLand} from '../../src/build/manifest.mjs';
+
+const ROOT = new URL('../../', import.meta.url);
+const real = path => readFileSync(new URL(path, ROOT));
+const MANIFEST = 'src/lands/it/manifest.json';
+const base = JSON.parse(real(MANIFEST).toString('utf8'));
+const sha = b => createHash('sha256').update(b).digest('hex');
+
+// Voert validateLand uit met een gewijzigd manifest en/of gewijzigde bestanden.
+function run({manifest = x => x, files = {}} = {}) {
+  const m = manifest(structuredClone(base));
+  const read = path => {
+    if (path === 'm.json') return JSON.stringify(m);
+    if (path in files) { const v = typeof files[path] === 'function' ? files[path](real(path).toString('utf8')) : files[path]; if (v === null) throw new Error('ENOENT'); return v; }
+    return real(path);
+  };
+  return validateLand('m.json', {read});
+}
+const rules = errors => [...new Set(errors.map(e => e.rule))];
+const CATALOG = 'src/lands/it/catalog.js', REIS = 'src/lands/it/reis.js', ITEMS = 'src/v2/data/items.js';
+// Past de catalogus aan en zet de itemshash mee recht waar nodig.
+const catalog = fn => ({files: {[CATALOG]: s => fn(s)}});
+
+test('het echte manifest heeft 0 fouten', () => assert.deepEqual(validateLand(MANIFEST), []));
+
+test('R1 verplichte velden en typen', () => {
+  for (const mut of [m => { delete m.schema; return m; }, m => { m.id = ''; return m; }, m => { m.counts.items = '45'; return m; }, m => { m.projection.width = 0; return m; }, m => { m.data = []; return m; }, m => { m.modules = 'x'; return m; }, m => { delete m.data[0].sha256; return m; }]) {
+    assert.deepEqual(rules(run({manifest: mut})), ['R1']);
+  }
+  assert.deepEqual(rules(validateLand('x', {read: () => 'geen json'})), ['R1']);
+});
+test('R2 ontbrekend bestand', () => {
+  assert.deepEqual(rules(run({files: {[CATALOG]: null}})), ['R2']);
+  assert.deepEqual(rules(run({files: {[ITEMS]: null}})), ['R2']);
+});
+test('R3 sha256', () => {
+  assert.deepEqual(rules(run({manifest: m => { m.data[0].sha256 = m.data[0].sha256.replace(/.$/, c => c === '0' ? '1' : '0'); return m; }})), ['R3']);
+});
+test('R4 item-IDs uniek en aantal', () => {
+  assert.ok(rules(run({manifest: m => { m.counts.items = 44; return m; }})).includes('R4'));
+  const dup = {[ITEMS]: s => s.replace('"id":"city-2"', '"id":"city-1"')};
+  const m = run({files: dup, manifest: m => { m.data[0].sha256 = sha(real(ITEMS).toString('utf8').replace('"id":"city-2"', '"id":"city-1"')); return m; }});
+  assert.ok(rules(m).includes('R4'));
+});
+test('R5 hoofdstukken', () => {
+  assert.ok(rules(run({manifest: m => { m.counts.chapters = 10; return m; }})).includes('R5'));
+  assert.ok(rules(run(catalog(s => s.replace("title: 'Rivieren'", "title: ''")))).includes('R5'));
+  assert.ok(rules(run(catalog(s => s.replace("id: 'rivers'", "id: 'seas'")))).includes('R5'));
+  assert.ok(rules(run(catalog(s => s.replace("itemIds: ['water-F', 'water-G']", 'itemIds: []')))).includes('R5'));
+});
+test('R6 onbekend item in hoofdstuk, GROUPS of NAME_ANCHORS', () => {
+  assert.ok(rules(run(catalog(s => s.replace("'water-G'] }", "'water-Z'] }")))).includes('R6'));
+  assert.ok(rules(run(catalog(s => s.replace("'water-G': [314, 344]", "'water-Z': [314, 344]")))).includes('R6'));
+  assert.ok(rules(run({files: {[CATALOG]: s => s.replace(/(Object\.assign\(lands\.it.*?\{ CHAPTERS, )GROUPS/, "$1GROUPS: { rivers: ['nope'] }")}})).includes('R6'));
+});
+test('R7 elk item in precies één hoofdstuk', () => {
+  assert.deepEqual(rules(run(catalog(s => s.replace("itemIds: ['area-a', 'area-b']", "itemIds: ['area-a']")))), ['R7']);
+  assert.ok(rules(run(catalog(s => s.replace("itemIds: ['water-F', 'water-G']", "itemIds: ['water-F', 'water-G', 'area-a']")))).includes('R7'));
+});
+test('R8 GROUPS-sleutel is een hoofdstuk-ID', () => {
+  assert.ok(rules(run({files: {[CATALOG]: s => s.replace(/(Object\.assign\(lands\.it.*?\{ CHAPTERS, )GROUPS/, "$1GROUPS: { bestaatniet: ['area-a'] }")}})).includes('R8'));
+});
+test('R9 ankers', () => {
+  assert.deepEqual(rules(run(catalog(s => s.replace('[530, 940]', '[530, 1236]')))), ['R9']);
+  assert.deepEqual(rules(run(catalog(s => s.replace('[530, 940]', '[530]')))), ['R9']);
+  assert.deepEqual(rules(run(catalog(s => s.replace('[530, 940]', '[530, NaN]')))), ['R9']);
+  assert.deepEqual(rules(run(catalog(s => s.replace('[530, 940]', '[-1, 940]')))), ['R9']);
+});
+test('R10 STOPS', () => {
+  assert.deepEqual(rules(run({files: {[REIS]: s => s.replace(/STOPS: \[.*?\]/, "STOPS: ['Rome']")}})), ['R10']);
+  assert.deepEqual(rules(run({files: {[REIS]: s => s.replace(/STOPS: \[.*?\]/, "STOPS: ['Rome', '']")}})), ['R10']);
+  assert.deepEqual(rules(run({files: {[REIS]: s => s.replace(/STOPS: \[.*?\]/, 'STOPS: 5')}})), ['R10']);
+});

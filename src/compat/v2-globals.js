@@ -1,8 +1,16 @@
-/* BL-061a: dunne adapter naar de V2-globals; enige plek met Date.now/Math.random-defaults. Verdwijnt in stap 5. */
+/* BL-061a/b: dunne adapter naar de V2-globals; enige plek met Date.now/Math.random-defaults en de catalogusadapter. Verdwijnt in stap 5. */
 (function (root) {
     'use strict';
     const { rewards: w, learning: l, route: r, lands } = root.TopoCore;
     const STOPS = lands.it.STOPS;
+    const cat = lands.it, g = l.grading;
+    root.TopoCore.v2 = {
+        norm: g.norm, matches: g.matches,
+        groups: () => JSON.parse(JSON.stringify(cat.GROUPS)),
+        anchors: () => JSON.parse(JSON.stringify(cat.NAME_ANCHORS)),
+        titles: () => Object.fromEntries(cat.CHAPTERS.map(h => [h.id, h.title])),
+        chapters: () => cat.CHAPTERS.map(h => ({ id: h.id, title: h.title, itemIds: [...h.itemIds] }))
+    };
     root.TopoLearning = {
         shuffle: (v, rnd = Math.random) => l.shuffle(v, rnd),
         session: (i, rnd = Math.random) => l.session(i, rnd),
