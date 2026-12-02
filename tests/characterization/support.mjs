@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {JSDOM,VirtualConsole} from 'jsdom';
 import {runInNewContext} from 'node:vm';
 import {project} from '../../scripts/geography/lakes.mjs';
+import {candidateEngines} from '../../src/compat/candidate.mjs';
 
 process.env.TZ='UTC';
 export const ROOT=new URL('../../',import.meta.url);
@@ -19,7 +20,28 @@ assert.equal(V3_FILES.length,15,'release builder script order is the adapter con
 const raw=read('index.html');
 // Only embedded image bytes are substituted. Canonical data, scripts, controls,
 // globals and their side effects are real. This is NOT a pixel/browser QA harness.
-const html=raw.replace(/data:image\/[a-zA-Z+.-]+;base64,[A-Za-z0-9+/=]+/g,'data:image/png;base64,AA==');
+const imageless=raw.replace(/data:image\/[a-zA-Z+.-]+;base64,[A-Za-z0-9+/=]+/g,'data:image/png;base64,AA==');
+// BL-061a: TOPO_ENGINE=candidate vervangt in het geheugen inline script 1 en 2 (de bevroren engines)
+// door de kandidaatkern. Zonder variabele (of 'reference') blijft alles zoals voorheen.
+export const ENGINE=process.env.TOPO_ENGINE||'reference';
+assert.ok(['reference','candidate'].includes(ENGINE),'TOPO_ENGINE must be reference or candidate');
+const REFERENCE_ENGINES=['scripts/learning-engine.js','scripts/route-engine.js'].map(read);
+const count=(text,part)=>text.split(part).length-1;
+function withEngines(source){
+ if(ENGINE!=='candidate')return source;
+ const candidate=candidateEngines();
+ let out=source;
+ REFERENCE_ENGINES.forEach((reference,n)=>{
+  assert.equal(count(out,reference),1,`reference engine ${n+1} must occur exactly once before replacement`);
+  out=out.replace(reference,()=>n===0?candidate:'/* BL-061a: engine 2 is part of the candidate in script 1 */\n');
+ });
+ for(const [n,reference] of REFERENCE_ENGINES.entries())assert.equal(count(out,reference),0,`reference engine ${n+1} must be gone in candidate mode`);
+ assert.equal(count(out,candidate),1,'candidate engines must occur exactly once');
+ assert.equal(count(out,'root.TopoLearning ='),1,'candidate defines TopoLearning once');
+ assert.equal(count(out,'root.TopoRoute ='),1,'candidate defines TopoRoute once');
+ return out;
+}
+const html=withEngines(imageless);
 // Execute the release builder's real metadata preparation without writing a preview.
 // Only image payloads are replaced; no grading, rewards or storage logic is mocked.
 assert.ok(builder.indexOf('const sceneManifest=')>=0&&builder.indexOf('// Relief z8')>builder.indexOf('const sceneManifest='),'release metadata preparation boundaries');
