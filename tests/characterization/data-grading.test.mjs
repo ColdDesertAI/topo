@@ -5,7 +5,7 @@ const baseline=JSON.parse(read('tests/characterization/baseline.json'));
 
 test('45 stable places, 11 ordered chapters, groups and source-pinned geometry',async t=>{
  const a=await boot(t,{v3:false});
- assert.equal(sha(read('index.html')),INDEX_SHA,'owner-frozen V2 reference');
+ assert.equal(sha(read('index.html')),INDEX_SHA,'index.html as on main (BL-007: re-pinned, was V2.0.2 3aced3c3)');
  const items=a.json('ITEMS'),chapters=a.json('ROUTE_CHAPTERS');
  assert.equal(items.length,45);assert.equal(new Set(items.map(i=>i.id)).size,45);
  assert.equal(chapters.length,11);

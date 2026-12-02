@@ -54,7 +54,7 @@ test('knowledge passport and V3 mastery use both streaks >=2 (BL-058) and a stri
   {id:'city-3',find:'Opfrissen',name:'Opfrissen',status:'bezig'},
   {id:'city-4',find:'Nog oefenen',name:'Nog oefenen',status:'nog'}]);
  assert.equal(a.q('.v3VgCount strong').textContent,'1 / 45');
- assert.equal(a.d.querySelectorAll('#masteryGrid tbody tr').length,45);assert.equal(a.d.querySelectorAll('.v3VgChapters li').length,11);
+ assert.equal(a.d.querySelectorAll('#masteryGrid tbody tr').length,45);assert.equal(a.d.querySelectorAll('.v3VgPas > li').length,11);
  assert.equal(a.ev("state.route.chapters.city1.goldAt"),NOW);
  a.clock.advance(3*86400000-1);assert.equal(passport()[0].status,'beheerst');a.clock.advance(1);assert.equal(passport()[0].status,'bezig','due == now needs refresh');
 });

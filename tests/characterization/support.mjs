@@ -9,12 +9,13 @@ process.env.TZ='UTC';
 export const ROOT=new URL('../../',import.meta.url);
 export const read=path=>readFileSync(new URL(path,ROOT),'utf8');
 export const sha=value=>createHash('sha256').update(value).digest('hex');
-export const INDEX_SHA='3aced3c31259011b0af2947c78f71965cb4beb2e88c69d1663e61792b0304f5a';
+// BL-007: V2.0.2 reference was 3aced3c3...; index.html has since changed in 0841032 (BL-037.10) and 7ce0d24 (BL-058), see ops/reports/BL-007.md.
+export const INDEX_SHA='f7fdaf24e356d9f4a298c8b5fcc803daf5312c28007ee161b8f4759aeffe53c6';
 export const NOW=Date.UTC(2026,10,10,12);
 export const PROFILE={schema:1,name:'Ada',coverColor:'riviera',favoritePizza:'margherita'};
 const builder=read('scripts/build-v3-preview.mjs');
 export const V3_FILES=[...builder.matchAll(/read\('(scripts\/v3\/[^']+\.js)'\)/g)].map(m=>m[1]);
-assert.equal(V3_FILES.length,13,'release builder script order is the adapter contract');
+assert.equal(V3_FILES.length,15,'release builder script order is the adapter contract');
 const raw=read('index.html');
 // Only embedded image bytes are substituted. Canonical data, scripts, controls,
 // globals and their side effects are real. This is NOT a pixel/browser QA harness.
@@ -22,8 +23,12 @@ const html=raw.replace(/data:image\/[a-zA-Z+.-]+;base64,[A-Za-z0-9+/=]+/g,'data:
 // Execute the release builder's real metadata preparation without writing a preview.
 // Only image payloads are replaced; no grading, rewards or storage logic is mocked.
 assert.ok(builder.indexOf('const sceneManifest=')>=0&&builder.indexOf('// Relief z8')>builder.indexOf('const sceneManifest='),'release metadata preparation boundaries');
-const artData=runInNewContext(builder.slice(builder.indexOf('const sceneManifest='),builder.indexOf('// Relief z8'))+';({scenes,v3art})',{
- read,uri:()=> 'data:image/png;base64,AA==',project,
+// BL-007: the builder's metadata also needs CHAPTER_ITEMS (computed from index.html just before `const states=`),
+// `root`/`readFileSync` for the BG thumbnails/Vespa art (binary reads return a stub; JSON reads stay real) and `project`.
+assert.ok(builder.indexOf('const CHAPTER_ITEMS=')>=0&&builder.indexOf('const states=')>builder.indexOf('const CHAPTER_ITEMS='),'release builder CHAPTER_ITEMS boundaries');
+const artData=runInNewContext(builder.slice(builder.indexOf('const CHAPTER_ITEMS='),builder.indexOf('const states='))+builder.slice(builder.indexOf('const sceneManifest='),builder.indexOf('// Relief z8'))+';({scenes,v3art})',{
+ read,html:raw,root:ROOT,URL,readFileSync:(url,enc)=>/\.(webp|png|jpe?g)$/.test(String(url))?Buffer.from([0]):readFileSync(url,enc),
+ uri:()=> 'data:image/png;base64,AA==',project,
  canonicalItems:JSON.parse(raw.match(/const ITEMS=(\[.*?\]);/s)[1])
 });
 export const plain=value=>JSON.parse(JSON.stringify(value));
@@ -34,14 +39,14 @@ export async function boot(t,{v3=true,storage={},now=NOW,seed=0x70f0}={}){
  let time=now,frameId=0,reloads=0,allowReload=false,timerId=0;
  const timers=new Map();
  const runTimers=(target=time)=>{
-  for(let n=0;n<10000;n++){
+  for(let n=0;n<1000000;n++){
    const next=[...timers].filter(([,v])=>v.at<=target).sort((a,b)=>a[1].at-b[1].at||a[0]-b[0])[0];
    if(!next){time=target;return;}
    const [id,timer]=next;timers.delete(id);time=timer.at;
    if(timer.interval)timers.set(id,{...timer,at:timer.at+timer.interval});
    timer.call();
   }
-  throw Error('Unbounded timer loop in characterization adapter');
+  throw Error('Unbounded timer loop (>1e6 steps) in characterization adapter');
  };
  const vc=new VirtualConsole();
  vc.on('jsdomError',e=>{if(allowReload&&/navigation/i.test(e.message)){reloads++;return;}errors.push(e.message);});
