@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {JSDOM,VirtualConsole} from 'jsdom';
 import {runInNewContext} from 'node:vm';
 import {project} from '../../scripts/geography/lakes.mjs';
-import {candidateEngines,CATALOG_PATCHES} from '../../src/compat/candidate.mjs';
+import {applyCandidate} from '../../src/compat/candidate.mjs';
 
 process.env.TZ='UTC';
 export const ROOT=new URL('../../',import.meta.url);
@@ -24,31 +24,23 @@ const imageless=raw.replace(/data:image\/[a-zA-Z+.-]+;base64,[A-Za-z0-9+/=]+/g,'
 // BL-061a: TOPO_ENGINE=candidate vervangt in het geheugen inline script 1 en 2 (de bevroren engines)
 // door de kandidaatkern. Zonder variabele (of 'reference') blijft alles zoals voorheen.
 export const ENGINE=process.env.TOPO_ENGINE||'reference';
-assert.ok(['reference','candidate'].includes(ENGINE),'TOPO_ENGINE must be reference or candidate');
-const REFERENCE_ENGINES=['scripts/learning-engine.js','scripts/route-engine.js'].map(read);
-const count=(text,part)=>text.split(part).length-1;
-function withEngines(source){
- if(ENGINE!=='candidate')return source;
- const candidate=candidateEngines();
- let out=source;
- REFERENCE_ENGINES.forEach((reference,n)=>{
-  assert.equal(count(out,reference),1,`reference engine ${n+1} must occur exactly once before replacement`);
-  out=out.replace(reference,()=>n===0?candidate:'/* BL-061a: engine 2 is part of the candidate in script 1 */\n');
- });
- for(const [n,reference] of REFERENCE_ENGINES.entries())assert.equal(count(out,reference),0,`reference engine ${n+1} must be gone in candidate mode`);
- assert.equal(count(out,candidate),1,'candidate engines must occur exactly once');
- assert.equal(count(out,'root.TopoLearning ='),1,'candidate defines TopoLearning once');
- assert.equal(count(out,'root.TopoRoute ='),1,'candidate defines TopoRoute once');
- // BL-061b: catalogus-patches; `from` is uit de V2-bron gesneden.
- CATALOG_PATCHES.forEach(({from,to},n)=>{
-  assert.equal(count(out,from),1,`catalog patch ${n+1}: from must occur exactly once before`);
-  out=out.replace(from,()=>to);
-  assert.equal(count(out,from),0,`catalog patch ${n+1}: from must be gone after`);
-  assert.equal(count(out,to),1,`catalog patch ${n+1}: to must occur exactly once after`);
- });
- return out;
-}
-const html=withEngines(imageless);
+assert.ok(['reference','candidate','artifact'].includes(ENGINE),'TOPO_ENGINE must be reference, candidate or artifact');
+// BL-064: de vervanging zelf (withEngines) woont nu in src/compat/candidate.mjs als applyCandidate.
+// BL-064: TOPO_ENGINE=artifact met TOPO_ARTIFACT=<pad> laadt bij boot({v3:true}) een kant-en-klare V3-HTML (de release of
+// de gebouwde landpagina) in plaats van index.html + V3_FILES. De V3-scripts zitten dan al in het bestand en draaien
+// inline tijdens het parsen. Net als bij `imageless` worden alleen de payloads van data:image/ én data:font/ door een
+// stub vervangen (het lettertype is megabytes groot); scripts, data en gedrag blijven echt. Bij boot({v3:false}) laadt
+// de modus de kandidaat-index, net als `candidate`. Ontbreekt TOPO_ARTIFACT of is het bestand onleesbaar: harde fout,
+// nooit een terugval op de referentie.
+const artifactHtml=()=>{
+ const path=process.env.TOPO_ARTIFACT;
+ assert.ok(path,'TOPO_ENGINE=artifact requires TOPO_ARTIFACT=<path>');
+ let text;
+ try{text=readFileSync(new URL(path,ROOT),'utf8');}catch(e){throw new Error(`TOPO_ARTIFACT unreadable: ${path} (${e.message})`);}
+ return text.replace(/data:(image|font)\/[a-zA-Z0-9+.-]+;base64,[A-Za-z0-9+/=]+/g,(m,kind)=>kind==='font'?'data:font/woff2;base64,AA==':'data:image/png;base64,AA==');
+};
+const candidateHtml=ENGINE==='reference'?imageless:applyCandidate(imageless);
+const v3Html=ENGINE==='artifact'?artifactHtml():candidateHtml;
 // Execute the release builder's real metadata preparation without writing a preview.
 // Only image payloads are replaced; no grading, rewards or storage logic is mocked.
 assert.ok(builder.indexOf('const sceneManifest=')>=0&&builder.indexOf('// Relief z8')>builder.indexOf('const sceneManifest='),'release metadata preparation boundaries');
@@ -80,7 +72,7 @@ export async function boot(t,{v3=true,storage={},now=NOW,seed=0x70f0}={}){
  const vc=new VirtualConsole();
  vc.on('jsdomError',e=>{if(allowReload&&/navigation/i.test(e.message)){reloads++;return;}errors.push(e.message);});
  vc.on('error',(...args)=>errors.push(args.map(String).join(' ')));
- const dom=new JSDOM(html,{url:'https://characterization.topo.test/',runScripts:'dangerously',virtualConsole:vc,beforeParse(w){
+ const dom=new JSDOM(v3?v3Html:candidateHtml,{url:'https://characterization.topo.test/',runScripts:'dangerously',virtualConsole:vc,beforeParse(w){
   w.TOPO_V3_ART=JSON.parse(JSON.stringify(artData.v3art));w.TOPO_V3_SCENES=JSON.parse(JSON.stringify(artData.scenes));
   const D=w.Date;
   w.Date=class extends D{constructor(...args){super(...(args.length?args:[time]));}static now(){return time;}};
@@ -108,7 +100,7 @@ export async function boot(t,{v3=true,storage={},now=NOW,seed=0x70f0}={}){
  }});
  const w=dom.window,d=w.document,ev=source=>w.eval(source);
  if(d.readyState==='loading')await new Promise(resolve=>d.addEventListener('DOMContentLoaded',resolve,{once:true}));
- if(v3)for(const file of V3_FILES)w.eval(read(file)+`\n//# sourceURL=${file}`);
+ if(v3&&ENGINE!=='artifact')for(const file of V3_FILES)w.eval(read(file)+`\n//# sourceURL=${file}`);
  const flush=async()=>{for(let n=0;n<4;n++){await Promise.resolve();runTimers();const batch=[...frames.values()];frames.clear();for(const fn of batch)fn(time);}await Promise.resolve();};
  const a={w,d,ev,errors,downloads,clipboard,flush,
   q:selector=>d.querySelector(selector),
