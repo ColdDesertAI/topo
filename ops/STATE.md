@@ -24,8 +24,11 @@ Bijgewerkt: 2 december 2026, regie (start BL-007). Historie: `RUNLOG.md`. Max. 6
 1. BL-007 karakterisering: klaar (PR #140 gemerged 2-12, eval PASS). 30/30 groen in `npm test`.
 2. (klaar) M0 dicht en BL-010 compleet, zie Nu.
 3. Verbeterpunten speeltest: BL-057 (na M1).
-4. M1 stap 2: **BL-061a** klaar (PR #141, `5c7b0f2`); **BL-061b** (catalogus Italië als landpakket + manifestvalidator) eval PASS 2-12, PR wacht op G4. Volgende: stap 3 opslaggrens (BL-063a) en build per land (BL-064), contracten vr 4-12. Planning tot 11-12 zonder speling: valt BL-063a na di 8-12, dan migratie `lands.it` (063b) naar M1b (Dennis beslist uiterlijk di 8-12).
+4. M1 stap 2 klaar (BL-061a #141, BL-061b #142 `eb98ea3`). Nu: **BL-064** build per land (artefact naast de levering) in bouw, daarna **BL-063a** opslaggrens. Contracten in `ops/contracts/`. iPad 9-test van het land-artefact wo 9-12, lokaal via de Mac mini (geen deploy).
 5. Parallel (Codex): FR-01/FR-02 als data naar `src/lands/fr/` (status draft).
+
+## Open beslissingen
+- BL-063b (migratie naar `lands.it`) nu al naar M1b? Advies: ja (planner 2-12); anders beslismoment di 8-12.
 
 ## Besluiten
 - **DECIDE 21 (Dennis 2-12, optie A):** M1-exit op vr 11-12 = de gedeelde motor: stappen 1–3, `src/lands/it/` met manifest en een build per land met dezelfde UI; Italië functioneel gelijk, iPad 9 groen. Stap 4/5 (schermen herbedraden, V2-DOM weg) wordt **M1b**, vóór de FR-bouw.
