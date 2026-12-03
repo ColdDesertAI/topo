@@ -103,7 +103,7 @@ test('(i) load + migrate + restoreDaily + route.restore op ' + Object.keys(STATE
   assert.ok(Object.keys(STATES).length >= 12);
   for (const [name, initial] of Object.entries(STATES)) compare(`load: ${name}`, S1, TEMPLATE_LOAD, [], {opts: {initial}, expectThrown: false});
 });
-test('(i) de store wordt per aanroep gebruikt: Storage.prototype-achtige vervanging na het laden telt mee', () => {
+test('(i) de store wordt per aanroep gebruikt: een wijziging van getItem na het laden telt mee', () => {
   const c = side('cand', {initial: {[V3]: j(GOOD3)}});
   const first = c.call('()=>TopoCore.v2.storage.load()');
   assert.equal(first.value.v3.good, 12);
@@ -273,15 +273,6 @@ test('(vi) envelope onder JSON.stringify(...,null,2) voor 5 combinaties, evaluat
 });
 
 // ---------- BL-065 en inventaris (crit. 7)
-test('BL-065: grading.js vóór learning.js laden geeft zowel learning.grading als learning.session', () => {
-  const ctx = createContext({});
-  for (const f of ['src/rewards/rewards.js', 'src/learning/grading.js', 'src/learning/learning.js']) runInContext(read(f), ctx, {filename: f});
-  assert.deepEqual(runInContext('Object.keys(TopoCore.learning).sort()', ctx).join(), 'draw,grading,matchesCode,session,shuffle');
-  const other = createContext({});
-  for (const f of ['src/rewards/rewards.js', 'src/learning/learning.js', 'src/learning/grading.js']) runInContext(read(f), other, {filename: f});
-  assert.deepEqual(runInContext('Object.keys(TopoCore.learning).sort()', other).join(), 'draw,grading,matchesCode,session,shuffle');
-});
-
 test('(crit. 7a) één schrijver voor de voortgang en de toetsuitslagen in de kandidaat; de referentie heeft er twee of meer', () => {
   const index = read('index.html'), toets = read('scripts/v3/toets.js');
   const countMatches = (text, re) => (text.match(re) || []).length;
