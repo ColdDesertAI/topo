@@ -62,3 +62,14 @@ Zonder `TOPO_ENGINE` (of met `reference`) draait het harnas op de bevroren inlin
 **Catalogus-patches (BL-061b).** Daarna past `withEngines` elke regel van `CATALOG_PATCHES` toe (`candidate.mjs`): `norm`, de naamvergelijking in `check`, `GROUPS`, `NAME_ANCHORS` en `ROUTE_TITLES`/`ROUTE_CHAPTERS` in V2-script `05-app-kern.js` worden door een korte verwijzing naar `TopoCore.v2` (adapter in `src/compat/v2-globals.js`) vervangen. Het `from`-stuk wordt uit de V2-bron gesneden (begin- en eindmarkering), nooit overgetypt. Per regel assert het harnas: `from` precies 1x vóór, 0x na, en `to` precies 1x na. Zonder `TOPO_ENGINE=candidate` verandert er niets.
 
 Beide runs in `npm run test:characterization` draaien met `--test-timeout=60000`, zodat een kandidaatfout die een scenario laat hangen faalt in plaats van blijft hangen. (De eerdere tekst met 40000 is daarmee rechtgetrokken.)
+
+## Artefactmodus (BL-064)
+
+```sh
+npm run build:land                                              # schrijft output/lands/it/index.html (niet gecommit, niet de levering)
+TOPO_ENGINE=artifact TOPO_ARTIFACT=output/html/TOPO-V3-Italie.html node --test --test-concurrency=1 --test-timeout=120000 tests/characterization/*.test.mjs
+TOPO_ENGINE=artifact TOPO_ARTIFACT=output/lands/it/index.html     node --test --test-concurrency=1 --test-timeout=120000 tests/characterization/*.test.mjs
+npm run test:artifact                                           # bouwt en draait beide runs plus tests/artifact/*.test.mjs
+```
+
+Met `TOPO_ENGINE=artifact` laadt `boot({v3:true})` het bestand uit `TOPO_ARTIFACT` in plaats van `index.html` plus de losse `V3_FILES`: de V3-scripts zitten al in het bestand en draaien inline tijdens het parsen (in de andere modi na `DOMContentLoaded`). Net als bij `imageless` worden alleen de payloads van `data:image/…` **en** `data:font/…` door een stub vervangen (het ingebedde lettertype is megabytes groot); scripts, data en gedrag blijven echt. `boot({v3:false})` laadt de kandidaat-index, net als `candidate` (de zes scenario's met `v3:false` toetsen dus de kandidaatkern, ook in beide artefactruns). Ontbreekt `TOPO_ARTIFACT` of is het bestand onleesbaar, dan faalt de run hard bij het laden van `support.mjs`; er is geen terugval op de referentie. De timeout is 120000 omdat jsdom een HTML van tientallen MB parst. Twee runs: eerst de huidige release-HTML (nulmeting van de modus zelf), dan de gebouwde landpagina; dezelfde 30 orakels en dezelfde `baseline.json`.

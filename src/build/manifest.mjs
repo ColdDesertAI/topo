@@ -8,6 +8,7 @@ const ROOT = new URL('../../', import.meta.url);
 const defaultRead = path => readFileSync(new URL(path, ROOT));
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const isStr = v => typeof v === 'string' && v.length > 0;
+const isPlainObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isInt = v => Number.isInteger(v) && v >= 0;
 
 export function validateLand(manifestPath, {read = defaultRead} = {}) {
@@ -25,6 +26,18 @@ export function validateLand(manifestPath, {read = defaultRead} = {}) {
   if (!(pr && pr.width > 0 && pr.height > 0)) err('R1', 'projection.width en projection.height moeten positief zijn');
   if (!Array.isArray(m.data) || !m.data.length || !m.data.every(d => d && isStr(d.global) && isStr(d.path) && isStr(d.sha256))) err('R1', 'data moet een lijst {global, path, sha256} zijn');
   if (!Array.isArray(m.modules) || !m.modules.length || !m.modules.every(isStr)) err('R1', 'modules moet een lijst paden zijn');
+  if (errors.length) return errors;
+
+  // R11 (BL-064): de bestaande shell die dit land gebruikt totdat de UI-herbedrading hem vervangt
+  const shell = m.build && m.build.shell;
+  const under = (p, dir) => isStr(p) && !p.startsWith('/') && !p.split('/').includes('..') && p.startsWith(dir) && p.length > dir.length;
+  if (!isPlainObject(shell)) err('R11', 'build.shell ontbreekt');
+  else {
+    if (!under(shell.script, 'scripts/')) err('R11', 'build.shell.script moet een relatief pad onder scripts/ zijn zonder ..');
+    else { try { read(shell.script); } catch { err('R11', `build.shell.script bestaat niet: ${shell.script}`); } }
+    if (!isPlainObject(shell.env) || !Object.values(shell.env).every(v => typeof v === 'string')) err('R11', 'build.shell.env moet een object van strings zijn');
+    if (!under(shell.output, 'output/')) err('R11', 'build.shell.output moet een relatief pad onder output/ zijn zonder ..');
+  }
   if (errors.length) return errors;
 
   // R2, R3
