@@ -73,3 +73,4 @@ Dit is waar het systeem slimmer wordt. Elke FAIL, elke correctie van Dennis en e
 - 2026-12-02 (BL-061a, kandidaat): een grep als acceptatiecriterium zonder woordgrenzen of zonder begrip van structuur dwingt de bouwer tot cosmetische omwegen (andere API, andere inspringing). Schrijf greps met woordgrenzen of toets op structuur.
 - 2026-12-02 (BL-061b, kandidaat): laat de planner bij elke nulmeting nagaan of de mutatie het gedrag echt verandert; een mutatie op dode code (accentregel binnen `[^a-z0-9 ]`) is geen bewijs.
 - 2026-12-02 (BL-064, kandidaat): de verwachting bij een mutatie moet passen bij de scope van hetzelfde contract; een mutatie op een bron die elke modus leest, raakt ook de controle-run.
+- 2026-12-03 (BL-063a, kandidaat): een verkeerde sleutel- of schrijfvolgorde laat alle 30 orakels groen; bij opslagwerk is een pariteitstest met operatielog het enige vangnet en hoort hij verplicht in het contract.
