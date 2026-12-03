@@ -27,10 +27,8 @@ Bijgewerkt: 2 december 2026, regie (start BL-007). Historie: `RUNLOG.md`. Max. 6
 4. M1 stap 2 klaar (BL-061a #141, BL-061b #142 `eb98ea3`). **BL-064** build per land: eval PASS 2-12, PR wacht op G4 (let op: 20 van 30 orakels raken het artefact zelf, rest de kandidaat → BL-066 vóór M1-exit). Volgende: **BL-063a** opslaggrens. Contracten in `ops/contracts/`. iPad 9-test van het land-artefact wo 9-12, lokaal via de Mac mini (geen deploy).
 5. Parallel (Codex): FR-01/FR-02 als data naar `src/lands/fr/` (status draft).
 
-## Open beslissingen
-- BL-063b (migratie naar `lands.it`) nu al naar M1b? Advies: ja (planner 2-12); anders beslismoment di 8-12.
-
 ## Besluiten
+- **DECIDE 22 (Dennis 3-12):** BL-063b (migratie opgeslagen voortgang naar `lands.it`) gaat naar M1b. M1 = motor, landpakket, build per land en opslaggrens; do 10-12 blijft buffer.
 - **DECIDE 21 (Dennis 2-12, optie A):** M1-exit op vr 11-12 = de gedeelde motor: stappen 1–3, `src/lands/it/` met manifest en een build per land met dezelfde UI; Italië functioneel gelijk, iPad 9 groen. Stap 4/5 (schermen herbedraden, V2-DOM weg) wordt **M1b**, vóór de FR-bouw.
 
 ## Harness
