@@ -55,9 +55,9 @@ test('demo-code in de uitvoer wordt geweigerd', () => {
 
 test('het pad komt uit manifest.id: fixture-land "xx" schrijft naar output/lands/xx/index.html', () => {
   // Fixture-pakket in het geheugen: dezelfde modules, geregistreerd onder id xx. De build kent geen vast land.
-  const {calls, io} = setup({manifest: m => { m.id = 'xx'; m.modules = ['fx/reis.js', 'fx/catalog.js']; m.build.shell.env = {TOPO_V3_RELEASE: '1', EXTRA: 'a'}; return m; }});
+  const {calls, io} = setup({manifest: m => { m.id = 'xx'; m.modules = ['fx/reis.js', 'fx/catalog.js', 'fx/storage.js']; m.build.shell.env = {TOPO_V3_RELEASE: '1', EXTRA: 'a'}; return m; }});
   const fx = name => String(real('src/lands/it/' + name)).replace(/lands\.it\b/g, 'lands.xx');
-  const read = path => path === 'fx/reis.js' ? fx('reis.js') : path === 'fx/catalog.js' ? fx('catalog.js') : io.read(path);
+  const read = path => path === 'fx/reis.js' ? fx('reis.js') : path === 'fx/catalog.js' ? fx('catalog.js') : path === 'fx/storage.js' ? fx('storage.js') : io.read(path);
   const out = buildLand('m.json', {...io, read});
   assert.equal(out.path, 'output/lands/xx/index.html');
   assert.deepEqual(calls.write.map(w => w.path), ['output/lands/xx/index.html']);

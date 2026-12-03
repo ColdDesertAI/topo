@@ -9,7 +9,7 @@
     {"global": "italy", "path": "src/v2/data/italy.js", "sha256": "afba37e899aa3c70ddcddc40045319780d9c06d47f96124df49eb7570f8300bd"},
     {"global": "CONTEXT_LAND", "path": "src/v2/data/context-land.js", "sha256": "15f5116480796147f188be47a911791a1500cfa4baf8714bf341fd3287869381"}
   ],
-  "modules": ["src/lands/it/reis.js", "src/lands/it/catalog.js"],
+  "modules": ["src/lands/it/reis.js", "src/lands/it/catalog.js", "src/lands/it/storage.js"],
   "build": {
     "shell": {"script": "scripts/build-v3-preview.mjs", "env": {"TOPO_V3_RELEASE": "1"}, "output": "output/html/TOPO-V3-Italie.html"}
   }

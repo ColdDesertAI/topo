@@ -105,6 +105,16 @@ export function validateLand(manifestPath, {read = defaultRead} = {}) {
   // R10
   const stops = pack.STOPS;
   if (!Array.isArray(stops) || stops.length < 2 || !stops.every(isStr)) err('R10', 'STOPS moet een lijst van ≥ 2 niet-lege strings zijn');
+
+  // R12 (BL-063a): opslagsleutels van het land
+  const st = pack.STORAGE;
+  if (!isPlainObject(st)) err('R12', 'STORAGE ontbreekt');
+  else {
+    const keys = [st.progress, st.legacy, st.exams];
+    if (!keys.every(isStr)) err('R12', 'STORAGE.progress, legacy en exams moeten niet-lege strings zijn');
+    else if (new Set(keys).size !== 3) err('R12', 'STORAGE.progress, legacy en exams moeten onderling verschillen');
+    if (!(isPlainObject(st.backup) && isStr(st.backup.app) && Number.isInteger(st.backup.version) && st.backup.version > 0)) err('R12', 'STORAGE.backup moet {app: niet-lege string, version: positief geheel getal} zijn');
+  }
   return errors;
 }
 

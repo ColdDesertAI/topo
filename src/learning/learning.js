@@ -1,8 +1,6 @@
-/* BL-061a: zuivere leerkern; random komt van de aanroeper. Na rewards.js laden. */
+/* BL-061a: zuivere leerkern; random komt van de aanroeper. BL-063a: migrate woont nu in src/storage; registratie is additief. */
 (function (root) {
     'use strict';
-    const PIZZAS_PER_TRIP = root.TopoCore.rewards.PIZZAS_PER_TRIP;
-
     // Uppercase worksheet letters refer to waters/rivers; lowercase to land/features.
     // This comparison must remain case-sensitive: a and A are different answers.
     function matchesCode(answer, expected) {
@@ -45,33 +43,7 @@
         return available.get(id);
     }
 
-    // stap 3: naar src/storage
-    function migrate(previousV3, previousV2) {
-        if (previousV3?.schema === 3) {
-            return {
-                schema: 3,
-                good: safeInt(previousV3.good),
-                pizzas: safeInt(previousV3.pizzas),
-                slices: Math.min(7, safeInt(previousV3.slices)),
-                trips: safeInt(previousV3.trips),
-                mistakes: validMistakes(previousV3.mistakes)
-            };
-        }
-        const old = previousV2 || {};
-        const pizzas = safeInt(old.pizzas);
-        // Preserve already earned pizzas; scale a partial five-answer meter to eight slices.
-        const slices = Math.min(7, Math.floor((safeInt(old.pizzaSteps) % 5) * 8 / 5));
-        return { schema: 3, good: safeInt(old.good), pizzas, slices,
-            trips: Math.floor(pizzas / PIZZAS_PER_TRIP), mistakes: validMistakes(old.mistakes) };
-    }
-
-    function safeInt(value) {
-        return Number.isSafeInteger(value) && value > 0 ? value : 0;
-    }
-
-    function validMistakes(values) {
-        return Array.isArray(values) ? [...new Set(values.filter(value => typeof value === 'string'))] : [];
-    }
-
-    (root.TopoCore || (root.TopoCore = {})).learning = { shuffle, session, draw, migrate, matchesCode };
+    // Additief (BL-065): grading.js mag eerder of later laden zonder dat een van beide de ander wist.
+    const core = root.TopoCore || (root.TopoCore = {});
+    Object.assign(core.learning || (core.learning = {}), { shuffle, session, draw, matchesCode });
 })(globalThis);
