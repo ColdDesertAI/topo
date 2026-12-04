@@ -1,7 +1,7 @@
 // BL-061b: structuurtoets op CANDIDATE_FILES: geen `let`/`var` op moduleniveau of direct in de IIFE-body (geen module-brede status).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync, existsSync} from 'node:fs';
 import {createContext, runInContext} from 'node:vm';
 import {CANDIDATE_FILES} from '../../src/compat/candidate.mjs';
 
@@ -63,4 +63,22 @@ test('BL-065: grading.js vóór learning.js laden geeft zowel learning.grading a
   const other = createContext({});
   for (const f of ['src/rewards/rewards.js', 'src/learning/learning.js', 'src/learning/grading.js']) runInContext(read(f), other, {filename: f});
   assert.deepEqual(runInContext('Object.keys(TopoCore.learning).sort()', other).join(), 'draw,grading,matchesCode,session,shuffle');
+});
+
+// BL-066: storage-parity (late binding, pariteit S1-S8) is verplicht in `npm test`.
+const PARITY = 'tests/core/storage-parity.test.mjs';
+test('BL-066 (a): storage-parity.test.mjs bestaat', () => {
+  assert.ok(existsSync(new URL(`../../${PARITY}`, import.meta.url)));
+});
+test('BL-066 (b): het test-script in package.json draait tests/core/*.test.mjs', () => {
+  const script = JSON.parse(read('package.json')).scripts.test;
+  assert.ok(script.includes('tests/core/*.test.mjs') || script.includes(PARITY), 'test-script bevat de kernglob');
+});
+test('BL-066 (c): storage-parity heeft geen skip, todo of only', () => {
+  const text = read(PARITY);
+  for (const re of [/\.skip\(/, /\.todo\(/, /\.only\(/, /\bskip\s*:/, /\btodo\s*:/]) assert.ok(!re.test(text), `verboden in storage-parity: ${re}`);
+});
+test('BL-066 (d): storage-parity heeft minstens 10 aanroepen van test(', () => {
+  const n = (read(PARITY).match(/^test\(/gm) || []).length;
+  assert.ok(n >= 10, `test( aan het begin van een regel: ${n}`);
 });

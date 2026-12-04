@@ -25,7 +25,7 @@
     "test:uk-ie": "node scripts/land/uk-ie-check.mjs && node scripts/land/uk-ie-build.mjs && node scripts/land/uk-ie-e2e.mjs",
     "test:hooks": "node --test ops/scripts/hooks/hooks.test.mjs",
     "build:land": "node src/build/land.mjs src/lands/it/manifest.json",
-    "test:artifact": "npm run build:land && TOPO_ENGINE=artifact TOPO_ARTIFACT=output/html/TOPO-V3-Italie.html node --test --test-concurrency=1 --test-timeout=120000 tests/characterization/*.test.mjs && TOPO_ENGINE=artifact TOPO_ARTIFACT=output/lands/it/index.html node --test --test-concurrency=1 --test-timeout=120000 tests/characterization/*.test.mjs && node --test tests/artifact/*.test.mjs",
+    "test:artifact": "npm run build:land && rm -f output/lands/cov-release.jsonl output/lands/cov-land.jsonl && TOPO_ENGINE=artifact TOPO_ARTIFACT=output/html/TOPO-V3-Italie.html TOPO_ARTIFACT_LOG=output/lands/cov-release.jsonl node --test --test-concurrency=1 --test-timeout=120000 tests/characterization/*.test.mjs && node tests/artifact/coverage.mjs output/lands/cov-release.jsonl output/html/TOPO-V3-Italie.html --core=undefined && TOPO_ENGINE=artifact TOPO_ARTIFACT=output/lands/it/index.html TOPO_ARTIFACT_LOG=output/lands/cov-land.jsonl node --test --test-concurrency=1 --test-timeout=120000 tests/characterization/*.test.mjs && node tests/artifact/coverage.mjs output/lands/cov-land.jsonl output/lands/it/index.html --core=object && node --test tests/artifact/*.test.mjs",
     "test:characterization": "node --test --test-concurrency=1 --test-timeout=60000 tests/characterization/*.test.mjs && TOPO_ENGINE=candidate node --test --test-concurrency=1 --test-timeout=60000 tests/characterization/*.test.mjs"
   },
   "devDependencies": {

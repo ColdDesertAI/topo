@@ -74,3 +74,4 @@ Dit is waar het systeem slimmer wordt. Elke FAIL, elke correctie van Dennis en e
 - 2026-12-02 (BL-061b, kandidaat): laat de planner bij elke nulmeting nagaan of de mutatie het gedrag echt verandert; een mutatie op dode code (accentregel binnen `[^a-z0-9 ]`) is geen bewijs.
 - 2026-12-02 (BL-064, kandidaat): de verwachting bij een mutatie moet passen bij de scope van hetzelfde contract; een mutatie op een bron die elke modus leest, raakt ook de controle-run.
 - 2026-12-03 (BL-063a, kandidaat): een verkeerde sleutel- of schrijfvolgorde laat alle 30 orakels groen; bij opslagwerk is een pariteitstest met operatielog het enige vangnet en hoort hij verplicht in het contract.
+- 2026-12-04 (BL-066, kandidaat): een `before()`-boot die meerdere tests deelt kan niet per test bewijzen dat die test draaide; als het log testnamen uit de bron haalt, hoort er een gate op `skipped 0` bij.

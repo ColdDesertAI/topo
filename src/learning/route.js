@@ -29,7 +29,7 @@
       return index >= 0 && (index === 0 || record(data, chapters[index - 1].id).stage === 3);
     }
     // Imports must reject malformed data; startup restore remains permissive recovery.
-    // stap 3: naar src/storage
+    // Aangeroepen door src/storage (parseBackup); routelogica, blijft hier.
     function validBackup(raw, chapters) {
       const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
       const count = value => Number.isSafeInteger(value) && value >= 0;
@@ -76,7 +76,7 @@
       // klok-onafhankelijk
       return restore(raw, chapters, 0).active !== null;
     }
-    // stap 3: naar src/storage
+    // Aangeroepen door src/storage (parseBackup); routelogica, blijft hier.
     function restore(raw, chapters, now) {
       const data = fresh();
       if (!raw || ![1,2].includes(raw.schema)) return data;

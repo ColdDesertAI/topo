@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,appendFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {JSDOM,VirtualConsole} from 'jsdom';
 import {runInNewContext} from 'node:vm';
@@ -29,18 +29,53 @@ assert.ok(['reference','candidate','artifact'].includes(ENGINE),'TOPO_ENGINE mus
 // BL-064: TOPO_ENGINE=artifact met TOPO_ARTIFACT=<pad> laadt bij boot({v3:true}) een kant-en-klare V3-HTML (de release of
 // de gebouwde landpagina) in plaats van index.html + V3_FILES. De V3-scripts zitten dan al in het bestand en draaien
 // inline tijdens het parsen. Net als bij `imageless` worden alleen de payloads van data:image/ én data:font/ door een
-// stub vervangen (het lettertype is megabytes groot); scripts, data en gedrag blijven echt. Bij boot({v3:false}) laadt
-// de modus de kandidaat-index, net als `candidate`. Ontbreekt TOPO_ARTIFACT of is het bestand onleesbaar: harde fout,
+// stub vervangen (het lettertype is megabytes groot); scripts, data en gedrag blijven echt. (Sinds BL-066 laadt boot({v3:false})
+// het V2-deel van het artefact, zie hieronder.) Ontbreekt TOPO_ARTIFACT of is het bestand onleesbaar: harde fout,
 // nooit een terugval op de referentie.
-const artifactHtml=()=>{
+// BL-066: boot({v3:false}) laadt in artefactmodus het V2-deel van het artefact: het artefact min de twee V3-invoegingen van
+// scripts/build-v3-preview.mjs (de kop `head` na <meta charset> en de staart vlak voor de laatste </body>). De markeringen worden
+// uit de builder gesneden (nooit overgetypt) en moeten elk precies 1x in het artefact staan; geen terugval op candidateHtml.
+// Elke boot schrijft een regel naar TOPO_ARTIFACT_LOG (verplicht); tests/artifact/coverage.mjs controleert het log.
+export const stubArtifact=text=>text.replace(/data:(image|font)\/[a-zA-Z0-9+.-]+;base64,[A-Za-z0-9+/=]+/g,(m,kind)=>kind==='font'?'data:font/woff2;base64,AA==':'data:image/png;base64,AA==');
+const cutMarker=(re,what)=>{const m=builder.match(re);assert.ok(m,`builder marker not found: ${what}`);return m[1].replace(/\\n/g,'\n');};
+export const V3_CUT={
+ headStart:cutMarker(/const head='(\\n<style>html\.v3Boot)/,'head start'),
+ headEnd:cutMarker(/'(\/\* END TOPO V3 \*\/<\/style>)'/,'head end'),
+ tailStart:cutMarker(/'(<script>\\n\/\/ BEGIN TOPO V3\\n)'/,'tail start'),
+ tailEnd:cutMarker(/(\/\/ END TOPO V3\\n<\/script>\\n)'/,'tail end')
+};
+export function cutV2(html){
+ const once=(part)=>{const i=html.indexOf(part);assert.ok(i>=0&&html.indexOf(part,i+1)<0,`cut marker must occur exactly once: ${JSON.stringify(part)}`);return i;};
+ const h0=once(V3_CUT.headStart),h1=once(V3_CUT.headEnd)+V3_CUT.headEnd.length,t0=once(V3_CUT.tailStart),t1=once(V3_CUT.tailEnd)+V3_CUT.tailEnd.length;
+ assert.ok(h0<h1&&h1<t0&&t0<t1,'cut markers out of order');
+ return html.slice(0,h0)+html.slice(h1,t0)+html.slice(t1);
+}
+const ARTIFACT=ENGINE==='artifact';
+if(ARTIFACT)assert.ok(process.env.TOPO_ARTIFACT_LOG,'TOPO_ENGINE=artifact requires TOPO_ARTIFACT_LOG=<path> (coverage log per boot)');
+const artifactRead=()=>{
  const path=process.env.TOPO_ARTIFACT;
  assert.ok(path,'TOPO_ENGINE=artifact requires TOPO_ARTIFACT=<path>');
- let text;
- try{text=readFileSync(new URL(path,ROOT),'utf8');}catch(e){throw new Error(`TOPO_ARTIFACT unreadable: ${path} (${e.message})`);}
- return text.replace(/data:(image|font)\/[a-zA-Z0-9+.-]+;base64,[A-Za-z0-9+/=]+/g,(m,kind)=>kind==='font'?'data:font/woff2;base64,AA==':'data:image/png;base64,AA==');
+ try{return readFileSync(new URL(path,ROOT));}catch(e){throw new Error(`TOPO_ARTIFACT unreadable: ${path} (${e.message})`);}
+};
+const artifactBytes=ARTIFACT?artifactRead():null;
+const artifactSha=ARTIFACT?sha(artifactBytes):null;
+const artifactV3=ARTIFACT?stubArtifact(artifactBytes.toString('utf8')):null;
+const artifactV2=ARTIFACT?cutV2(artifactV3):null;
+// htmlSha256 = sha256 van de UTF-8-tekst die aan JSDOM wordt gegeven (na de payload-stubs, bij v3:false na de knip).
+const htmlShaCache=new Map();
+const logBoot=(t,v3,w,html)=>{
+ if(!htmlShaCache.has(html))htmlShaCache.set(html,sha(html));
+ // t is null in a before() hook (route-rewards): the boot is then shared by every top-level test() of that file.
+ const file=t?.filePath??new Error().stack.match(/file:\/\/(\/[^\s):]+\.test\.mjs)/)?.[1];
+ assert.ok(file,'cannot determine test file for TOPO_ARTIFACT_LOG');
+ const base=file.split('/').pop();
+ const names=t?[t.fullName??t.name]:[...readFileSync(file,'utf8').matchAll(/^test\('((?:[^'\\]|\\.)*)'/gm)].map(m=>m[1].replace(/\\(.)/g,'$1'));
+ assert.ok(names.length>0,'no test names for TOPO_ARTIFACT_LOG');
+ const lines=names.map(test=>JSON.stringify({file:base,test,v3,kind:v3?'artifact-v3':'artifact-v2',sha256:artifactSha,htmlSha256:htmlShaCache.get(html),core:typeof w.TopoCore,v3api:typeof w.TOPO_V3}));
+ appendFileSync(new URL(process.env.TOPO_ARTIFACT_LOG,ROOT),lines.join('\n')+'\n');
 };
 const candidateHtml=ENGINE==='reference'?imageless:applyCandidate(imageless);
-const v3Html=ENGINE==='artifact'?artifactHtml():candidateHtml;
+const v3Html=ENGINE==='artifact'?artifactV3:candidateHtml;
 // Execute the release builder's real metadata preparation without writing a preview.
 // Only image payloads are replaced; no grading, rewards or storage logic is mocked.
 assert.ok(builder.indexOf('const sceneManifest=')>=0&&builder.indexOf('// Relief z8')>builder.indexOf('const sceneManifest='),'release metadata preparation boundaries');
@@ -72,7 +107,8 @@ export async function boot(t,{v3=true,storage={},now=NOW,seed=0x70f0}={}){
  const vc=new VirtualConsole();
  vc.on('jsdomError',e=>{if(allowReload&&/navigation/i.test(e.message)){reloads++;return;}errors.push(e.message);});
  vc.on('error',(...args)=>errors.push(args.map(String).join(' ')));
- const dom=new JSDOM(v3?v3Html:candidateHtml,{url:'https://characterization.topo.test/',runScripts:'dangerously',virtualConsole:vc,beforeParse(w){
+ const loadedHtml=v3?v3Html:ARTIFACT?artifactV2:candidateHtml;
+ const dom=new JSDOM(loadedHtml,{url:'https://characterization.topo.test/',runScripts:'dangerously',virtualConsole:vc,beforeParse(w){
   w.TOPO_V3_ART=JSON.parse(JSON.stringify(artData.v3art));w.TOPO_V3_SCENES=JSON.parse(JSON.stringify(artData.scenes));
   const D=w.Date;
   w.Date=class extends D{constructor(...args){super(...(args.length?args:[time]));}static now(){return time;}};
@@ -100,6 +136,7 @@ export async function boot(t,{v3=true,storage={},now=NOW,seed=0x70f0}={}){
  }});
  const w=dom.window,d=w.document,ev=source=>w.eval(source);
  if(d.readyState==='loading')await new Promise(resolve=>d.addEventListener('DOMContentLoaded',resolve,{once:true}));
+ if(ARTIFACT)logBoot(t,v3,w,loadedHtml);
  if(v3&&ENGINE!=='artifact')for(const file of V3_FILES)w.eval((ENGINE==='candidate'?applyCandidateFile(file,read(file)):read(file))+`\n//# sourceURL=${file}`);
  const flush=async()=>{for(let n=0;n<4;n++){await Promise.resolve();runTimers();const batch=[...frames.values()];frames.clear();for(const fn of batch)fn(time);}await Promise.resolve();};
  const a={w,d,ev,errors,downloads,clipboard,flush,
