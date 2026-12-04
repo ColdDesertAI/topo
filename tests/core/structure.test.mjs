@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {createContext, runInContext} from 'node:vm';
 import {CANDIDATE_FILES} from '../../src/compat/candidate.mjs';
 
 const read = path => readFileSync(new URL(path, new URL('../../', import.meta.url)), 'utf8');
@@ -52,4 +53,14 @@ test('zelftest: let/var binnen een functie telt niet mee, op moduleniveau of in 
   assert.equal(declarationDepths(wrap('var probe = 0;')).filter(d => d.depth <= 1).length, 1);
   assert.equal(declarationDepths('let top = 1;').filter(d => d.depth <= 1).length, 1);
   assert.equal(declarationDepths(wrap("const s = 'let x = 1'; // let y\n/* var z */")).filter(d => d.depth <= 1).length, 0);
+});
+
+// BL-065 (BL-063a): TopoCore.learning wordt additief geschreven; de laadvolgorde van grading.js en learning.js doet er niet toe.
+test('BL-065: grading.js vóór learning.js laden geeft zowel learning.grading als learning.session', () => {
+  const ctx = createContext({});
+  for (const f of ['src/rewards/rewards.js', 'src/learning/grading.js', 'src/learning/learning.js']) runInContext(read(f), ctx, {filename: f});
+  assert.deepEqual(runInContext('Object.keys(TopoCore.learning).sort()', ctx).join(), 'draw,grading,matchesCode,session,shuffle');
+  const other = createContext({});
+  for (const f of ['src/rewards/rewards.js', 'src/learning/learning.js', 'src/learning/grading.js']) runInContext(read(f), other, {filename: f});
+  assert.deepEqual(runInContext('Object.keys(TopoCore.learning).sort()', other).join(), 'draw,grading,matchesCode,session,shuffle');
 });

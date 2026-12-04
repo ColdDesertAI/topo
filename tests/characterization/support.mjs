@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {JSDOM,VirtualConsole} from 'jsdom';
 import {runInNewContext} from 'node:vm';
 import {project} from '../../scripts/geography/lakes.mjs';
-import {applyCandidate} from '../../src/compat/candidate.mjs';
+import {applyCandidate,applyCandidateFile} from '../../src/compat/candidate.mjs';
 
 process.env.TZ='UTC';
 export const ROOT=new URL('../../',import.meta.url);
@@ -100,7 +100,7 @@ export async function boot(t,{v3=true,storage={},now=NOW,seed=0x70f0}={}){
  }});
  const w=dom.window,d=w.document,ev=source=>w.eval(source);
  if(d.readyState==='loading')await new Promise(resolve=>d.addEventListener('DOMContentLoaded',resolve,{once:true}));
- if(v3&&ENGINE!=='artifact')for(const file of V3_FILES)w.eval(read(file)+`\n//# sourceURL=${file}`);
+ if(v3&&ENGINE!=='artifact')for(const file of V3_FILES)w.eval((ENGINE==='candidate'?applyCandidateFile(file,read(file)):read(file))+`\n//# sourceURL=${file}`);
  const flush=async()=>{for(let n=0;n<4;n++){await Promise.resolve();runTimers();const batch=[...frames.values()];frames.clear();for(const fn of batch)fn(time);}await Promise.resolve();};
  const a={w,d,ev,errors,downloads,clipboard,flush,
   q:selector=>d.querySelector(selector),

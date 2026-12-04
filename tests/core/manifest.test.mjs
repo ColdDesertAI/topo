@@ -1,4 +1,4 @@
-// BL-061b: validateLand: per regel R1-R10 een negatief geval, plus het echte manifest.
+// BL-061b: validateLand: per regel R1-R12 een negatief geval, plus het echte manifest.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -87,4 +87,19 @@ test('R11 build.shell: script onder scripts/, env van strings, output onder outp
   assert.deepEqual(only(m => { m.build.shell.output = 'dist/x.html'; }), ['R11']);
   assert.deepEqual(only(m => { m.build.shell.output = 'output/../x.html'; }), ['R11']);
   assert.deepEqual(only(m => { m.build.shell.output = '/output/x.html'; }), ['R11']);
+});
+test('R12 STORAGE: bestaat, drie verschillende niet-lege sleutels, backup.app en een positieve backup.version', () => {
+  const STORAGE = 'src/lands/it/storage.js';
+  const edit = (from, to) => rules(run({files: {[STORAGE]: s => { assert.ok(s.includes(from), from); return s.replace(from, to); }}}));
+  assert.deepEqual(edit('{ STORAGE }', '{}'), ['R12']);
+  assert.deepEqual(edit("progress: 'topo-italie-v3'", "progress: ''"), ['R12']);
+  assert.deepEqual(edit("legacy: 'topo-italie-v2'", "legacy: 'topo-italie-v3'"), ['R12']);
+  assert.deepEqual(edit("exams: 'topo-v3-toetsen-v1'", "exams: 'topo-italie-v2'"), ['R12']);
+  assert.deepEqual(edit("exams: 'topo-v3-toetsen-v1'", 'exams: 5'), ['R12']);
+  assert.deepEqual(edit("app: 'topo-italie'", "app: ''"), ['R12']);
+  assert.deepEqual(edit('version: 1', 'version: 0'), ['R12']);
+  assert.deepEqual(edit('version: 1', 'version: 1.5'), ['R12']);
+  assert.deepEqual(edit('version: 1', "version: '1'"), ['R12']);
+  assert.deepEqual(edit('backup: { app', 'backupx: { app'), ['R12']);
+  assert.deepEqual(rules(run({manifest: m => { m.modules = m.modules.filter(p => p !== STORAGE); return m; }})), ['R12']);
 });

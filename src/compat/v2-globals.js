@@ -1,10 +1,32 @@
-/* BL-061a/b: dunne adapter naar de V2-globals; enige plek met Date.now/Math.random-defaults en de catalogusadapter. Verdwijnt in stap 5. */
+/* BL-061a/b: dunne adapter naar de V2-globals; enige plek met Date.now/Math.random-defaults en de catalogusadapter.
+   BL-063a: ook de enige plek in src/ (buiten src/lands/fr) met de browseropslag: bindt per aanroep (lui) de store en de landsleutels. Verdwijnt in stap 5. */
 (function (root) {
     'use strict';
     const { rewards: w, learning: l, route: r, lands } = root.TopoCore;
     const STOPS = lands.it.STOPS;
-    const cat = lands.it, g = l.grading;
+    const cat = lands.it, g = l.grading, st = root.TopoCore.storage;
+    // Lui: de opslag wordt pas bij gebruik opgevraagd (ook een weigerende opslag valt dan binnen de try van de aanroeper).
+    const store = {
+        getItem: k => root.localStorage.getItem(k),
+        setItem: (k, v) => root.localStorage.setItem(k, v),
+        removeItem: k => root.localStorage.removeItem(k)
+    };
+    const keys = () => cat.STORAGE;
     root.TopoCore.v2 = {
+        storage: {
+            load: () => st.load(store, keys()),
+            persist: state => st.persist(store, keys(), state),
+            snapshot: state => st.snapshot(state),
+            envelope: (savedAt, progress, profile) => st.envelope(keys().backup, savedAt, progress, profile),
+            parseBackup: (data, ctx) => st.parseBackup(data, { ...ctx, keys: keys(), now: ctx.now === undefined ? Date.now() : ctx.now }),
+            commit: (progress, profile) => st.commit(store, keys(), progress, profile),
+            restoreDaily: (raw, today) => st.restoreDaily(raw, today),
+            exams: {
+                valid: (d, ctx) => st.exams.valid(d, ctx),
+                load: ctx => st.exams.load(store, keys().exams, ctx),
+                save: results => st.exams.save(store, keys().exams, results)
+            }
+        },
         norm: g.norm, matches: g.matches,
         groups: () => JSON.parse(JSON.stringify(cat.GROUPS)),
         anchors: () => JSON.parse(JSON.stringify(cat.NAME_ANCHORS)),
@@ -15,7 +37,7 @@
         shuffle: (v, rnd = Math.random) => l.shuffle(v, rnd),
         session: (i, rnd = Math.random) => l.session(i, rnd),
         draw: (s, i, m = [], rnd = Math.random) => l.draw(s, i, m, rnd),
-        migrate: l.migrate,
+        migrate: st.migrate,
         award: p => w.award(p, STOPS),
         journey: n => w.journey(STOPS, n),
         matchesCode: l.matchesCode,
