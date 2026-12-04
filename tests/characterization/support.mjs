@@ -61,14 +61,17 @@ const artifactBytes=ARTIFACT?artifactRead():null;
 const artifactSha=ARTIFACT?sha(artifactBytes):null;
 const artifactV3=ARTIFACT?stubArtifact(artifactBytes.toString('utf8')):null;
 const artifactV2=ARTIFACT?cutV2(artifactV3):null;
-const logBoot=(t,v3,w)=>{
+// htmlSha256 = sha256 van de UTF-8-tekst die aan JSDOM wordt gegeven (na de payload-stubs, bij v3:false na de knip).
+const htmlShaCache=new Map();
+const logBoot=(t,v3,w,html)=>{
+ if(!htmlShaCache.has(html))htmlShaCache.set(html,sha(html));
  // t is null in a before() hook (route-rewards): the boot is then shared by every top-level test() of that file.
  const file=t?.filePath??new Error().stack.match(/file:\/\/(\/[^\s):]+\.test\.mjs)/)?.[1];
  assert.ok(file,'cannot determine test file for TOPO_ARTIFACT_LOG');
  const base=file.split('/').pop();
  const names=t?[t.fullName??t.name]:[...readFileSync(file,'utf8').matchAll(/^test\('((?:[^'\\]|\\.)*)'/gm)].map(m=>m[1].replace(/\\(.)/g,'$1'));
  assert.ok(names.length>0,'no test names for TOPO_ARTIFACT_LOG');
- const lines=names.map(test=>JSON.stringify({file:base,test,v3,kind:v3?'artifact-v3':'artifact-v2',sha256:artifactSha,core:typeof w.TopoCore,v3api:typeof w.TOPO_V3}));
+ const lines=names.map(test=>JSON.stringify({file:base,test,v3,kind:v3?'artifact-v3':'artifact-v2',sha256:artifactSha,htmlSha256:htmlShaCache.get(html),core:typeof w.TopoCore,v3api:typeof w.TOPO_V3}));
  appendFileSync(new URL(process.env.TOPO_ARTIFACT_LOG,ROOT),lines.join('\n')+'\n');
 };
 const candidateHtml=ENGINE==='reference'?imageless:applyCandidate(imageless);
@@ -104,7 +107,8 @@ export async function boot(t,{v3=true,storage={},now=NOW,seed=0x70f0}={}){
  const vc=new VirtualConsole();
  vc.on('jsdomError',e=>{if(allowReload&&/navigation/i.test(e.message)){reloads++;return;}errors.push(e.message);});
  vc.on('error',(...args)=>errors.push(args.map(String).join(' ')));
- const dom=new JSDOM(v3?v3Html:ARTIFACT?artifactV2:candidateHtml,{url:'https://characterization.topo.test/',runScripts:'dangerously',virtualConsole:vc,beforeParse(w){
+ const loadedHtml=v3?v3Html:ARTIFACT?artifactV2:candidateHtml;
+ const dom=new JSDOM(loadedHtml,{url:'https://characterization.topo.test/',runScripts:'dangerously',virtualConsole:vc,beforeParse(w){
   w.TOPO_V3_ART=JSON.parse(JSON.stringify(artData.v3art));w.TOPO_V3_SCENES=JSON.parse(JSON.stringify(artData.scenes));
   const D=w.Date;
   w.Date=class extends D{constructor(...args){super(...(args.length?args:[time]));}static now(){return time;}};
@@ -132,7 +136,7 @@ export async function boot(t,{v3=true,storage={},now=NOW,seed=0x70f0}={}){
  }});
  const w=dom.window,d=w.document,ev=source=>w.eval(source);
  if(d.readyState==='loading')await new Promise(resolve=>d.addEventListener('DOMContentLoaded',resolve,{once:true}));
- if(ARTIFACT)logBoot(t,v3,w);
+ if(ARTIFACT)logBoot(t,v3,w,loadedHtml);
  if(v3&&ENGINE!=='artifact')for(const file of V3_FILES)w.eval((ENGINE==='candidate'?applyCandidateFile(file,read(file)):read(file))+`\n//# sourceURL=${file}`);
  const flush=async()=>{for(let n=0;n<4;n++){await Promise.resolve();runTimers();const batch=[...frames.values()];frames.clear();for(const fn of batch)fn(time);}await Promise.resolve();};
  const a={w,d,ev,errors,downloads,clipboard,flush,
