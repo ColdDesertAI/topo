@@ -24,7 +24,7 @@ Bijgewerkt: 2 december 2026, regie (start BL-007). Historie: `RUNLOG.md`. Max. 6
 1. BL-007 karakterisering: klaar (PR #140 gemerged 2-12, eval PASS). 30/30 groen in `npm test`.
 2. (klaar) M0 dicht en BL-010 compleet, zie Nu.
 3. Verbeterpunten speeltest: BL-057 (na M1).
-4. M1 stap 2 klaar (BL-061a #141, BL-061b #142 `eb98ea3`). **BL-064** build per land: eval PASS 2-12, PR wacht op G4 (let op: 20 van 30 orakels raken het artefact zelf, rest de kandidaat → BL-066 vóór M1-exit). **BL-063a** opslaggrens gemerged 4-12 (#144). Nu: **BL-066** (alle 30 orakels echt op het artefact + M1-exitcheck, `ops/contracts/BL-066.md`). Daarna BL-066 (artefacttoets) en iPad 9-test wo 9-12. Contracten in `ops/contracts/`. iPad 9-test van het land-artefact wo 9-12, lokaal via de Mac mini (geen deploy).
+4. M1: stap 2 klaar (BL-061a #141, BL-061b #142); BL-064 build per land gemerged 3-12 (#143); BL-063a opslaggrens gemerged 4-12 (#144). Nu: **BL-066** (alle 30 orakels echt op het artefact + M1-exitcheck, `ops/contracts/BL-066.md`). iPad 9-test van het land-artefact wo 9-12 lokaal via de Mac mini; M1-exitreview vr 11-12.
 5. Parallel (Codex): FR-01/FR-02 als data naar `src/lands/fr/` (status draft).
 
 ## Besluiten
