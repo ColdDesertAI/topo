@@ -285,3 +285,32 @@ test('(crit. 7a) één schrijver voor de voortgang en de toetsuitslagen in de ka
   assert.notEqual(cToets, toets);
   assert.equal(applyCandidateFile('scripts/v3/reis.js', 'x'), 'x');
 });
+
+// ---------- BL-066: late binding ook voor schrijven (persist/commit lezen localStorage en de methode per aanroep)
+const WRITE_STATE = {good: 1, pizzas: 0, slices: 0, trips: 0, mistakes: [], route: ROUTE, daily: {date: 'x', correct: 0}};
+test('(BL-066 a) late binding: een wijziging van setItem na het laden telt mee voor persist', () => {
+  const c = side('cand');
+  assert.equal(c.call('s=>TopoCore.v2.storage.persist(s)', WRITE_STATE).value, true, 'voor de wijziging slaagt persist');
+  const before = c.store.log.length;
+  c.run("localStorage.setItem=function(k){globalThis.__oldSetItem=(globalThis.__oldSetItem||0)+1;throw new Error('late patch '+k)}");
+  assert.equal(c.call('s=>TopoCore.v2.storage.persist(s)', WRITE_STATE).value, false, 'een late wijziging van setItem werkt door (persist vangt de worp)');
+  assert.equal(c.run('globalThis.__oldSetItem'), 1, 'de vervangende functie is aangeroepen');
+  assert.equal(c.store.log.length, before, 'de oorspronkelijke setItem is niet aangeroepen');
+});
+test('(BL-066 b) late binding: een vervangen localStorage-object telt mee voor persist', () => {
+  const c = side('cand'), fresh = fakeStore();
+  c.run('globalThis').localStorage = fresh;
+  assert.equal(c.call('s=>TopoCore.v2.storage.persist(s)', WRITE_STATE).value, true);
+  assert.equal(fresh.log.filter(e => e[0] === 'set' && e[1] === V3).length, 1, 'de schrijfactie staat in het log van de nieuwe store');
+  assert.equal(c.store.log.length, 0, 'en niet in dat van de oude');
+});
+test('(BL-066 c) late binding: een wijziging van removeItem na het laden telt mee voor commit(progress, null)', () => {
+  const c = side('cand', {initial: {[PROFILE_KEY]: PROF}});
+  c.run("localStorage.removeItem=function(k){globalThis.__oldRemove=(globalThis.__oldRemove||0)+1;throw new Error('late patch '+k)}");
+  const out = c.call('(p)=>TopoCore.v2.storage.commit(p,null)', PROG);
+  assert.equal(out.thrown, true, 'een late wijziging van removeItem werkt door (commit gooit)');
+  assert.match(out.msg, /late patch/);
+  assert.equal(c.run('globalThis.__oldRemove'), 1);
+  assert.equal(c.store.log.filter(e => e[0] === 'remove').length, 0, 'de oorspronkelijke removeItem is niet aangeroepen');
+  assert.equal(c.store.data.get(PROFILE_KEY), PROF, 'het profiel is niet verwijderd');
+});
