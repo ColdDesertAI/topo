@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {ALL_PATCHES, REFERENCE_ENGINE_FILES, candidateEngines, candidateFiles} from '../../src/compat/candidate.mjs';
+import {ALL_PATCHES, REFERENCE_ENGINE_FILES, applyCandidate, candidateEngines, candidateFiles} from '../../src/compat/candidate.mjs';
+import {cutV2, stubArtifact} from '../characterization/support.mjs';
 
 const ROOT = new URL('../../', import.meta.url);
 const read = path => readFileSync(new URL(path, ROOT), 'utf8');
@@ -47,4 +48,27 @@ test('(c) het aantal externe verwijzingen is gelijk', () => {
 test('(d) TopoCore komt 1x of vaker voor in de land-HTML en 0x in de release-HTML', () => {
   assert.ok(count(land, 'TopoCore') >= 1);
   assert.equal(count(release, 'TopoCore'), 0);
+});
+
+// BL-066 (e): knip-zelftest. De knip van het harnas (V3-kop en V3-staart eruit, markeringen uit de builder) levert het V2-deel;
+// dat is byte-gelijk aan index.html (release) resp. applyCandidate(index.html) (land), allebei met dezelfde stubs.
+test('(e) knip-zelftest: V2-deel van de release-HTML = index.html; V2-deel van de land-HTML = applyCandidate(index.html) (sha256)', () => {
+  const index = read('index.html');
+  const v2Release = cutV2(stubArtifact(release)), v2Land = cutV2(stubArtifact(land));
+  const wantRelease = stubArtifact(index), wantLand = stubArtifact(applyCandidate(index));
+  assert.equal(v2Release.length, wantRelease.length);
+  assert.equal(sha(v2Release), sha(wantRelease));
+  assert.equal(v2Land.length, wantLand.length);
+  assert.equal(sha(v2Land), sha(wantLand));
+});
+
+// BL-066 (f): elke patch uit ALL_PATCHES (door tests/core/patches.test.mjs tegen het slot gecontroleerd) is in de land-HTML
+// toegepast (to 1x, from 0x) en zat in de release-HTML (from 1x). S8 (toets.js) staat in de V3-staart, de rest in het V2-deel.
+test('(f) per patch: to precies 1x en from 0x in de land-HTML, from precies 1x in de release-HTML', () => {
+  assert.ok(ALL_PATCHES.length >= 13);
+  for (const [n, {from, to}] of ALL_PATCHES.entries()) {
+    assert.equal(count(land, to), 1, `patch ${n + 1}: to 1x in de land-HTML`);
+    assert.equal(count(land, from), 0, `patch ${n + 1}: from 0x in de land-HTML`);
+    assert.equal(count(release, from), 1, `patch ${n + 1}: from 1x in de release-HTML`);
+  }
 });
