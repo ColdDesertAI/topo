@@ -7,10 +7,11 @@ Dit bestand is bewust kort, want het wordt elke sessie geladen. Lees de rest **a
 ## Altijd
 1. Begin met `ops/STATE.md` (≤ 60 regels: waar staan we, wat is de volgende taak).
 2. Werk aan **één** taak uit `ops/BACKLOG.md`, met een sprintcontract (`ops/templates/SPRINT_CONTRACT.md`). Geen contract betekent niet bouwen.
+   Een nieuw BL-nummer pas na een check van `ops/BACKLOG.md` op main én de open PR's (dubbel nummer gebeurde 2×). Besluiten in de repo heten `HQ-DECIDE n` of krijgen een eigen code, geen eigen DECIDE-teller.
    Per taak een voortgangsbestand `ops/progress/BL-xxx.md`: lees het bij de start en na elke compaction, werk het bij na elke stap. Zelfde fout 2× of budget op = stop en escaleer (exit-regel in het contract).
 3. Houd je aan de projectregels in `AGENTS.md` (geografie, `src/v2` en niet `index.html`, iPad 9 als ondergrens).
 4. Klaar betekent dat de **evaluator** (`.claude/agents/evaluator.md`) PASS geeft. Je keurt je eigen werk nooit goed.
-5. Sluit af door `ops/STATE.md` bij te werken, één regel aan `ops/RUNLOG.md` toe te voegen en een les (als die er is) in `ops/LEARNINGS.md` te zetten.
+5. Sluit af **in dezelfde PR als de taak**: `ops/STATE.md` bijwerken (de evaluator toetst dit), één regel in `ops/RUNLOG.md` mét het aantal evaluatorrondes (`r1 FAIL → r2 PASS`) en een les (als die er is) in `ops/LEARNINGS.md`. De CoS zet die RUNLOG-regel in de metrics-log (`ColdDesertAI/cos`, `claude/metrics/runs.jsonl`).
 
 ## Nooit
 - `index.html` (41 MB) of `docs/DECISIONS.md` volledig lezen; zoek gericht met `grep -n`.

@@ -16,6 +16,7 @@ Bijgewerkt: 2 december 2026, regie (start BL-007). Historie: `RUNLOG.md`. Max. 6
 - Opruiming klaar: 98 + 2 archieftags; op de Mac mini alleen `~/Code/topo/topo`. Uniek werk veiliggesteld in `~/Archief/topo-2026-11-26/`.
 - Geen bouwende nachtrun. Alleen-lezen monitor dagelijks 01:00 (`~/.topo-night/monitor/latest.md`). Hermes-cron en Codex-automations leeg.
 - Regie (claude.ai-project) heeft schrijfrecht; bouwen blijft bij Claude Code (Sonnet) per contract.
+- Metrics (6-12): elke RUNLOG-regel noemt de evaluatorrondes; de CoS zet ze in `ColdDesertAI/cos` `claude/metrics/runs.jsonl` (first-pass wk 47–49: 29% → 57% → 82%). Regels L4 (nummers) en L5 (STATE in dezelfde PR) staan nu in `CLAUDE.md`.
 
 ## Volgende taken
 0c. BL-059 reisboekje-achtergrond (webversie): eval PASS 1-12, PR #139 wacht op G4.

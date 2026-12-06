@@ -22,6 +22,7 @@
 | 3 | | meting | ≤ … |
 | UI | Geen afgesneden of overlappende tekst (verplicht bij elke UI-taak) | browser, per formaat incl. 1080×810 en 810×1080: elk tekstelement `scrollWidth ≤ clientWidth`, geen overlap tussen tekst en knoppen | 0 gevallen |
 | UI | Contrast en lettergrootte van álle tekst, ook labels en pills | meting in de browser | ≥ 4,5:1, niets onder 13 px |
+| OPS | `ops/STATE.md` en `ops/RUNLOG.md` bijgewerkt in deze PR; RUNLOG-regel noemt het aantal evaluatorrondes (verplicht) | `git diff --name-only origin/main...HEAD` + RUNLOG-regel lezen | beide gewijzigd, rondes genoemd |
 
 ## Verificatie
 - Exacte commando's: `npm run build && SITE_ITALIE=v3 npm run build:site` (V3-site; zonder variabele = V2-rollback), `npm test` (één jsdom-bestand tegelijk), Playwright via `require('playwright')`, WebKit via `scripts/qa-webkit.mjs`.
