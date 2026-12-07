@@ -157,7 +157,8 @@ test('2.0.2 exam result: the illustration is bounded by its own box (browser geo
 test('2.0.2 installers: native Mac launcher, unchanged install script, Windows script pinned to the built HTML',()=>{
  const c=readFileSync(new URL('../installers/macos/launcher.c',import.meta.url),'utf8'),sh=readFileSync(new URL('../installers/macos/launch.sh',import.meta.url),'utf8');
  assert.match(c,/execv\("\/bin\/sh"/);assert.match(c,/Resources\/launch\.sh/);assert.match(sh,/^#!\/bin\/sh\n/);assert.match(sh,/--install-only/);
- const cmd=readFileSync(new URL('../installers/windows/Installeer NINO.cmd.template',import.meta.url),'utf8');
+ const cmd=readFileSync(new URL('../installers/windows/Installeer Nino Topo.cmd.template',import.meta.url),'utf8');
  assert.equal(cmd.match(/\{\{HTML_SHA256\}\}/g).length,1);assert.equal(cmd.match(/\{\{VERSION\}\}/g).length,1);
  const pkg=readFileSync(new URL('package-installers.mjs',import.meta.url),'utf8');assert.match(pkg,/'-arch','arm64','-arch','x86_64'/);assert.match(pkg,/installers\/macos\/launcher\.c/);
+ assert.match(pkg,/output\/html\/TOPO-V3-Italie\.html/);assert.match(pkg,/TOPO_V3_RELEASE:'1'/);assert.match(pkg,/NinoTopo\.icns/);assert.match(sh,/TOPO\/NINO/);
 });
