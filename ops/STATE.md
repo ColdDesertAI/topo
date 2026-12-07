@@ -5,7 +5,7 @@ Bijgewerkt: 7 december 2026, regie (M1-bouw af, iPad 9-test klaargezet). Histori
 ## Nu
 **M1-bouw af** (6-12): alle M1-stappen staan op `main` (BL-061a/b, BL-064, BL-063a, BL-066 #146 `7aacd22`). Er is een gedeelde motor met Italië als eerste landpakket (`src/lands/it/manifest.json`, `npm run build:land` → `output/lands/it/index.html`). Nog **niet** de levering en nog **geen** uitwisselbaar artwork: de beelden zitten vast in `index.html` en `scripts/build-v3-preview.mjs` (→ BL-069 en M1b).
 Resteert voor de M1-exit (vr 11-12): **iPad 9-test wo 9-12** (testlijst `ops/reports/M1-ipad9-test.md`) en de evaluator-exitcheck 1–7 (`ops/contracts/BL-066.md`). Voorcheck regie 7-12 op `3b86287`: zie Volgende taken 4.
-Stilstand 5–7-12: geen taak met contract klaar na BL-066; volgende bouwstap (BL-069/M1b) wacht op GO Dennis. Installer PR #145 (V3.0 als app 3.0.1) **geparkeerd** tot de motor de levering is (lijn Dennis 7-12: installer pas als de versie af is).
+Stilstand 5–7-12: geen taak met contract klaar na BL-066; volgende bouwstap BL-069 heeft GO (7-12); contract deze week, bouw na de exit. Installer PR #145 (V3.0 als app 3.0.1) **geparkeerd** tot de motor de levering is (lijn Dennis 7-12: installer pas als de versie af is).
 
 ## Product
 - Productie = `main` (Vercel deployt elke merge). V3 Italië; app laatst gewijzigd 27-11 (`c41f241`, BL-046). Docs/ops-commits bouwen niet meer (#125).
@@ -29,7 +29,7 @@ Stilstand 5–7-12: geen taak met contract klaar na BL-066; volgende bouwstap (B
 3. Verbeterpunten speeltest: BL-057 (na M1).
 4. M1: bouw klaar (BL-061a #141, BL-061b #142, BL-064 #143, BL-063a #144, BL-066 #146). Voorcheck exiteisen 1–5 op `main` 7-12: eisen 1–5 groen (`npm test`, 2× 30 karakterisering, manifest 0 fouten, `test:artifact` 2× 30/30, smoke, `land.test`, levering byte-gelijk aan `c63580d`). Let op: `npm test` vraagt de archieftags (`git fetch --tags`), anders faalt `nino-art.test` op commit `8a704cb`. Land-artefact sha256 `6e6ad473…`. iPad 9-test wo 9-12 lokaal via de Mac mini (`ops/reports/M1-ipad9-test.md`); daarna formele evaluator-exitcheck en M1-exitreview vr 11-12.
 5. Parallel (Codex): FR-01/FR-02 als data naar `src/lands/fr/` (status draft).
-6. Voorstel na M1 (wacht op GO): **BL-069** artworkslots in het manifest + ruilproef Italië-build met FR-artwork (demo, niet live), daarna M1b (schermen op de motor, BL-063b). Installer #145 pas daarna, op de nieuwe levering.
+6. Na M1 (GO Dennis 7-12): **BL-069** artworkslots in het manifest + ruilproef Italië-build met FR-artwork (demo, niet live), daarna M1b (schermen op de motor, BL-063b). Installer #145 pas daarna, op de nieuwe levering.
 
 ## Besluiten
 - **DECIDE 22 (Dennis 3-12):** BL-063b (migratie opgeslagen voortgang naar `lands.it`) gaat naar M1b. M1 = motor, landpakket, build per land en opslaggrens; do 10-12 blijft buffer.
