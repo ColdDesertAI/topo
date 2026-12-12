@@ -1,9 +1,9 @@
 # STATE — huidige stand
 
-Bijgewerkt: 12 december 2026, BL-069 uitsluitend lokaal gebouwd (regie/evaluatorreview open; M1-status hieronder niet gewijzigd). Historie: `RUNLOG.md`. Max. 60 regels, overschrijven.
+Bijgewerkt: 12 december 2026, regie (BL-069 gebouwd, eval PASS; M1-status hieronder niet gewijzigd). Historie: `RUNLOG.md`. Max. 60 regels, overschrijven.
 
 ## Nu
-**BL-069 lokaal** (`hermes/bl-069`, bouwcommit `db5089a8`): 67 artworkslots, `art:sync`/`art:status`, slotcatalogus en voorbeeldbuilds FR (34 eigen/33 fallback) en UK-IE (0/67). Italië/release byte-gelijk; bewijs en nulmetingen: `ops/reports/BL-069.md`. Evaluatorrondes 0 (regie volgt); niet gepusht of live. Merge blijft M1-exit + akkoord Dennis.
+**BL-069 gebouwd** (branch `claude/project-thread-9wlyyi`, PR #148, bouwcommit `db5089a8`, door Hermes): 67 artworkslots, uploadmap `assets/art/<id>/slots/` + `art:sync`/`art:status`, slotcatalogus `docs/lands/ART_SLOTS.md`, voorbeeldbuilds `npm run build:land -- --art fr|uk-ie` (FR 34/67 eigen, UK-IE 0/67). Italië/release byte-gelijk. **Evaluator r1 PASS 12-12** (`ops/reports/eval-BL-069.md`). Merge wacht op M1-exit + akkoord Dennis.
 **M1-bouw af** (6-12): alle M1-stappen staan op `main` (BL-061a/b, BL-064, BL-063a, BL-066 #146 `7aacd22`). Er is een gedeelde motor met Italië als eerste landpakket (`src/lands/it/manifest.json`, `npm run build:land` → `output/lands/it/index.html`). Op `main` nog **niet** de levering en nog **geen** uitwisselbaar artwork: de beelden zitten vast in `index.html` en `scripts/build-v3-preview.mjs` (→ BL-069 en M1b).
 Resteert voor de M1-exit (vr 11-12): **iPad 9-test wo 9-12** (testlijst `ops/reports/M1-ipad9-test.md`) en de evaluator-exitcheck 1–7 (`ops/contracts/BL-066.md`). Voorcheck regie 7-12 op `3b86287`: zie Volgende taken 4.
 Stilstand 5–7-12: geen taak met contract klaar na BL-066; volgende bouwstap BL-069 heeft GO (7-12); contract deze week, bouw na de exit. Installer PR #145 (V3.0 als app 3.0.1) **geparkeerd** tot de motor de levering is (lijn Dennis 7-12: installer pas als de versie af is).

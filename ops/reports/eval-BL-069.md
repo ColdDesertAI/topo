@@ -1,0 +1,48 @@
+# Evaluatie BL-069 — artworkslots, uploadmap per land, voorbeeldbuilds FR/UK-IE
+
+Evaluator: `evaluator` (Opus), 12-12-2026, ronde r1. Branch `claude/bl-069-artworkslots`, HEAD `5bd60258` (bouwcommit `db5089a8`), `$START` = `bca3816e`, `$ART` = `origin/art/master` `b9e4a381`.
+Alles zelf gedraaid na `git fetch -q origin main art/master --tags`. Builderrapport (`ops/reports/BL-069.md`) niet als bewijs gebruikt.
+
+VERDICT: PASS
+
+| # | Criterium | Methode | Resultaat | Bewijs |
+|---|---|---|---|---|
+| 1 | Inventaris volledig | `node src/build/art.mjs --list output/html/TOPO-V3-Italie.html`; greps op `scripts/v3` en `index.html` | PASS | exit 0; `{"land":67,"groups":{"scenes":22,"bgThumbs":4,"bg":4,"icons":5,"lifestyle":12,"landmarks":20},"kern":13,"unknown":0}`. `assets/`-treffers alleen landmarks.js/reis.js/stijl.css/menu1.css (1 elk, in het rapport geclassificeerd als commentaar); `data:image;base64` in scripts/v3: 0; in index.html: 63 (context) |
+| 2 | IT-manifest geldig, alleen `art` erbij | manifest-CLI; `node -e` telling; deep-equal tegen `git show $START:` | PASS | `it: 45 items, 11 hoofdstukken, 3 data-hashes OK`, exit 0, gelijk aan START; 67 slots, 0 met rev/fallback; zonder `art` deepStrictEqual en `JSON.stringify`-gelijk; tekst van START is letterlijk het prefix. Generatiecode uit het rapport op het START-manifest gedraaid: byte-gelijk aan HEAD |
+| 3 | IT byte-gelijk, deterministisch | `npm run build:land` 2×, sha256sum | PASS | 2× exit 0, `art: 67 slots, 0 gewijzigd, 0 fallback`; land `6e6ad473…0252`, release `28669e7a…a6b6` = nulmeting. Ook in een verse worktree op HEAD gelijk |
+| 4 | R13 streng, rood op START | `node --test tests/core/manifest.test.mjs` op HEAD en in worktree op START met de nieuwe testfile | PASS | HEAD 27/27 pass (1 positief + legacy, 12 negatieve met precies 1 R13-fout, rev via readRev); START: 14 pass, 13 fail, exit 1 |
+| 5 | Slotvervanging correct | `node --test tests/core/art.test.mjs tests/core/art-sync.test.mjs` | PASS | 13/13 ok: identiteit, scène/bg/landmark-src (metadata blijft), ontbrekend/onbekend/onbekend shellbeeld, markering 0×/2×, afsluiting, roundtrip, dieet placeholder/scale/hash/NODIET/rev, V2-shell zonder kop faalt zonder write, --art/--out-bewaking |
+| 6 | Landloos | (a) BL-063a-6b-grep op `src/build`; (b) contractgrep | PASS | beide exit 1 (geen treffers) |
+| 7 | Override afgeschermd | 4 contractaanroepen + `--art fr --out …` + `--art ../fr` | PASS | alle 6 exit 1 met melding; geen dist/x.html of output/x.html; IT-sha256 ongewijzigd |
+| 8 | Ruilproef bouwt (A5: `--art fr`) | `npm run build:land -- --art fr` 2× | PASS | 2× exit 0, `art: 67 slots, 34 gewijzigd, 33 fallback` / `art: 34/67 eigen, 33 fallback`, beide `b2810dbe…d690`; eigen slots: 34/34 sha256 in HTML = art.json (eigen script); bg03 en 11 kopscènes geruild |
+| 9 | Ruilproef zichtbaar in browser | `node tests/artifact/art-swap.mjs output/lands/it/index.html output/lands/preview-fr/index.html src/lands/fr/art.json /tmp/ev-shots` | PASS | exit 0; S1–S3 × IT/FR 0 errors; `PASS 67 slothashes/fallbacks in browser`; S1/S2 IT ≠ FR; mijn JPEG's 104–154 KB. Gecommitte 6 JPEG's 96–137 KB (bytes wijken af van mijn run: andere machine/fontrender, verwacht). Zelf bekeken: s1-fr en s2-fr (gecommit) en s3-fr (eigen run) tonen echt Frans artwork (FR-hero als achtergrond, scène met bord "France", croissant-teller, Eiffel-stempel, haangoud, FR-doos) |
+| 10 | Levering onaangeroerd, demo niet gecommit | (a) `git diff --quiet $START -- …`; (b) assemble --check, lint; (c) build + `SITE_ITALIE=v3 build:site`, find/grep dist; (d) git status/ls-files output | PASS | (a) exit 0 voor alle bevroren paden; enige diffs `package.json` (alleen `art:sync`/`art:status`) en `land.test.mjs` (B, zie 13). (b) exit 0/0. (c) exit 0, 185 bestanden, 0 `dist/lands*`, 0 treffers `assets/art/fr`, 0 treffers Voorbeeldbuild/preview-. (d) leeg/leeg; `output/lands/` gitignored (r. 6) |
+| 11 | Bestaande gates groen | `npm test`; `npm run test:artifact`; browser-smoke | PASS | npm test EXIT 0, 0 `not ok` (characterization 2×30 pass 0 skip; core 80/80; manifest-regel OK). test:artifact exit 0: release 30/30 `alle op 28669e7a`, land 30/30 `alle op 6e6ad473`, pariteit 6/6. Smoke exit 0, 22 ok, S1/S2 byte-gelijk op 1080×810 en 810×1080; WebKit niet beschikbaar (alleen Chromium) |
+| 12 | Nulmetingen | M1–M7 zelf in een wegwerp-worktree op HEAD | PASS | M1 exit 0 `1 gewijzigd`, sha `85a443a8…` ≠ START, `bg03===bg01` in uitvoer. M2 exit 1 `ontbrekende slots: art.icons.gold`. M3 exit 1 R13 sha256. M4 exit 1 `onbekende slots: art.bg.bg99`. M5 exit 0 `11 gewijzigd`, sha `05ae0945…` ≠ START. M6 (FR-sha in fr/art.json) exit 1 R13. M7 exit 1 `kern 12, unknown 1 art.icons.vespa`. Alles teruggedraaid, worktree verwijderd |
+| 13 | Alleen toegestane bestanden | `git diff --name-only $START..HEAD`; land.test-diff | PASS | 26 paden, alle in contract + Aanvulling A-lijst; `art-fr-demo.json` niet aanwezig; geen html/output/dist. `land.test.mjs`: `+`=1, `-`=0, precies de B-regel direct na `const m = manifest(structuredClone(base));`. BACKLOG/LEARNINGS niet door de bouwer geraakt |
+| 14 | Slotcatalogus | `node src/build/art.mjs --catalog … \| diff - docs/lands/ART_SLOTS.md` | PASS | diff exit 0; 67 rijen met bestandsnaam, slot, groep, maat (bv. `bg-bg03 … 2880 × 1620`) |
+| 15 | Upload end-to-end | `art:sync -- xx --dir tests/artifact/fixtures/art-upload`, `art:status -- xx`, `build:land -- --art xx`, tweede sync | PASS | sync/status/build exit 0, `art: 3/67 eigen, 64 fallback`; 3 slots in HTML gedecodeerd = sha256 van de 3 fixtures; tweede sync `cmp` byte-gelijk; `src/lands/xx` verwijderd. Fixtures 3× 88 B, geldige PNG (CRC en IDAT-lengte zelf gecontroleerd). Extra: upload via `--rev` (lokaal commit-object bovenop art/master met `assets/art/uk-ie/slots/*.png`, geen ref) → `2/67 eigen`, hashes kloppen |
+| 16 | Fout bestand geweigerd | scratchmap: tekst als `.webp`, PNG als `.webp`, 2 MB+100 B PNG, typo `bg-bgO2.png` | PASS | sync meldt `beeldheader/mime ongeldig: .webp` (2×), `beeld groter dan 2 MB`, waarschuwing `bedoel je bg-bg02?`; status 2 bg-fout + 1 scène-fout; `--strict` exit 1, zonder exit 0; build exit 0 `1/67 eigen, 66 fallback`. Extra: bestand na sync gewijzigd → build exit 1 R13 (geen stille vervanging) |
+| 17 | FR en UK-IE bouwen | FR via `art:sync -- fr --dir <scratch>` met de `slots.map.json` uit het rapport; `build:land -- --art fr` en `-- --art uk-ie` | PASS | scratch-sync 34/67, 2× byte-gelijk; build `b2810dbe…` = identiek aan de gepinde fr/art.json-build. UK-IE exit 0, `0/67 eigen, 67 fallback`, `702988ed…`. FR-screenshots: zie 9 |
+| 18 | Italië onaangeroerd na A1–A6 | sha256 na alle sync/preview/artifactruns | PASS | na test:artifact en alle previews: `6e6ad473…` en `28669e7a…` |
+| OPS | STATE + RUNLOG bijgewerkt, rondes genoemd | `git diff --name-only origin/main...HEAD`, regels gelezen | PASS (met nawerk, P2-3) | beide gewijzigd; STATE 48 regels; RUNLOG noemt "evaluatorrondes 0" |
+
+FAIL-redenen: geen.
+
+## Bevindingen
+- **P0:** geen.
+- **P1:** geen.
+- **P2-1 `art:sync fr` breekt het gecommitte FR-pakket.** Op de huidige `art/master` (geen `slots/`, geen `slots.map.json` voor fr) geeft `npm run art:sync -- fr` exit 0 en overschrijft `src/lands/fr/art.json` van 34 naar 0 slots, zonder waarschuwing (reproduceerbaar; teruggezet). Het gecommitte `fr/art.json` is niet met de eigen tool uit de repo te regenereren. Actie regie: de voorgestelde `assets/art/fr/slots.map.json` als assetcommit op `art/master` zetten; idee: sync weigert of waarschuwt bij minder eigen slots dan het bestaande `art.json`.
+- **P2-2 Uploadconventie strikt.** Hoofdletterextensie (`.PNG`, `.JPG`) wordt "beeldheader/mime ongeldig" (zichtbaar als fout, niet stil). Uploads worden niet gedieet: elk geüpload beeld gaat 1-op-1 als data-URI in de HTML (FR-preview 39,8 MB door 30× dezelfde hero). Voor een echte landbuild telt het budget "HTML per land ≤ referentie + 10%"; nu geen probleem (preview, niet live).
+- **P2-3 RUNLOG/STATE afronden.** RUNLOG-regel: kolom 4 is geen PASS/FAIL/BLOCKED, kolom 6 geen laag/mid/hoog, en "evaluatorrondes 0" moet `r1 PASS` worden. STATE noemt branch `hermes/bl-069`; de PR-branch is `claude/bl-069-artworkslots`.
+- **P2-4 Bouwer wijkt af van het contract.** Het contract zegt `Bouwer: Claude Code (Sonnet, builder)`, gebouwd is door jarvis-dev/gpt-6.1-sol (Hermes) (RUNLOG, progress). Inhoudelijk geen gevolg; wel voor de metrics/regie.
+- **P2-5 Catalogus "Toont"** is voor niet-landmarks de bronbestandsnaam (bv. `topo-steden-firenze`), geen beschrijving. Voor wie artwork maakt is de slotnaam + maat bruikbaar, maar "wat het toont" is dun.
+- **P2-6 Generatie fixtures.** Het rapport beschrijft de PNG-generatie in proza en verwijst naar een verwijderd script (`scripts/bl069-inspect.mjs`); geen kopieerbaar commando (A6c). De bestanden zelf zijn geldig (zelf gecontroleerd).
+- **P2-7 Demobanner** (`<aside>` vast onderaan, 13 px) bedekt de onderste ~22 px van de UI in previews (o.a. half over de knop Schoolkaart/Reliëf). Alleen preview.
+
+Buiten scope opgemerkt (→ backlog-idee):
+- `art:sync` met regressiewaarschuwing of `--force` (P2-1).
+- Dieet/schaling voor geüploade landbeelden vóór een echte FR/UK-IE-build (P2-2).
+- WebKit/iPad 9 blijft ongetoetst voor de previews (alleen Chromium beschikbaar).
+
+Les (als die er is): een pakketbestand dat de eigen sync-tool kan overschrijven moet ook met die tool te reproduceren zijn; anders wordt "de standaardopdracht draaien" een stille regressie. Bewijs voor "werkt meteen na upload" levert alleen een echte uploadroute (`--rev` op een commit), niet alleen `--dir`.
