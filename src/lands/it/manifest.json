@@ -12,5 +12,277 @@
   "modules": ["src/lands/it/reis.js", "src/lands/it/catalog.js", "src/lands/it/storage.js"],
   "build": {
     "shell": {"script": "scripts/build-v3-preview.mjs", "env": {"TOPO_V3_RELEASE": "1"}, "output": "output/html/TOPO-V3-Italie.html"}
+  },
+  "art": {
+    "slots": {
+      "scenes.city1.mini": {
+        "path": "assets/v3/scenes/topo-steden-firenze-mini.webp",
+        "sha256": "26865876290044697872bb748d2b55e09fc826989a6fc37e190914147bbda03c"
+      },
+      "scenes.city1.kop": {
+        "path": "assets/v3/scenes/topo-steden-firenze.webp",
+        "sha256": "fc30759340d0a54a2b63e29adcb4a4f4b20078021941410faf0f564793baf048"
+      },
+      "scenes.islands.mini": {
+        "path": "assets/v3/scenes/topo-eilanden-v2-mini.webp",
+        "sha256": "2b027de93af0155f076f3fc5a68be460807a668496c5dcc2464668718a4a3b9d"
+      },
+      "scenes.islands.kop": {
+        "path": "assets/v3/scenes/topo-eilanden-v2.webp",
+        "sha256": "8b2d530acee7c727479cf9593e55e1b03bbadbdf85971a631cce2c1097ee9093"
+      },
+      "scenes.mountains.mini": {
+        "path": "assets/v3/scenes/topo-bergen-dolomieten-mini.webp",
+        "sha256": "88d66acc264653b3f4354455b5c2887a0027b0da05a66e73758fc7ddb8f40171"
+      },
+      "scenes.mountains.kop": {
+        "path": "assets/v3/scenes/topo-bergen-dolomieten.webp",
+        "sha256": "ea8841762b495239c1ec89a5759c03ec09c002af3a5c550c1370205ea6ef3fce"
+      },
+      "scenes.volcanoes.mini": {
+        "path": "assets/v3/scenes/topo-vulkanen-etna-mini.webp",
+        "sha256": "21f4566b9d32909526c2f542bc6b0e12a2d4beb47b32ee1c7194644de68b287d"
+      },
+      "scenes.volcanoes.kop": {
+        "path": "assets/v3/scenes/topo-vulkanen-etna.webp",
+        "sha256": "80623ad790d3f8c32a39276e84106bda9ccd37d57f79d3268091f0206466b654"
+      },
+      "scenes.regions.mini": {
+        "path": "assets/v3/scenes/topo-streken-toscana-mini.webp",
+        "sha256": "482349912963d3cf50a775d06ec70c892a42a3cbda29fa066464911d73176b45"
+      },
+      "scenes.regions.kop": {
+        "path": "assets/v3/scenes/topo-streken-toscana.webp",
+        "sha256": "6bd74e9cdc1388172c119b02d32e512862ae08c40b588f834d53efd98cdcea7b"
+      },
+      "scenes.countries.mini": {
+        "path": "assets/v3/scenes/topo-landen-italie-slovenie-mini.webp",
+        "sha256": "3f4ce7e6caa69edbc7fd9a6ed345c570a4e22bf262bc6750a3fd5065ee64bd89"
+      },
+      "scenes.countries.kop": {
+        "path": "assets/v3/scenes/topo-landen-italie-slovenie.webp",
+        "sha256": "10c798c0e9d679987f4b446e412c05f6b80fc7a57f26ab709ac099414e39421d"
+      },
+      "scenes.seas.mini": {
+        "path": "assets/v3/scenes/topo-zeeen-amalfi-mini.webp",
+        "sha256": "c0147c714afc3a07cc744cbbb6b1cb3f816e0c728835dbdb66711bd4e3929a60"
+      },
+      "scenes.seas.kop": {
+        "path": "assets/v3/scenes/topo-zeeen-amalfi.webp",
+        "sha256": "fb3a1c781a099eebbb078a35d82a9666e69475eb528f3e505037e7e7638454d1"
+      },
+      "scenes.rivers.mini": {
+        "path": "assets/v3/scenes/topo-rivieren-po-mini.webp",
+        "sha256": "8f1517c7d5a84a598dac8c14d0351c06bd972048d9835602a6df42f7e6357f5b"
+      },
+      "scenes.rivers.kop": {
+        "path": "assets/v3/scenes/topo-rivieren-po.webp",
+        "sha256": "a69ae30fda1271431e5d1ffe7145249f0c25a048074d185a1a81fbad2f3811e1"
+      },
+      "scenes.city2.mini": {
+        "path": "assets/v3/render/exports/SCENE-ROMA-mini-480.webp",
+        "sha256": "518ab33ebc0b6902850ea46bdf3a57cc7556351ce40be2fc235e9c3eb439c146"
+      },
+      "scenes.city2.kop": {
+        "path": "assets/v3/render/exports/SCENE-ROMA-kop-1672.webp",
+        "sha256": "5a01badbf0f26fe28109e999c592615d882eb704e6bef809d40e70436b4f6465"
+      },
+      "scenes.city3.mini": {
+        "path": "assets/v3/render/exports/SCENE-VENEZIA-mini-480.webp",
+        "sha256": "927c80380ed1571cdb4cc8bef8704b6a3e6b01e58ad68dc5bc2617ef4f7a8244"
+      },
+      "scenes.city3.kop": {
+        "path": "assets/v3/render/exports/SCENE-VENEZIA-kop-1672.webp",
+        "sha256": "719344db49bfd156f6b22904b1ff31dd2e2899ac133b0c303fdcf85b165dae02"
+      },
+      "scenes.city4.mini": {
+        "path": "assets/v3/render/exports/SCENE-NAPOLI-mini-480.webp",
+        "sha256": "f62e812526d488d47740ae87ca5b38a04291729360cae764886453336a954778"
+      },
+      "scenes.city4.kop": {
+        "path": "assets/v3/render/exports/SCENE-NAPOLI-kop-1672.webp",
+        "sha256": "d9662509ce537fa8fcfb0485acc5478ff8ddc632b7768dbaf192269148a12668"
+      },
+      "art.bg.bg01": {
+        "path": "assets/v3/render/exports/BG-01-toscane-2880.webp",
+        "sha256": "ae3a225751c657519e21e5e93f78e6d5bf5a91ec4649f12d7e9a703f33ff90d4"
+      },
+      "art.bgThumbs.bg01": {
+        "path": "assets/v3/render/thumbs/BG-01-thumb-192.webp",
+        "sha256": "a28d8d6caa6c4431dba3119c78a8f6ed1c7bcdc9d00ad5d1ebb02851fd6de532"
+      },
+      "art.bg.bg02": {
+        "path": "assets/v3/render/exports/BG-02-meer-2880.webp",
+        "sha256": "9f78b4a106fcaecbaf5f1d1b1a441c297e664452abc3375d8edce008da29ecd0"
+      },
+      "art.bgThumbs.bg02": {
+        "path": "assets/v3/render/thumbs/BG-02-thumb-192.webp",
+        "sha256": "2e8d4d0934be56f63d3eb6ac596266c0e767dd6cf04fa67eca02dd581a8c6b1e"
+      },
+      "art.bg.bg03": {
+        "path": "assets/v3/render/exports/BG-03-kust-2880.webp",
+        "sha256": "8e35e0826bd4d4793a1bad6e177136004fdacaaac03f85942d2c942bf311ad9f"
+      },
+      "art.bgThumbs.bg03": {
+        "path": "assets/v3/render/thumbs/BG-03-thumb-192.webp",
+        "sha256": "e3c07a29478b29a7d19039322ab566914bc405d72a93069128eaa0c458a65c6d"
+      },
+      "art.bg.bg04": {
+        "path": "assets/v3/render/exports/BG-06-sicilie-2880.webp",
+        "sha256": "b434687016656421ebb4f72f3b7cee0d5bb899aae2257808d3a4f0ebe72b0ad0"
+      },
+      "art.bgThumbs.bg04": {
+        "path": "assets/v3/render/thumbs/BG-06-thumb-192.webp",
+        "sha256": "211c35ce676307dbd6c5a83f8bbaff4eaffd978126ee7c59791e3e8fa7bbf1af"
+      },
+      "art.icons.slice": {
+        "path": "assets/v3/render/exports/icons/IC-slice-96.webp",
+        "sha256": "1b1fa303abc5775133b00d76f9b2d4c6945f759c12caf75d50b492bdb96ad550"
+      },
+      "art.icons.pizza": {
+        "path": "assets/v3/render/exports/icons/IC-pizza-96.webp",
+        "sha256": "5d3dbef4e73ed6d3f3e3edea75a29ad21100f9f9ccfacaa52715c5eebe6492d9"
+      },
+      "art.icons.gold": {
+        "path": "assets/v3/render/exports/icons/IC-gold-96.webp",
+        "sha256": "ee806f0938efbe93cf5b41817f81f5b9357acdf049288bde9cd223fcbd18a865"
+      },
+      "art.icons.stamp": {
+        "path": "assets/v3/render/exports/icons/IC-stamp-96.webp",
+        "sha256": "a578ddedb395fc9fc97c672923ed6f6f681628016e1c1e4c014019385a14144a"
+      },
+      "art.icons.postcard": {
+        "path": "assets/v3/render/exports/icons/IC-postcard-96.webp",
+        "sha256": "b4abe1371d848c583af9a843edaf1b2450e21571a9c8ab576b9a3dd78b2ef158"
+      },
+      "art.landmarks.TOPO_01.128": {
+        "path": "assets/v3/landmarks/exports/TOPO_01-128.webp",
+        "sha256": "dfd0204c17d5cbf91e48179d3473a221171ce336b012f9f5e409f5e8b4b45393"
+      },
+      "art.landmarks.TOPO_01.256": {
+        "path": "assets/v3/landmarks/exports/TOPO_01-256.webp",
+        "sha256": "bc5daf04d039f6784d73e89aae2ee769c69cd0b42c000607006ab74c0638b684"
+      },
+      "art.landmarks.TOPO_02.128": {
+        "path": "assets/v3/landmarks/exports/TOPO_02-128.webp",
+        "sha256": "2f571f751dc9a4bb00f22cbe2e195c271b0261f3d032716a4d8b86530fd3623b"
+      },
+      "art.landmarks.TOPO_02.256": {
+        "path": "assets/v3/landmarks/exports/TOPO_02-256.webp",
+        "sha256": "5dd2697ad2691c31b92df76900285f24920cdae75eb6c5568802fc64c8c0e1aa"
+      },
+      "art.landmarks.TOPO_03.128": {
+        "path": "assets/v3/landmarks/exports/TOPO_03-128.webp",
+        "sha256": "97162495ab61d3813d495280f843225b5826f394b73836faeac6ace108bbfb0b"
+      },
+      "art.landmarks.TOPO_03.256": {
+        "path": "assets/v3/landmarks/exports/TOPO_03-256.webp",
+        "sha256": "444587077247281792e70942021cdc138c5480bfef8c24489e954e2354ef0e1c"
+      },
+      "art.landmarks.TOPO_04.128": {
+        "path": "assets/v3/landmarks/exports/TOPO_04-128.webp",
+        "sha256": "6c81d6ea3f45876e77e21a736b4abc332a549c9899ae2fc665b491d7c6044c9a"
+      },
+      "art.landmarks.TOPO_04.256": {
+        "path": "assets/v3/landmarks/exports/TOPO_04-256.webp",
+        "sha256": "3547a18bcd1e588043a85bd4e51b771c28b630d39c550dc08661141869db3500"
+      },
+      "art.landmarks.TOPO_05.128": {
+        "path": "assets/v3/landmarks/exports/TOPO_05-128.webp",
+        "sha256": "e0532d88c31a191b7cc142ee28a0519b7ed234584943458b750ab54bfd4ad009"
+      },
+      "art.landmarks.TOPO_05.256": {
+        "path": "assets/v3/landmarks/exports/TOPO_05-256.webp",
+        "sha256": "2c6bce94704d64d038db293501d7a4225ed740775e54f28fdc5fcf16f361501c"
+      },
+      "art.landmarks.TOPO_06.128": {
+        "path": "assets/v3/landmarks/exports/TOPO_06-128.webp",
+        "sha256": "cb3eac551b4350cb35859d09146eefa84fa4064d9323dfa32b33f6167f72e42d"
+      },
+      "art.landmarks.TOPO_06.256": {
+        "path": "assets/v3/landmarks/exports/TOPO_06-256.webp",
+        "sha256": "a7f866b0e6d7a10f8fffe733fa096439235ecc513626c0e7ada3508303283192"
+      },
+      "art.landmarks.TOPO_07.128": {
+        "path": "assets/v3/landmarks/exports/TOPO_07-128.webp",
+        "sha256": "029ac9cec62bed2bae413842617ed44ac676866a01970d0f5257e1e28e561747"
+      },
+      "art.landmarks.TOPO_07.256": {
+        "path": "assets/v3/landmarks/exports/TOPO_07-256.webp",
+        "sha256": "dfdc070e24eb8eb19f10d2979c1718903c5369cd2ee7c4a906b8a4c98671e5f4"
+      },
+      "art.landmarks.TOPO_08.128": {
+        "path": "assets/v3/landmarks/exports/TOPO_08-128.webp",
+        "sha256": "b8f3691317bc3ac62e72a12a82ad5bcdd804bec2098953f3c4f4d981cca3cfa2"
+      },
+      "art.landmarks.TOPO_08.256": {
+        "path": "assets/v3/landmarks/exports/TOPO_08-256.webp",
+        "sha256": "78b174193f96f2cb217bebce4b478ca937692f67804534909a9968a19002b557"
+      },
+      "art.landmarks.TOPO_09.128": {
+        "path": "assets/v3/landmarks/exports/TOPO_09-128.webp",
+        "sha256": "76e5139c40e4592a878f28f16b2c0b0f01358db000b8fd1b3a6d5866d36848a2"
+      },
+      "art.landmarks.TOPO_09.256": {
+        "path": "assets/v3/landmarks/exports/TOPO_09-256.webp",
+        "sha256": "6e7ef73b198dd3ccd6ab60cd7504711c4535e1d6feaaa76a0933c051e899a45a"
+      },
+      "art.landmarks.TOPO_10.128": {
+        "path": "assets/v3/landmarks/exports/TOPO_10-128.webp",
+        "sha256": "6fdc1c1cdcddd8dc1a772e0950f7b97cce51976b526a1feac73837f1d65cc533"
+      },
+      "art.landmarks.TOPO_10.256": {
+        "path": "assets/v3/landmarks/exports/TOPO_10-256.webp",
+        "sha256": "5973c72a994c2db81b1c53e8b0c94d6ce22ebffd4f17098d08ddc136fcf3208e"
+      },
+      "art.lifestyle.TOPO_11.128": {
+        "path": "assets/v3/landmarks/exports/TOPO_11-128.webp",
+        "sha256": "55906e39bd810db095c605cd02b6ce5d6e4c6e9ba8b738abec363005954de01e"
+      },
+      "art.lifestyle.TOPO_11.256": {
+        "path": "assets/v3/landmarks/exports/TOPO_11-256.webp",
+        "sha256": "f1a5af9ebd9eb78f5556525ac494fe9f5ea0e3f72014a8ce78b50e78576a7e01"
+      },
+      "art.lifestyle.TOPO_12.128": {
+        "path": "assets/v3/landmarks/exports/TOPO_12-128.webp",
+        "sha256": "0ff4221e2a596a79a546028b3442afda6eef8fb8fa6dacdf3c765cf8f587b5dd"
+      },
+      "art.lifestyle.TOPO_12.256": {
+        "path": "assets/v3/landmarks/exports/TOPO_12-256.webp",
+        "sha256": "48fdf0aa5d471c9a6ae9e94fa7438f1c269900558aa867b08f9df165d64831d6"
+      },
+      "art.lifestyle.TOPO_13.128": {
+        "path": "assets/v3/landmarks/exports/TOPO_13-128.webp",
+        "sha256": "a41cfca6ba8ec4e024376c00ba86be5f5d2736eaa6100afd43bf7a29e6576404"
+      },
+      "art.lifestyle.TOPO_13.256": {
+        "path": "assets/v3/landmarks/exports/TOPO_13-256.webp",
+        "sha256": "9be7e79d6231793547d3f3fc60d67ca733f453c31468f7afc4df5a99d117d46b"
+      },
+      "art.lifestyle.TOPO_14.128": {
+        "path": "assets/v3/landmarks/exports/TOPO_14-128.webp",
+        "sha256": "71957e5dc9fc7a9e982d5147d899765340831cda166afb9e1bd0557e3a5cf3c5"
+      },
+      "art.lifestyle.TOPO_14.256": {
+        "path": "assets/v3/landmarks/exports/TOPO_14-256.webp",
+        "sha256": "18d4e0e7c3448d0449ccdbe534dd20e54fd94b8ed6c406241364d678b100679e"
+      },
+      "art.lifestyle.TOPO_15.128": {
+        "path": "assets/v3/landmarks/exports/TOPO_15-128.webp",
+        "sha256": "0560bbd65b736ffdd2ca45a9e508976432e418d05b96ee0e182a9d5f123c2c2e"
+      },
+      "art.lifestyle.TOPO_15.256": {
+        "path": "assets/v3/landmarks/exports/TOPO_15-256.webp",
+        "sha256": "b928acc36ec1af22ea7e53e0b86703a6ce8ac2885a2b3077acdd21e4ffb8d49e"
+      },
+      "art.lifestyle.TOPO_16.128": {
+        "path": "assets/v3/landmarks/exports/TOPO_16-128.webp",
+        "sha256": "c492bc92d93e74fa1bbed75c8af40d6215e18b36f08475db01a06fdc19567753"
+      },
+      "art.lifestyle.TOPO_16.256": {
+        "path": "assets/v3/landmarks/exports/TOPO_16-256.webp",
+        "sha256": "fb02fbf294ea634d6e528c1763ece9c6a3453be38fa15e4903ebcc9d9ad94a06"
+      }
+    }
   }
 }
