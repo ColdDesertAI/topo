@@ -29,7 +29,8 @@ Doel: de kern kent geen land, en Italië is het eerste pakket (`ARCHITECTUUR.md`
 - **Exit (DECIDE 21, 2-12):** gedeelde motor af (ARCHITECTUUR §2 stappen 1–3), `src/lands/it/` met manifest, build per land met dezelfde UI; de Italië-build is functioneel gelijk aan V3.0, iPad 9 groen, en een land toevoegen vraagt nul kernwijzigingen in de motor.
 
 ## M1b — Schermen op de motor · vóór de FR-bouw
-Doel: BL-063b (migratie `topo-italie-v3` → `lands.it`, DECIDE 22) en ARCHITECTUUR §2 stappen 4–5: V3-schermen rechtstreeks op de status, verborgen V2-DOM weg, nieuw offline bestand vergeleken met de referentie (fysieke iPad, Hermes). Datum volgt na M1.
+Doel: BL-063b (migratie `topo-italie-v3` → `lands.it`, DECIDE 22) en ARCHITECTUUR §2 stappen 4–5: V3-schermen rechtstreeks op de status, verborgen V2-DOM weg, nieuw offline bestand vergeleken met de referentie (fysieke iPad, Hermes).
+**Gestart 17-12.** Streefdatum (voorstel regie, nog niet bevestigd): **vr 8 jan**, zodat de FR-bouw één week heeft vóór M2 (vr 15 jan). Eerste stap: BL-071 (BL-063b deel 1, opslagvorm + migratie, Hermes), streef eval-PASS di 22-12. Risico: stap 4–5 plus BL-063b deel 2 over de feestdagen past krap in 8 jan; beslisvraag aan Dennis in `ops/STATE.md` (§Open beslissingen).
 
 ## M2 — Frankrijk via het playbook · deadline **vr 15 jan**
 Doel: het eerste land dat volledig via `playbooks/NIEUW_LAND.md` gaat, en het playbook leert ervan.

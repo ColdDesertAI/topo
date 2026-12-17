@@ -59,7 +59,7 @@ Zijpaden: `review → fail(n) → bezig` · `fail(3) → idee (herplannen)` · `
 - Subagents: `.claude/agents/planner.md`, `evaluator.md`, `design-critic.md`
 - Commands: `.claude/commands/nachtrun.md`, `taak.md`, `brief.md`, `weekreview.md`, `nieuw-land.md`, `retro.md`
 - Headless: `ops/scripts/nightly.sh` is nu een alleen-lezen monitor (`LOOPS.md`). De bouwende variant (claude `-p`, worktree, PR, Telegram) komt pas na M1 terug (besluit 13a).
-- Hermes: plant de nachtrun, stuurt de brief door en houdt de Telegram-lijn naar Dennis open. Hermes bouwt zelf niet aan TOPO.
+- Hermes: plant de nachtrun, stuurt de brief door en houdt de Telegram-lijn naar Dennis open. Sinds BL-069 (11-12) bouwt Hermes (jarvis-dev, kanban `colddesert-builds`) TOPO-taken lokaal per contract; de regie toetst met de evaluator en opent de PR. Afgeronde of geblokkeerde kaarten nooit automatisch herstarten (lus 12-17-12, zie contract BL-071 §Einde van de taak).
 - Paperclip: niet nodig voor TOPO. De backlog in de repo is de takenlijst.
 - Hooks: `.claude/settings.json`, zie `ops/scripts/hooks/`
 
