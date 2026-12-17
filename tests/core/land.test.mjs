@@ -13,6 +13,7 @@ const releaseHtml = () => real('index.html').toString('utf8'); // geen V3 nodig:
 // Bouwt de fixture: manifest `m.json`, shell-uitvoer `shell.html`.
 function setup({manifest = x => x, shell = releaseHtml(), exit = 0} = {}) {
   const m = manifest(structuredClone(base));
+  delete m.art; // BL-069: V2-shell-fixture heeft geen V3-kop; art-gedrag staat in tests/core/art.test.mjs
   m.build.shell.output = 'output/html/fixture-shell.html';
   const calls = {run: [], write: []};
   return {

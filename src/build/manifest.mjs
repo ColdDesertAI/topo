@@ -1,5 +1,6 @@
 // BL-061b: landloze validator voor een landpakket-manifest (build-tijd). Gebruik: node src/build/manifest.mjs <manifest>
 import {readFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {createContext, runInContext} from 'node:vm';
 import {fileURLToPath} from 'node:url';
@@ -11,7 +12,32 @@ const isStr = v => typeof v === 'string' && v.length > 0;
 const isPlainObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isInt = v => Number.isInteger(v) && v >= 0;
 
-export function validateLand(manifestPath, {read = defaultRead} = {}) {
+export const readArtRev = (rev, path) => {
+  if (!/^[a-fA-F0-9]{40}$/.test(rev)) throw Error('rev moet 40 hex zijn');
+  return execFileSync('git', ['cat-file', 'blob', `${rev}:${path}`], {cwd: ROOT, maxBuffer: 16 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe']});
+};
+
+export function validateArt(art, {read = defaultRead, readRev = readArtRev} = {}) {
+  const errors = [], err = message => errors.push({rule: 'R13', message});
+  if (!isPlainObject(art)) return [{rule: 'R13', message: 'art moet een object zijn'}];
+  if ('note' in art && typeof art.note !== 'string') err('art.note moet een string zijn');
+  if (Object.keys(art).some(k => !['slots', 'note'].includes(k))) err('onbekend veld in art');
+  if (!isPlainObject(art.slots) || !Object.keys(art.slots).length) return [...errors, {rule: 'R13', message: 'art.slots moet een niet-leeg object zijn'}];
+  for (const [key, e] of Object.entries(art.slots)) {
+    if (!/^(scenes|art)(\.[A-Za-z0-9_]+){2,3}$/.test(key) || key.split('.').some(k => ['__proto__', 'constructor', 'prototype'].includes(k))) { err(`ongeldige slotsleutel: ${key}`); continue; }
+    if (!isPlainObject(e) || Object.keys(e).some(k => !['path', 'sha256', 'rev', 'fallback'].includes(k))) { err(`${key}: ongeldige slotwaarde/extra veld`); continue; }
+    if ('rev' in e && !/^[a-fA-F0-9]{40}$/.test(e.rev)) { err(`${key}: rev moet 40 hex zijn`); continue; }
+    if ('fallback' in e && typeof e.fallback !== 'boolean') { err(`${key}: fallback moet boolean zijn`); continue; }
+    const p = e.path;
+    if (!isStr(p) || p.includes('\\') || p.includes('..') || !/^(assets\/|src\/lands\/)/.test(p) || (e.rev && !p.startsWith('assets/')) || !/\.(webp|png|jpe?g)$/.test(p) || /[\x00-\x1f?#%:]/.test(p)) { err(`${key}: ongeldig beeldpad: ${p}`); continue; }
+    if (typeof e.sha256 !== 'string' || !/^[a-fA-F0-9]{64}$/.test(e.sha256)) { err(`${key}: sha256 moet 64 hex zijn`); continue; }
+    try { if (sha(e.rev ? readRev(e.rev, p) : read(p)) !== e.sha256.toLowerCase()) err(`${key}: sha256 klopt niet voor ${p}`); }
+    catch { err(`${key}: bestand niet leesbaar: ${p}`); }
+  }
+  return errors;
+}
+
+export function validateLand(manifestPath, {read = defaultRead, readRev = readArtRev} = {}) {
   const errors = [];
   const err = (rule, message) => errors.push({rule, message});
   let m;
@@ -115,6 +141,8 @@ export function validateLand(manifestPath, {read = defaultRead} = {}) {
     else if (new Set(keys).size !== 3) err('R12', 'STORAGE.progress, legacy en exams moeten onderling verschillen');
     if (!(isPlainObject(st.backup) && isStr(st.backup.app) && Number.isInteger(st.backup.version) && st.backup.version > 0)) err('R12', 'STORAGE.backup moet {app: niet-lege string, version: positief geheel getal} zijn');
   }
+  // R13 (BL-069): optioneel artwork; R1–R12 blijven ongewijzigd.
+  if (Object.hasOwn(m, 'art')) errors.push(...validateArt(m.art, {read, readRev}));
   return errors;
 }
 

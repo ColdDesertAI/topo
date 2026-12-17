@@ -22,6 +22,36 @@ function run({manifest = x => x, files = {}} = {}) {
   return validateLand('m.json', {read});
 }
 const rules = errors => [...new Set(errors.map(e => e.rule))];
+// BL-069: R13 cases intentionally exercise validateLand, including the absent-art legacy path.
+const artBytes = Buffer.from('fixture-image');
+const oneArt = () => ({slots: {'art.bg.test': {path: 'assets/test.webp', sha256: sha(artBytes)}}});
+const artErrors = art => run({manifest: m => { m.art = art; return m; }, files: {'assets/test.webp': artBytes}});
+test('R13 valide sectie en optionele legacy art', () => {
+  assert.deepEqual(artErrors(oneArt()), []);
+  assert.deepEqual(run({manifest: m => { delete m.art; return m; }}), []);
+});
+for (const [label, change] of [
+  ['geen object', () => null], ['slots leeg', a => { a.slots = {}; return a; }],
+  ['ongeldige sleutel', a => { a.slots.bad = a.slots['art.bg.test']; delete a.slots['art.bg.test']; return a; }],
+  ['extra veld', a => { a.slots['art.bg.test'].extra = 1; return a; }],
+  ['pad met ..', a => { a.slots['art.bg.test'].path = 'assets/../test.webp'; return a; }],
+  ['extensie', a => { a.slots['art.bg.test'].path = 'assets/test.svg'; return a; }],
+  ['ontbrekend bestand', a => { a.slots['art.bg.test'].path = 'assets/absent.webp'; return a; }],
+  ['hash mismatch', a => { a.slots['art.bg.test'].sha256 = '0'.repeat(64); return a; }],
+  ['rev lengte', a => { a.slots['art.bg.test'].rev = 'abc'; return a; }],
+  ['fallback type', a => { a.slots['art.bg.test'].fallback = 'yes'; return a; }],
+  ['note type', a => { a.note = 7; return a; }],
+  ['absolute path', a => { a.slots['art.bg.test'].path = '/assets/test.webp'; return a; }]
+]) test('R13 precies één fout: ' + label, () => {
+  const errors = artErrors(change(oneArt()));
+  assert.equal(errors.length, 1);
+  assert.equal(errors[0].rule, 'R13');
+});
+test('R13 rev via geïnjecteerde readRev', async () => {
+  const {validateArt} = await import('../../src/build/manifest.mjs');
+  const art = oneArt(), rev = 'a'.repeat(40); art.slots['art.bg.test'].rev = rev;
+  assert.deepEqual(validateArt(art, {readRev: (r, p) => { assert.equal(r, rev); assert.equal(p, 'assets/test.webp'); return artBytes; }}), []);
+});
 const CATALOG = 'src/lands/it/catalog.js', REIS = 'src/lands/it/reis.js', ITEMS = 'src/v2/data/items.js';
 // Past de catalogus aan en zet de itemshash mee recht waar nodig.
 const catalog = fn => ({files: {[CATALOG]: s => fn(s)}});
