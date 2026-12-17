@@ -1,0 +1,12 @@
+{
+  "name": "F4",
+  "bron": "boot:tests/characterization/support.mjs:93; reference; NOW; seed=0x70f0; async a => {\n    await startExam(a, {form: 'write'}); answer(a); a.q('#next').click(); await a.flush();\n    assert.ok(a.storage()[P]);\n}",
+  "verwacht": "migrated",
+  "store": {
+    "topo-italie-v2": "{\"good\":10,\"pizzas\":1,\"pizzaSteps\":1,\"mistakes\":[]}",
+    "topo-italie-v3": "{\"schema\":3,\"mistakes\":[],\"good\":10,\"pizzas\":1,\"slices\":1,\"trips\":0,\"route\":{\"schema\":2,\"chapters\":{\"city1\":{\"stage\":0,\"completedAt\":0,\"goldAt\":0,\"nextReviewAt\":0,\"reviews\":0},\"city2\":{\"stage\":0,\"completedAt\":0,\"goldAt\":0,\"nextReviewAt\":0,\"reviews\":0},\"city3\":{\"stage\":0,\"completedAt\":0,\"goldAt\":0,\"nextReviewAt\":0,\"reviews\":0},\"city4\":{\"stage\":0,\"completedAt\":0,\"goldAt\":0,\"nextReviewAt\":0,\"reviews\":0},\"islands\":{\"stage\":0,\"completedAt\":0,\"goldAt\":0,\"nextReviewAt\":0,\"reviews\":0},\"mountains\":{\"stage\":0,\"completedAt\":0,\"goldAt\":0,\"nextReviewAt\":0,\"reviews\":0},\"volcanoes\":{\"stage\":0,\"completedAt\":0,\"goldAt\":0,\"nextReviewAt\":0,\"reviews\":0},\"regions\":{\"stage\":0,\"completedAt\":0,\"goldAt\":0,\"nextReviewAt\":0,\"reviews\":0},\"countries\":{\"stage\":0,\"completedAt\":0,\"goldAt\":0,\"nextReviewAt\":0,\"reviews\":0},\"seas\":{\"stage\":0,\"completedAt\":0,\"goldAt\":0,\"nextReviewAt\":0,\"reviews\":0},\"rivers\":{\"stage\":0,\"completedAt\":0,\"goldAt\":0,\"nextReviewAt\":0,\"reviews\":0}},\"items\":{\"area-a\":{\"correct\":0,\"wrong\":0,\"streak\":0,\"lastSeen\":0,\"lastWrong\":0,\"skills\":{\"write\":{\"correct\":1,\"wrong\":0,\"streak\":1,\"lastSeen\":1794312000000,\"due\":1794398400000}}}},\"rewardTokens\":[],\"active\":null},\"daily\":{\"date\":\"2026-11-10\",\"correct\":1}}",
+    "topo-nino-intro-v1": "done",
+    "topo-nino-profile-v1": "{\"schema\":1,\"name\":\"Ada\",\"coverColor\":\"riviera\",\"favoritePizza\":\"margherita\"}",
+    "topoV3PostSeen": "[]"
+  }
+}

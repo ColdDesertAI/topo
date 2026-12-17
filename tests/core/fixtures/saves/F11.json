@@ -1,0 +1,12 @@
+{
+  "name": "F11",
+  "bron": "hand:tests/characterization/storage-contract.test.mjs:63",
+  "verwacht": "invalid",
+  "store": {
+    "topo-italie-v3": "null",
+    "topo-nino-intro-v1": "done",
+    "topo-nino-profile-v1": "{\"schema\":1,\"name\":\"Ada\",\"coverColor\":\"riviera\",\"favoritePizza\":\"margherita\"}",
+    "topo-v3-toetsen-v1": "{\"schema\":1,\"results\":[{\"at\":\"2026-11-10T12:00:00.000Z\",\"chapters\":[\"islands\"],\"form\":\"write\",\"length\":0,\"total\":2,\"correct\":2,\"items\":[{\"id\":\"area-a\",\"mode\":\"write\",\"ok\":true},{\"id\":\"area-b\",\"mode\":\"write\",\"ok\":true}]}]}",
+    "topoV3PostSeen": "[]"
+  }
+}
