@@ -21,6 +21,7 @@ Doel: `main` is weer de waarheid en Italië V3.0 staat live.
 - **Exit:** productie-URL werkt, `main` is groen, eerste nachtrun gelogd
 
 ## M1 — Eén runtime met landpakket · deadline **vr 11 dec**
+**Gesloten 17-12** (akkoord Dennis): exitcheck in `ops/STATE.md`; iPad 9 groen (14-12), back-upcheck niet uitgevoerd (restrisico).
 Doel: de kern kent geen land, en Italië is het eerste pakket (`ARCHITECTUUR.md` §3, stappen 1–5).
 - Karakterisering groen op de referentie én de kandidaat
 - `src/lands/it/` plus manifestvalidatie; build maakt één HTML per land
