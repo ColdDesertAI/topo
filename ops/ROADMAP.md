@@ -30,9 +30,10 @@ Doel: de kern kent geen land, en Italië is het eerste pakket (`ARCHITECTUUR.md`
 
 ## M1b — Schermen op de motor · vóór de FR-bouw
 Doel: BL-063b (migratie `topo-italie-v3` → `lands.it`, DECIDE 22) en ARCHITECTUUR §2 stappen 4–5: V3-schermen rechtstreeks op de status, verborgen V2-DOM weg, nieuw offline bestand vergeleken met de referentie (fysieke iPad, Hermes).
-**Gestart 17-12.** Streefdatum (voorstel regie, nog niet bevestigd): **vr 8 jan**, zodat de FR-bouw één week heeft vóór M2 (vr 15 jan). Eerste stap: BL-071 (BL-063b deel 1, opslagvorm + migratie, Hermes), streef eval-PASS di 22-12. Risico: stap 4–5 plus BL-063b deel 2 over de feestdagen past krap in 8 jan; beslisvraag aan Dennis in `ops/STATE.md` (§Open beslissingen).
+**Gestart 17-12. Herplan (Dennis 17-12, optie A):** M1b kleiner: BL-063b + stap 4 (schermen op de motor) streefdatum **vr 8 jan**; stap 5 voor Italië (levering vervangen, oude assemblage weg) pas na M2. Eerste stap: BL-071 (BL-063b deel 1, opslag per land), bouwer Hermes.
 
-## M2 — Frankrijk via het playbook · deadline **vr 15 jan**
+## M2 — Frankrijk via het playbook · deadline **vr 29 jan** (was 15 jan; herplan Dennis 17-12)
+**Artworkspoor (parallel, los van de motor):** 36 unieke beelden per land (67 slots incl. afgeleiden). Dennis maakt ze met ChatGPT op kant-en-klare prompts van de regie, ~15/week; regie verwerkt via `art:sync`. Doel: FR compleet ~8 jan, VK ~22 jan. School gebruikt tot dan `/frankrijk/` en `/vk-ierland/`.
 Doel: het eerste land dat volledig via `playbooks/NIEUW_LAND.md` gaat, en het playbook leert ervan.
 - `land/fr-geo` en `land/fr-inhoud` omzetten naar `src/lands/fr/`
 - Website: pagina per land en landkiezer

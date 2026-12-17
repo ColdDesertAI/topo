@@ -33,9 +33,10 @@ Stilstand 5–7-12: geen taak met contract klaar na BL-066; volgende bouwstap BL
 6. **M1b gestart (17-12).** BL-063b gesplitst: **BL-071** (deel 1: `src/storage/lands.js`, migratie `topo-italie-v3` + `topo-v3-toetsen-v1` → `lands.it` onder `topo-lands-v1`, verliesvrij, idempotent, nog niet aangesloten op de app) — contract `ops/contracts/BL-071.md` **klaar voor Hermes** (lokaal, Mac mini; eindmarker `STATUS: DONE` tegen herstartlus). Streef eval-PASS di 22-12. Daarna BL-063b deel 2 (app/artefact op `lands.it`, kopieën, iPad; G4) en stap 4–5. Installer #145 pas op de nieuwe levering.
 
 ## Open beslissingen
-- **M1b-datum en M2 (Dennis):** M1b (BL-063b beide delen + stap 4–5) over de feestdagen haalt vr 8-01 krap; dan heeft FR één week tot M2 (vr 15-01). **A (aanbevolen):** M1b-scope kleiner: BL-063b + stap 4 (schermen op de motor), stap 5 voor Italië (levering vervangen, oude assemblage weg) na M2; M2 blijft 15-01. **B:** M1b volledig, M2 naar vr 29-01. **C:** alles houden zoals het staat (risico dat M2 schuift).
+- (geen)
 
 ## Besluiten
+- **Herplan TOPO (Dennis 17-12, optie A):** M1b kleiner (BL-063b + stap 4, vr 8-01; stap 5 Italië na M2), M2 Frankrijk volwaardig **vr 29-01**, artwork als apart spoor (Dennis ~15 beelden/week met regieprompts; FR ~8-01, VK ~22-01). Open vraag aan Dennis: welk nieuw land na de vakantie + schoolblad/toetsdatum.
 - **DECIDE 22 (Dennis 3-12):** BL-063b (migratie opgeslagen voortgang naar `lands.it`) gaat naar M1b. M1 = motor, landpakket, build per land en opslaggrens; do 10-12 blijft buffer.
 - **DECIDE 21 (Dennis 2-12, optie A):** M1-exit op vr 11-12 = de gedeelde motor: stappen 1–3, `src/lands/it/` met manifest en een build per land met dezelfde UI; Italië functioneel gelijk, iPad 9 groen. Stap 4/5 (schermen herbedraden, V2-DOM weg) wordt **M1b**, vóór de FR-bouw.
 
