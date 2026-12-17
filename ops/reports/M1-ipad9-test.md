@@ -41,4 +41,4 @@ Duur: ongeveer 20 minuten.
 ## Uitslag
 | Datum | Tester | sha256 L | Stappen 1–8 | backup-check | Opmerkingen |
 |---|---|---|---|---|---|
-| | Dennis | | | | |
+| 14-12 (via Faris, 10:24) | Dennis | niet door tester bevestigd; klaargezette L was `6e6ad473…0252` (Hermes 11-12: L en R HTTP 200, hashes gelijk aan voorcheck) | **ja** als totaaloordeel ("Ja, test gelukt"); geen losse antwoorden per stap | **niet uitgevoerd**: geen AirDrop-bestand gevonden (Hermes 17-12, `~/Downloads`) | Geen nieuwe test gevraagd (lijn CoS 17-12). Restrisico: import/export en opslag-pariteit L↔R alleen geautomatiseerd getoetst (storage-parity, `backup-check` op fixture), niet met de iPad-kopie. |
