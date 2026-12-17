@@ -1,0 +1,8 @@
+{
+  "name": "F9",
+  "bron": "hand:tests/characterization/storage-contract.test.mjs:18",
+  "verwacht": "migrated",
+  "store": {
+    "topo-v3-toetsen-v1": "{\"schema\":1,\"results\":[{\"at\":\"2026-11-10T12:00:00.000Z\",\"chapters\":[\"islands\"],\"form\":\"write\",\"length\":0,\"total\":2,\"correct\":2,\"items\":[{\"id\":\"area-a\",\"mode\":\"write\",\"ok\":true},{\"id\":\"area-b\",\"mode\":\"write\",\"ok\":true}]}]}"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "F7",
+  "bron": "hand:tests/characterization/storage-contract.test.mjs:52",
+  "verwacht": "empty",
+  "store": {
+    "topo-italie-v2": "{\"good\":10,\"pizzas\":1,\"pizzaSteps\":1,\"mistakes\":[]}"
+  }
+}
