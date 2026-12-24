@@ -69,3 +69,55 @@ Noot bij M6: laat je alleen `lands.it` op de oude toetsen terugvallen, dan blijf
 
 ## Aanbeveling
 Regie: 15c naar ≤ 12288 bytes en de ontbrekende rijen vastleggen. Bouwer: P2-1 repareren en de testgaten van P2-1 en P2-3 dichten. Daarna een korte r2 op crit. 2, 8, 14a, 15 en 16. Niet mergen vóór r2.
+
+---
+
+# Ronde 2 (r2) — evaluator (Opus), 2026-12-24
+
+VERDICT r2: PASS
+
+HEAD `61cdd93`, `$START` = `1ded9e9`. Alles zelf gedraaid op Linux. Mutaties en probes in een kopie buiten de repo; werkboom na de tests schoon. Getoetst tegen het contract inclusief "Aanvulling regie 24-12".
+
+| # | Criterium | Methode | Resultaat | Bewijs |
+|---|---|---|---|---|
+| 1, 9 | Orakels en overstap (regressie) | `npm test`, `npm run test:artifact` | PASS | beide exit 0; 4× 30 pass, 0 fail, 0 skip; 13 artefacttests incl. O1–O7 |
+| 2 | Situatietabel incl. rij A en rijen B | testcode gelezen, mutaties, eigen probe | PASS | A = `overstap`, eerst bewaard; B1 en B2 = `hersteld`, E byte-gelijk terug; B1-volgorde in de probe: bewaarsleutel, E, dan rest |
+| 8 | Fouten in de opslag | diff gelezen, 3 mutaties, eigen strikte probe: 60 begintoestanden, 844 foutpunten | PASS | 0 worpen naar buiten; P geldig en gelezen → bij `failed` altijd de winnaar; oude sleutels na `failed` altijd terug |
+| 14 | Levering byte-gelijk | sha256, `git diff --quiet`, build + site, `--check`, lint | PASS | (a) `28669e7ac66b624ed7ce0ca740e7bce1388f3bb0375ce7b67ed431cf1463b6a6` = bundel 0; (b) 0; (c) builds 0, grep 1; (d) 0 en 0 |
+| 15 | Artefact | grep, herbouwd, bytes | PASS | (a) 3; (b) 2× `7bfdd5709f9b42ba1722e1f63bb7d61319e547db66c44e245cda7340d4be5452`; (c) 30579775 − 30569596 = **+10179** ≤ 12288 |
+| 16 | Gates | `git fetch --tags`, `npm test`, core 3×, `browser-smoke.mjs` | PASS | exit 0; 3× 150/150, 0 fail, 0 skip; Chromium 1080x810 en 810x1080 scherm 1 en 2 byte-gelijk, 0 console-errors en 0 pageerrors; WebKit staat als "niet getest" in het rapport |
+| 13 | Zuiver en landloos | 3 greps | PASS | exit 1/1/1 |
+| 18 | Toegestane bestanden | `git diff --name-only $START..HEAD`, r2-diff gelezen | PASS | 19 paden: de lijst, plus contract (regie) en dit rapport. Productcode in r2: alleen `lands-sync.js`, 2 plekken |
+| 19 | Eindmarker | `head -1`, `merge-base` | PASS (a, b) | beide `STATUS: DONE cb64287f8596d82208f6ee8f93500f1077d520a3`; exit 0; (c) Hermes niet betrokken, zoals r1 |
+| OPS | STATE en RUNLOG | gelezen | PASS | beide gewijzigd, STATE 54 regels; RUNLOG "r1 FAIL, r2 volgt" |
+
+Overige criteria (3–7, 10–12, 17): PASS uit r1 blijft staan. De r2-diff raakt twee plekken in `reconcile`; hun tests zitten in de groene core-run. M1–M11 zijn niet volledig herhaald.
+
+## Mutaties r2 (`node --test tests/core/lands-sync.test.mjs`; schoon vóór en na: exit 0)
+| Mutatie | Exit | Rood |
+|---|---|---|
+| E vóór P lezen | 1 | `crit. 8`, `crit. 8 volgorde` |
+| `winner` pas na het lezen van E | 1 | `crit. 8`, `crit. 8 volgorde` |
+| rollback-lus bij `failed` uit | 1 | `failed: oude sleutels worden teruggezet` |
+| `failed` zonder winnaar | 1 | 5 tests, waaronder `crit. 8` |
+| B1-voorwaarde weg | 1 | `crit. 8`, `rij hersteld (B1)` |
+| B2 weg | 1 | `rij hersteld` (2×), `crit. 8` |
+| `overstap` niet bewaren (M3) | 1 | 8 tests, waaronder rij A |
+| onleesbare P niet bewaren (M4) | 1 | 4 tests, waaronder B1 |
+| rollback draait alleen de **laatste** sleutel terug | **0** | geen, zie P2-1 |
+
+FAIL-redenen: geen.
+
+## P2 (blokkeren niet)
+- **P2-1 testgat:** het terugdraaien van twéé oude sleutels in één run (P en E gezet, daarna faalt `lands.it`) is niet getest; de laatste mutatie overleeft. Het gedrag klopt wel (eigen probe, 0 restanten).
+- **P2-2 restgat, besluit regie:** P onleesbaar, E parseerbaar maar ongeldig (bijv. `{"schema":2}`) en alleen `lands.it.exams` geldig → `onleesbaar`. De eerste `mirror` overschrijft dan de geldige toetsuitslagen in `lands.it` zonder kopie (nagemeten). Gemeld in r1 (interpretatie 4), maar de aanvulling noemt alleen "E afwezig"; daarom geen FAIL. Vraagt twee beschadigde sleutels tegelijk plus een `lands.it` zonder voortgang. Past in BL-074.
+- **P2-3:** bij `migrated` blijft de juist geschreven `lands.it` staan als alleen de laatste teruglees-`get` gooit (status `failed`). Onschadelijk: de inhoud is gelijk aan de oude sleutels.
+- **P2-4 teksten:** `ops/reports/BL-072.md` zegt bovenin nog "15c niet gehaald" en "145 tests" (de r2-sectie klopt); de BACKLOG-rij noemt nog "≤ +8 KB".
+- P2-4 en P2-5 uit r1 blijven open.
+
+## Nog te doen door de regie
+- RUNLOG naar `r1 FAIL → r2 PASS`, STATE en BACKLOG-status bijwerken.
+- PR met preview-link openen (DoD): er staat geen PR op deze HEAD. Merge volgens de gates.
+
+## Les
+- Een rollback-test moet minstens twee geschreven sleutels terugdraaien; met één sleutel blijft een halve rollback groen.
