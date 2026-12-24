@@ -89,5 +89,89 @@
   "fromSha256": "fcff8df58082b7800c7624e68931ab276a6d945ec069b1aaa27ddf7f9f2e8dd0",
   "toSha256": "fb57ad5557f02dade8de5462d70b70e79934e04dac103376f549aeac1733a3da",
   "fromBytes": 1018
+ },
+ {
+  "n": 14,
+  "file": "scripts/v3/les.js",
+  "fromSha256": "4687a668cf0fb5d7ae3f6f6b67850414c18d5e305427b23dc642767f25d9b2b5",
+  "toSha256": "d56fcb617e22dca2f6230dc61d77f6bc03a3a6181769b92be066dfa0ca6dfea5",
+  "fromBytes": 60
+ },
+ {
+  "n": 15,
+  "file": "scripts/v3/les.js",
+  "fromSha256": "31ed4b60864bc25df5a4693af252e51a2c804a8c407c19e2609df3797136069e",
+  "toSha256": "ebecef7df8c3a16c1e95d3b80594e96cd93399ebb598965db5df6229e5e56d5f",
+  "fromBytes": 55
+ },
+ {
+  "n": 16,
+  "file": "scripts/v3/les.js",
+  "fromSha256": "e915564605970109e1977b0a5646ce80f9f07209e6c9ac3e7e50e31f49ba5676",
+  "toSha256": "9218337d794a41acbbd9d6fe39ccb7b6c61103e6a2f6f4c0c29ec35ef218fd36",
+  "fromBytes": 46
+ },
+ {
+  "n": 17,
+  "file": "src/v2/markup/01-body-voor-kaart.html",
+  "fromSha256": "63a7c3a0d823e4232a722e9502e4a969d37ec84e859931a1cf277f2c4398e5ab",
+  "toSha256": "c8f7676abfa04f5c7e09ace7031dcef1f31c36c2c85692cb4385b41e3945707e",
+  "fromBytes": 411
+ },
+ {
+  "n": 18,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "15ab08ebb93aa5ab8541d3dcfad9e17e3933f2a4142e82049ab2e17996bfd0c6",
+  "toSha256": "84712ed0655a5e40b56e994eea949ad42688b37b337f91740c0413c4321d453d",
+  "fromBytes": 59
+ },
+ {
+  "n": 19,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "f29b3bc27dc2150cfe64e0457b8d078bc88214438b99c3ee21d3fc0c08de87fd",
+  "toSha256": "cacac071a1c8539dba93d4e511a952e509beb25897bb0df2b5f0919b72c01b97",
+  "fromBytes": 58
+ },
+ {
+  "n": 20,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "2b70e8801e429defaa2be3d72892a5c1eb95a5dee493d014b0dedb923ceba2ea",
+  "toSha256": "2158549ecf5b17a23a06014db8352ca76be9eec19e502bdfe45b2e09fff316cc",
+  "fromBytes": 161
+ },
+ {
+  "n": 21,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "e8cb735bf691334d9b48ac71dfe185dc47f6f78f43aab5ec42ee65208e8136ef",
+  "toSha256": "f3c2e978cf329d7608b09aea34679f39a4cd735426d6d5a15a12a5c4dc4b7305",
+  "fromBytes": 160
+ },
+ {
+  "n": 22,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "032525621b79a8220939b0f9ac41d56eb5ca274578eb97271f2b04e772edb529",
+  "toSha256": "4a4f84515c2290fef2aae0ff3742e760921a3953d0c71b1790c2925ca5de17d7",
+  "fromBytes": 828
+ },
+ {
+  "n": 23,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "a0ea7b16885e552b59343731b7bc9680c9a3fe1a2475e189c41854f2c4a72c0a",
+  "toSha256": "61e3fc2a65bb1efe8b69dccee9d1c8c7cc03866f9d2fb199df9e2d9b8a6d0b50",
+  "fromBytes": 254
+ },
+ {
+  "n": 24,
+  "file": "src/v2/scripts/07-app-rivieren.js",
+  "fromSha256": "8272d465b09e9ba131ff3bc823125474395c0daa139142bf3c9cb904277f3b30",
+  "toSha256": "e8c67c275cc232cfa07b60fac641d604146fb6a18497dfb94f4dbbb073d388b9",
+  "fromBytes": 59
+ },
+ {
+  "n": 25,
+  "file": "scripts/schoolblad.js",
+  "fromSha256": "deeaaf5de7bc54aec5720fbb48e7c5ea70acda808ce20ccdaa5f1aaf5fb7efe9",
+  "toSha256": "031bdc9c213b7b4dd5c7bfa9093f57e90197b2f3b2807de242cce3219f08f51d",
+  "fromBytes": 86
  }
 ]

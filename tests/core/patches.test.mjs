@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {ALL_PATCHES, CATALOG_PATCHES, STORAGE_PATCHES} from '../../src/compat/candidate.mjs';
+import {ALL_PATCHES, CATALOG_PATCHES, STORAGE_PATCHES, SCREEN_PATCHES} from '../../src/compat/candidate.mjs';
 
 const lock = JSON.parse(readFileSync(new URL('patches.lock.json', import.meta.url), 'utf8'));
 const sha = text => createHash('sha256').update(text).digest('hex');
@@ -14,8 +14,8 @@ test('het slot heeft minstens 13 patches en ALL_PATCHES is even lang', () => {
   assert.ok(lock.length >= 13, `slot: ${lock.length}`);
   assert.equal(ALL_PATCHES.length, lock.length);
 });
-test('ALL_PATCHES is catalogus plus opslag', () => {
-  assert.equal(CATALOG_PATCHES.length + STORAGE_PATCHES.length, ALL_PATCHES.length);
+test('ALL_PATCHES is catalogus plus opslag plus schermen', () => {
+  assert.equal(CATALOG_PATCHES.length + STORAGE_PATCHES.length + SCREEN_PATCHES.length, ALL_PATCHES.length);
 });
 test('per index: gelijk bestand, from en to (sha256) en lengte van from', () => {
   assert.equal(ALL_PATCHES.length, lock.length);
