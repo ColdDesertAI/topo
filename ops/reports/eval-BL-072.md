@@ -81,7 +81,7 @@ HEAD `61cdd93`, `$START` = `1ded9e9`. Alles zelf gedraaid op Linux. Mutaties en 
 | # | Criterium | Methode | Resultaat | Bewijs |
 |---|---|---|---|---|
 | 1, 9 | Orakels en overstap (regressie) | `npm test`, `npm run test:artifact` | PASS | beide exit 0; 4× 30 pass, 0 fail, 0 skip; 13 artefacttests incl. O1–O7 |
-| 2 | Situatietabel incl. rij A en rijen B | testcode gelezen, mutaties, eigen probe | PASS | A = `overstap`, eerst bewaard; B1 en B2 = `hersteld`, E byte-gelijk terug; B1-volgorde in de probe: bewaarsleutel, E, dan rest |
+| 2 | Situatietabel incl. rij A en rijen B | testcode gelezen, mutaties, eigen probe | PASS | A = `overstap`, eerst bewaard; B1 en B2 = `hersteld`, E byte-gelijk terug; B1-schrijfvolgorde (alleen in mijn probe, niet in de repo-test): bewaarsleutel, onleesbare P weg, E terug |
 | 8 | Fouten in de opslag | diff gelezen, 3 mutaties, eigen strikte probe: 60 begintoestanden, 844 foutpunten | PASS | 0 worpen naar buiten; P geldig en gelezen → bij `failed` altijd de winnaar; oude sleutels na `failed` altijd terug |
 | 14 | Levering byte-gelijk | sha256, `git diff --quiet`, build + site, `--check`, lint | PASS | (a) `28669e7ac66b624ed7ce0ca740e7bce1388f3bb0375ce7b67ed431cf1463b6a6` = bundel 0; (b) 0; (c) builds 0, grep 1; (d) 0 en 0 |
 | 15 | Artefact | grep, herbouwd, bytes | PASS | (a) 3; (b) 2× `7bfdd5709f9b42ba1722e1f63bb7d61319e547db66c44e245cda7340d4be5452`; (c) 30579775 − 30569596 = **+10179** ≤ 12288 |
