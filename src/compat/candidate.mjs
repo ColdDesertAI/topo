@@ -13,6 +13,8 @@ export function candidateFiles(manifestPath = MANIFEST, readText = read) {
     'src/learning/route.js',
     'src/learning/grading.js',
     'src/storage/storage.js',
+    'src/storage/lands.js',
+    'src/storage/lands-sync.js',
     ...JSON.parse(readText(manifestPath)).modules,
     'src/compat/v2-globals.js'
   ];
@@ -45,7 +47,7 @@ export const CATALOG_PATCHES = [
 // S8 bij de V3-toetsen (alleen in de V3-HTML en, in kandidaatmodus, als apart ge-evalueerd bestand).
 const PROFILE_JS = 'scripts/nino-profile.js', TOETS_JS = 'scripts/v3/toets.js';
 export const STORAGE_PATCHES = [
-  {file: KERN, from: cut('let previousV3={},previousV2={};', 'catch{}'), to: 'let {v3:previousV3,v2:previousV2}=TopoCore.v2.storage.load();'},
+  {file: KERN, from: cut('let previousV3={},previousV2={};', 'catch{}'), to: 'let {v3:previousV3,v2:previousV2}=TopoCore.v2.storage.load({byId,today:localDay()});'},
   {file: KERN, from: cut('function persist(){', "remove('hidden')}}"), to: "function persist(){if(!TopoCore.v2.storage.persist(state))$('#storageNote').classList.remove('hidden')}"},
   {file: KERN, from: cut('function progressSnapshot(){', '}}'), to: 'function progressSnapshot(){return TopoCore.v2.storage.snapshot(state)}'},
   {file: KERN, from: cut('{app:', 'exportProfile()}'), to: 'TopoCore.v2.storage.envelope(new Date().toISOString(),progressSnapshot(),window.TopoProfile.exportProfile())'},

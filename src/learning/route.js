@@ -154,7 +154,7 @@
     function makeDeck(ids, modes, random, previousId) {
       const tasks = [];
       for (const mode of modes) {
-        const round = shuffle(ids, random), last = tasks.at(-1)?.id || previousId;
+        const round = shuffle(ids, random), last = tasks[tasks.length - 1]?.id || previousId;
         if (round.length > 1 && round[0] === last) [round[0], round[1]] = [round[1], round[0]];
         tasks.push(...round.map(id => ({ id, mode })));
       }
@@ -207,12 +207,12 @@
         const tail=s.queue.slice(s.index+1);
         // Keep feedback and later retrieval distinct. Pad only a short tail, with different places.
         const wait=Math.min(2,alternatives.length);
-        let last=s.queue.at(-1)?.id;
+        let last=s.queue[s.queue.length-1]?.id;
         for(let n=tail.length;n<wait;n++){
           const id=alternatives.find(value=>value!==last)||alternatives[0];
           if(id){s.queue.push({id,mode:task.mode});last=id}
         }
-        if(s.queue.at(-1)?.id===task.id&&alternatives.length)s.queue.push({id:alternatives[0],mode:task.mode});
+        if(s.queue[s.queue.length-1]?.id===task.id&&alternatives.length)s.queue.push({id:alternatives[0],mode:task.mode});
         s.queue.push({...task});
       }
       return {reward,ignored:false};

@@ -1,4 +1,4 @@
-/* BL-071: detached, injected-store migration. Not loaded by the app/build. */
+/* BL-071/072: migratie met een geïnjecteerde store; onderdeel van de kandidaatkern. Geen nieuwere browserfuncties (A1). */
 (function (root) {
     'use strict';
     const core = root.TopoCore;
@@ -38,7 +38,7 @@
             const legacy = legacyEntry(store, keys, ctx);
             if (!legacy.ok) return {status: legacy.reason === 'empty' ? 'empty' : 'invalid', reason: legacy.reason};
             const entry = legacy.entry;
-            if (Object.hasOwn(current.value.lands, id)) return {status: JSON.stringify(current.value.lands[id]) === JSON.stringify(entry) ? 'already' : 'conflict'};
+            if (Object.prototype.hasOwnProperty.call(current.value.lands, id)) return {status: JSON.stringify(current.value.lands[id]) === JSON.stringify(entry) ? 'already' : 'conflict'};
             const next = JSON.stringify({...current.value, lands: {...current.value.lands, [id]: entry}});
             try {
                 store.setItem(LANDS_KEY, next);

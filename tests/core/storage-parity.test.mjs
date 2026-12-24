@@ -58,6 +58,20 @@ function side(kind, {initial = {}, fail} = {}) {
   return {kind, store, noteLog, events, run, call, snapshot: () => structuredClone({data: Object.fromEntries(store.data), log: store.log, noteLog, events})};
 }
 const pair = opts => [side('ref', opts), side('cand', opts)];
+// BL-072: de kandidaat spiegelt naar `topo-lands-v1` (+ bewaarsleutel). Die sleutels vallen uit data en log van de kandidaat, en de extra
+// `get`s op oude sleutels van reconcile en mirror tellen niet mee. Alle `set`/`remove` (oude sleutels, profiel) blijven in inhoud en volgorde gelijk.
+const LANDS_PREFIX = 'topo-lands-v1';
+function candidateView(ref, cand) {
+  const data = Object.fromEntries(Object.entries(cand.data).filter(([k]) => !k.startsWith(LANDS_PREFIX)));
+  const log = [];
+  let at = 0;
+  for (const entry of cand.log.filter(e => !e[1].startsWith(LANDS_PREFIX))) {
+    if (at < ref.log.length && JSON.stringify(entry) === JSON.stringify(ref.log[at])) { log.push(entry); at++; }
+    else if (entry[0] !== 'get') log.push(entry);
+  }
+  return {...cand, data, log};
+}
+const sameStore = (r, c, label) => { const a = r.snapshot(); same(a, candidateView(a, c.snapshot()), label); };
 const same = (a, b, label) => {
   assert.deepEqual(b, a, label);
   assert.equal(JSON.stringify(b), JSON.stringify(a), `${label}: JSON`);
@@ -68,7 +82,7 @@ function compare(label, patch, template, args, {opts, ignoreMsg = false, expectT
   const a = r.call(template(patch.from), ...args), b = c.call(template(patch.to), ...args);
   if (ignoreMsg) { delete a.msg; delete b.msg; }
   same(a, b, `${label}: resultaat`);
-  same(r.snapshot(), c.snapshot(), `${label}: store, operatielog, melding`);
+  sameStore(r, c, `${label}: store, operatielog, melding`);
   if (expectThrown !== undefined) assert.equal(a.thrown, expectThrown, `${label}: gooit`);
   return {a, r};
 }
@@ -126,7 +140,7 @@ test('(ii) persist en progressSnapshot op 50 LCG-toestanden: byte-gelijke opgesl
     const [r, c] = pair();
     const a = r.call(TEMPLATE_PERSIST([S2.from, S3.from]), state), b = c.call(TEMPLATE_PERSIST([S2.to, S3.to]), state);
     same(a, b, `persist #${n}`);
-    same(r.snapshot(), c.snapshot(), `persist #${n}: store en log`);
+    sameStore(r, c, `persist #${n}: store en log`);
     const sets = r.store.log.filter(e => e[0] === 'set');
     assert.equal(sets.length, 1);
     assert.deepEqual(Object.keys(JSON.parse(sets[0][2])).slice(0, 3), ['schema', 'mistakes', 'good'], 'persist-volgorde');
