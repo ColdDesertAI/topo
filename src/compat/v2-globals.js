@@ -3,6 +3,7 @@
 (function (root) {
     'use strict';
     const { rewards: w, learning: l, route: r, lands } = root.TopoCore;
+    const sync = root.TopoCore.storage.landsSync;
     const STOPS = lands.it.STOPS;
     const cat = lands.it, g = l.grading, st = root.TopoCore.storage;
     // Lui: de opslag wordt pas bij gebruik opgevraagd (ook een weigerende opslag valt dan binnen de try van de aanroeper).
@@ -12,26 +13,37 @@
         removeItem: k => root.localStorage.removeItem(k)
     };
     const keys = () => cat.STORAGE;
+    // BL-072: de kandidaat bewaart ook in `topo-lands-v1` (zie lands-sync.js): bij opstart herstellen/migreren, na elke schrijfactie spiegelen.
+    const LAND = 'it';
+    const chapters = () => cat.CHAPTERS.map(h => ({ id: h.id, title: h.title, itemIds: [...h.itemIds] }));
+    const load = ctx => {
+        if (!ctx) return st.load(store, keys());
+        const list = chapters();
+        const synced = sync.reconcile(store, LAND, keys(), { ...ctx, chapters: list, chapterIds: list.map(h => h.id), now: Date.now() });
+        const loaded = st.load(store, keys());
+        return synced.progress === null ? loaded : { v3: synced.progress, v2: loaded.v2 };
+    };
+    const mirrored = ok => { if (ok) sync.mirror(store, LAND, keys()); return ok; };
     root.TopoCore.v2 = {
         storage: {
-            load: () => st.load(store, keys()),
-            persist: state => st.persist(store, keys(), state),
+            load,
+            persist: state => mirrored(st.persist(store, keys(), state)),
             snapshot: state => st.snapshot(state),
             envelope: (savedAt, progress, profile) => st.envelope(keys().backup, savedAt, progress, profile),
             parseBackup: (data, ctx) => st.parseBackup(data, { ...ctx, keys: keys(), now: ctx.now === undefined ? Date.now() : ctx.now }),
-            commit: (progress, profile) => st.commit(store, keys(), progress, profile),
+            commit: (progress, profile) => { st.commit(store, keys(), progress, profile); mirrored(true); },
             restoreDaily: (raw, today) => st.restoreDaily(raw, today),
             exams: {
                 valid: (d, ctx) => st.exams.valid(d, ctx),
                 load: ctx => st.exams.load(store, keys().exams, ctx),
-                save: results => st.exams.save(store, keys().exams, results)
+                save: results => mirrored(st.exams.save(store, keys().exams, results))
             }
         },
         norm: g.norm, matches: g.matches,
         groups: () => JSON.parse(JSON.stringify(cat.GROUPS)),
         anchors: () => JSON.parse(JSON.stringify(cat.NAME_ANCHORS)),
         titles: () => Object.fromEntries(cat.CHAPTERS.map(h => [h.id, h.title])),
-        chapters: () => cat.CHAPTERS.map(h => ({ id: h.id, title: h.title, itemIds: [...h.itemIds] }))
+        chapters
     };
     root.TopoLearning = {
         shuffle: (v, rnd = Math.random) => l.shuffle(v, rnd),

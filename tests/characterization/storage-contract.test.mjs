@@ -6,7 +6,7 @@ const keys=value=>Object.keys(value).sort();
 
 test('persisted key names and exact progress, route, daily, profile and exam schemas',async t=>{
  const a=await boot(t);await startExam(a,{form:'write'});await finishExam(a);
- assert.deepEqual(keys(a.storage()),KEYS);
+ assert.deepEqual(keys(a.storage()),typeof a.w.TopoCore==='object'?[...KEYS,'topo-lands-v1'].sort():KEYS);
  const progress=JSON.parse(a.w.localStorage.getItem(KEYS[0]));
  assert.deepEqual(keys(progress),['daily','good','mistakes','pizzas','route','schema','slices','trips']);
  assert.equal(progress.schema,3);assert.equal(progress.route.schema,2);
