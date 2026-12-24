@@ -36,8 +36,9 @@
     let winner = null;
     const put = (key, value, keep) => { const r = write(store, key, value); if (r && !keep) done.push([key, r[0]]); };
     try {
-      const rawP = store.getItem(keys.progress), rawE = store.getItem(keys.exams), p = oldP(keys, ctx, rawP), e = oldE(keys, ctx, rawE);
+      const rawP = store.getItem(keys.progress), p = oldP(keys, ctx, rawP);
       if (p === 'G') winner = parse(rawP);
+      const rawE = store.getItem(keys.exams), e = oldE(keys, ctx, rawE);
       const cur = L.read(store);
       if (!cur.ok) return {status: 'lands-onleesbaar', progress: null};
       if (p === 'R') return {status: 'leesbaar', progress: null};
@@ -45,7 +46,7 @@
       const lp = entry === undefined ? NONE : o ? part(keys, ctx, 0, entry.progress) : BAD, le = entry === undefined ? NONE : o ? part(keys, ctx, 1, entry.exams) : BAD;
       const lbad = lp.s === 'X' || le.s === 'X', bad = p === 'X' || e === 'X';
       let st;
-      if (bad) st = (p !== 'G' && lp.s === 'G') || (p !== 'X' && e === 'X' && le.s === 'G') ? 'hersteld' : 'onleesbaar';
+      if (bad) st = (p !== 'G' && lp.s === 'G') || ((p !== 'X' && e === 'X' || p === 'X' && e === 'A') && le.s === 'G') ? 'hersteld' : 'onleesbaar';
       else if (p === 'A' && e === 'A') st = entry === undefined || (lp.s === 'N' && le.s === 'N') ? 'empty' : lp.s === 'G' || le.s === 'G' ? 'hersteld' : 'onleesbaar';
       else if (entry === undefined) st = 'migrated';
       else if (p === 'A' && lp.s === 'G') st = 'hersteld';

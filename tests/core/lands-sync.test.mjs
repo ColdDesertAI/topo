@@ -353,7 +353,10 @@ const ROWS = {
     'overstap, E gewist': {...BASE, [P]: P2, [LANDS]: landsRaw(P1, E1)},
     'hersteld, P afwezig': {...BASE, [E]: E1, [LANDS]: landsRaw(P1, E1)},
     'hersteld, P onleesbaar, E onleesbaar': {...BASE, [P]: '{bad', [E]: '[1', [LANDS]: landsRaw(P1, E1)},
-    'hersteld, E onleesbaar': {...BASE, [P]: P1, [E]: '{bad', [LANDS]: landsRaw(P2, E1)}
+    'hersteld, E onleesbaar': {...BASE, [P]: P1, [E]: '{bad', [LANDS]: landsRaw(P2, E1)},
+    'rij A: P afwezig, E geldig, lands.it.progress ongeldig': {...BASE, [E]: E1, [LANDS]: JSON.stringify({schema: 1, lands: {it: {progress: {x: 1}, exams: part(E1)}}})},
+    'rij B1: P onleesbaar, E afwezig, alleen lands.it.exams': {...BASE, [P]: '{bad', [LANDS]: landsRaw(null, E1)},
+    'rij B2: P en E afwezig, alleen lands.it.exams': {...BASE, [LANDS]: landsRaw(null, E1)}
 };
 test('crit. 8: een worp of verkeerde opslag op elke afzonderlijke get/set/remove geeft nooit een worp naar buiten en verliest niets', () => {
     for (const [name, init] of Object.entries(ROWS)) {
@@ -368,8 +371,11 @@ test('crit. 8: een worp of verkeerde opslag op elke afzonderlijke get/set/remove
             const out = run(init, (op, key, n) => { if (op === fop && key === fkey && n === fn) { if (mode === 'throw') throw Error('inject'); return 'wrong'; } });
             faults++;
             assert.ok([...KNOWN, 'failed'].includes(out.result.status), `${label}: ${out.result.status}`);
-            if (out.result.progress !== null) assert.deepEqual(out.result.progress, winner, `${label}: winnaar`);
+            // P wordt eerst gelezen: is P geldig en gelezen, dan is de winnaar bekend, ook bij een worp op de get van E (geen uitzonderingen)
+            const pFirst = fop === 'get' && fkey === P && fn === 0;
+            if (out.result.status === 'failed' && !pFirst && (init[P] === P1 || init[P] === P2)) assert.deepEqual(out.result.progress, winner, `${label}: winnaar bij failed (P geldig)`);
             if (out.result.status === 'failed' && fop !== 'get') assert.deepEqual(out.result.progress, winner, `${label}: winnaar bij failed`);
+            if (!['failed', 'lands-onleesbaar', 'leesbaar', 'onleesbaar', 'empty'].includes(out.result.status)) assert.deepEqual(out.result.progress, winner, `${label}: winnaar`);
             const legacy = lands.read(store(out.after));
             for (const [key, name2] of [[P, 'progress'], [E, 'exams']]) {
                 if (init[key] === undefined || !['geldig'].includes(key === P ? (init[key] === P2 || init[key] === P1 ? 'geldig' : '') : (init[key] === E3 || init[key] === E1 ? 'geldig' : ''))) continue;
@@ -502,4 +508,64 @@ test('opstart in de adapter: oude sleutels onveranderd bij migratie, profiel en 
     a.load();
     assert.deepEqual(writeKeys(a.s), [`set ${LANDS}`]);
     assert.ok(a.s.log.every(([, key]) => key !== PROFILE && key !== INTRO));
+});
+
+// ---------- regie 24-12 na eval r1: rij A, rijen B, volgorde P/E en terugdraaien bij failed
+test('rij overstap (A: P afwezig, E geldig, lands.it.progress ongeldig): oud wint, overstap eerst bewaard', () => {
+    const raw = JSON.stringify({schema: 1, lands: {it: {progress: {x: 1}, exams: part(E1)}}});
+    const init = {...BASE, [E]: E1, [LANDS]: raw};
+    const out = run(init);
+    assert.equal(out.result.status, 'overstap');
+    assert.deepEqual(out.result.progress, null);
+    assert.deepEqual(writeKeys(out.s), [`set ${PREV}`, `set ${LANDS}`]);
+    assert.equal(out.after[PREV], vorige(raw));
+    assert.equal(out.after[E], E1);
+    assert.equal(P in out.after, false);
+    assert.deepEqual(part(out.after[LANDS]).lands.it, {progress: null, exams: part(E1)});
+});
+test('rij hersteld (B1: P onleesbaar, E afwezig, alleen lands.it.exams geldig): E terug uit lands.it, onleesbare P bewaard', () => {
+    const init = {...BASE, [P]: '{bad', [LANDS]: landsRaw(null, E1)};
+    const out = run(init);
+    assert.equal(out.result.status, 'hersteld');
+    assert.deepEqual(out.result.progress, null);
+    assert.equal(out.after[E], E1, 'toetsuitslagen terug');
+    assert.equal(part(out.after[PREV]).corrupt[P], '{bad');
+    assert.equal(part(out.after[LANDS]).lands.it.exams.schema, part(E1).schema);
+    assert.equal(run(out.after).result.status, 'already');
+});
+test('rij hersteld (B2: P en E afwezig, alleen lands.it.exams geldig): E terug', () => {
+    const init = {...BASE, [LANDS]: landsRaw(null, E1)};
+    row(init, {status: 'hersteld', progress: null, after: {...init, [E]: E1}, order: [`set ${E}`]});
+});
+test('crit. 8 volgorde: P wordt voor E gelezen; een worp op de get van E laat de winnaar P intact (migrated, overstap, hersteld)', () => {
+    const cases = {migrated: {...BASE, [P]: P2, [E]: E3}, overstap: {...BASE, [P]: P2, [E]: E1, [LANDS]: landsRaw(P1, E1)},
+        hersteld: {...BASE, [P]: P1, [E]: '{bad', [LANDS]: landsRaw(P2, E1)}};
+    for (const [name, init] of Object.entries(cases)) {
+        const s = store(init, (op, key) => { if (op === 'get' && key === E) throw Error('inject'); });
+        const result = plain(sync.reconcile(s, 'it', keys, ctx));
+        assert.equal(result.status, 'failed', name);
+        assert.deepEqual(result.progress, part(init[P]), `${name}: winnaar P ondanks worp op E`);
+        const gets = s.log.filter(([op]) => op === 'get').map(([, key]) => key);
+        assert.ok(gets.indexOf(P) >= 0 && gets.indexOf(P) < gets.indexOf(E), `${name}: P voor E`);
+        assert.deepEqual(s.snapshot(), init, `${name}: niets geschreven`);
+    }
+});
+test('failed: oude sleutels worden teruggezet als een latere schrijfactie faalt (hersteld, onleesbare E)', () => {
+    const full = landsRaw(P1, E1), stale = {...BASE, [P]: P2, [E]: '{bad', [LANDS]: full};
+    const clean = run(stale);
+    assert.equal(clean.result.status, 'hersteld');
+    assert.deepEqual(writeKeys(clean.s), [`set ${PREV}`, `set ${E}`, `set ${LANDS}`]);
+    const failing = run(stale, (op, key) => { if (op === 'set' && key === LANDS) throw Error('quota'); });
+    assert.equal(failing.result.status, 'failed');
+    assert.deepEqual(failing.result.progress, part(P2));
+    assert.equal(failing.after[E], '{bad', 'E teruggezet');
+    assert.equal(failing.after[P], P2);
+    assert.equal(failing.after[LANDS], full, 'lands.it onveranderd');
+    assert.deepEqual(without(failing.after, PREV), stale, 'alle oude sleutels en lands.it terug; alleen de bewaarsleutel blijft');
+    // P onleesbaar en hersteld uit lands.it: P en E worden gezet en daarna teruggezet
+    const bad = {...BASE, [P]: '{bad', [E]: '[1', [LANDS]: landsRaw(P1, E1, {fr: {a: 1}})};
+    const back = run(bad, (op, key, n) => { if (op === 'set' && key === E) throw Error('quota'); });
+    assert.equal(back.result.status, 'failed');
+    assert.equal(back.after[P], '{bad', 'P teruggezet');
+    assert.equal(back.after[E], '[1');
 });
