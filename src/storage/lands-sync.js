@@ -1,160 +1,95 @@
-/* BL-072: de oude sleutels en `topo-lands-v1` gelijk houden. Landloos en zuiver: I/O alleen via een geïnjecteerde `store`
-   (getItem/setItem/removeItem), sleutels via `keys`, controles via `ctx`. Na lands.js laden; registreert TopoCore.storage.landsSync.
-   Regel: de oude sleutel wint bij verschil (de release schrijft alleen die), `topo-lands-v1` volgt. Schrijfvolgorde in de app:
-   eerst de oude sleutel, dan de spiegel. Wat vervangen of onleesbaar is gaat eerst naar PREVIOUS_KEY. Geen enkele functie gooit. */
+/* BL-072: oude sleutels en topo-lands-v1 gelijk houden; de oude sleutel wint, lands.it volgt. Landloos; gooit nooit. */
 (function (root) {
-    'use strict';
-    const lands = root.TopoCore.storage.lands;
-    const PREVIOUS_KEY = 'topo-lands-v1-vorige';
-    const has = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
-    const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-    const parse = raw => { try { return JSON.parse(raw); } catch { return undefined; } };
-    const view = (keys, progress, exams) => ({getItem: key => key === keys.progress ? progress : key === keys.exams ? exams : null});
-    const valid = (keys, ctx, progress, exams) => lands.legacyEntry(view(keys, progress, exams), keys, ctx).ok;
-    const LEEG = {state: 'leeg', raw: null}, FOUT = {state: 'ongeldig', raw: null};
+  'use strict';
+  const L = root.TopoCore.storage.lands, PREVIOUS_KEY = 'topo-lands-v1-vorige';
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const obj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const parse = r => { try { return JSON.parse(r); } catch {} };
+  const ok = (keys, ctx, p, e) => L.legacyEntry({getItem: k => k === keys.progress ? p : k === keys.exams ? e : null}, keys, ctx).ok;
+  // Oud: A afwezig, G geldig, R leesbaar, X onleesbaar. Deel van lands.it: N leeg, G geldig, X ongeldig.
+  const oldP = (keys, ctx, raw) => raw === null ? 'A' : ok(keys, ctx, raw, null) ? 'G' : obj(parse(raw)) && parse(raw).schema === 3 ? 'R' : 'X';
+  const oldE = (keys, ctx, raw) => raw === null ? 'A' : ok(keys, ctx, null, raw) ? 'G' : 'X';
+  const merge = (cur, id, entry) => JSON.stringify({...cur.value, lands: {...cur.value.lands, [id]: entry}});
+  const NONE = {s: 'N', raw: null}, BAD = {s: 'X', raw: null};
+  const part = (keys, ctx, e, v) => {
+    if (v === undefined || v === null) return NONE;
+    const raw = JSON.stringify(v);
+    return {s: (e ? ok(keys, ctx, null, raw) : ok(keys, ctx, raw, null)) ? 'G' : 'X', raw};
+  };
+  // Schrijft met teruglees-controle (fout: oude waarde terug). Levert [oude waarde] of null.
+  function write(store, key, value) {
+    const before = store.getItem(key), set = v => v === null ? store.removeItem(key) : store.setItem(key, v);
+    if (before === value) return null;
+    try { set(value); if (store.getItem(key) !== value) throw new Error('readback'); } catch (error) { try { set(before); } catch {} throw error; }
+    return [before];
+  }
+  function keepPrevious(store, put, overstap, corrupt) {
+    if (overstap === null && !Object.keys(corrupt).length) return;
+    const raw = store.getItem(PREVIOUS_KEY), v = parse(raw);
+    const base = obj(v) && v.schema === 1 && obj(v.corrupt) && (v.overstap === null || typeof v.overstap === 'string') ? v : {overstap: null, corrupt: {}};
+    const text = JSON.stringify({schema: 1, overstap: overstap === null ? base.overstap : overstap, corrupt: {...corrupt, ...base.corrupt}});
+    if (text !== raw) put(PREVIOUS_KEY, text, true);
+  }
 
-    // Toestand van de oude voortgang: afwezig, geldig, leesbaar (de release laadt hem ook) of onleesbaar.
-    function oldProgress(keys, ctx, raw) {
-        if (raw === null) return 'afwezig';
-        if (valid(keys, ctx, raw, null)) return 'geldig';
-        const value = parse(raw);
-        return object(value) && value.schema === 3 ? 'leesbaar' : 'onleesbaar';
-    }
-    function oldExams(keys, ctx, raw) {
-        return raw === null ? 'afwezig' : valid(keys, ctx, null, raw) ? 'geldig' : 'onleesbaar';
-    }
-    // Een deel van het land-entry: leeg (null of ontbreekt), geldig of ongeldig, met de canonieke string.
-    function landsPart(keys, ctx, name, value) {
-        if (value === undefined || value === null) return LEEG;
-        const raw = JSON.stringify(value);
-        return {state: (name === 'progress' ? valid(keys, ctx, raw, null) : valid(keys, ctx, null, raw)) ? 'geldig' : 'ongeldig', raw};
-    }
-
-    // Schrijver met teruglees-controle en terugdraaien. `keep`: de bewaarsleutel blijft staan als een latere stap faalt.
-    function writer(store) {
-        const done = [];
-        return {
-            put(key, value, keep) {
-                const before = store.getItem(key);
-                if (before === value) return;
-                try {
-                    if (value === null) store.removeItem(key); else store.setItem(key, value);
-                    if (store.getItem(key) !== value) throw new Error('readback');
-                } catch (error) {
-                    try { if (before === null) store.removeItem(key); else store.setItem(key, before); } catch {}
-                    throw error;
-                }
-                if (!keep) done.push([key, before]);
-            },
-            undo() {
-                for (let n = done.length - 1; n >= 0; n--) {
-                    try { if (done[n][1] === null) store.removeItem(done[n][0]); else store.setItem(done[n][0], done[n][1]); } catch {}
-                }
-            }
-        };
-    }
-
-    // Bewaarsleutel: {schema:1, overstap:<string|null>, corrupt:{<oude sleutel>:<eerste onleesbare string>}}.
-    function keepPrevious(store, put, overstap, corrupt) {
-        const raw = store.getItem(PREVIOUS_KEY), value = raw === null ? undefined : parse(raw);
-        const base = object(value) && value.schema === 1 && object(value.corrupt) && (value.overstap === null || typeof value.overstap === 'string')
-            ? value : {schema: 1, overstap: null, corrupt: {}};
-        const next = {schema: 1, overstap: base.overstap, corrupt: {...base.corrupt}};
-        let changed = false;
-        if (overstap !== null && next.overstap !== overstap) { next.overstap = overstap; changed = true; }
-        for (const key of Object.keys(corrupt)) if (!has(next.corrupt, key)) { next.corrupt[key] = corrupt[key]; changed = true; }
-        if (changed) put(PREVIOUS_KEY, JSON.stringify(next), true);
-    }
-
-    // Leest de oude sleutels en `lands.<id>`, beslist volgens de situatietabel en voert uit. Levert {status, progress}.
-    function reconcile(store, id, keys, ctx) {
-        const w = writer(store);
-        let winner = null;
-        try {
-            const rawP = store.getItem(keys.progress), rawE = store.getItem(keys.exams);
-            const p = oldProgress(keys, ctx, rawP), e = oldExams(keys, ctx, rawE);
-            if (p === 'geldig') winner = parse(rawP);
-            const current = lands.read(store);
-            if (!current.ok) return {status: 'lands-onleesbaar', progress: null};
-            if (p === 'leesbaar') return {status: 'leesbaar', progress: null};
-            const entry = has(current.value.lands, id) ? current.value.lands[id] : undefined;
-            const lp = entry === undefined ? LEEG : object(entry) ? landsPart(keys, ctx, 'progress', entry.progress) : FOUT;
-            const le = entry === undefined ? LEEG : object(entry) ? landsPart(keys, ctx, 'exams', entry.exams) : FOUT;
-            const oldHas = p === 'geldig' || e === 'geldig', oldBad = p === 'onleesbaar' || e === 'onleesbaar';
-            const landsBad = lp.state === 'ongeldig' || le.state === 'ongeldig';
-            const same = !landsBad && lp.raw === rawP && le.raw === rawE;
-            const herstel = () => ({status: 'hersteld', pt: p === 'geldig' ? rawP : lp.state === 'geldig' ? lp.raw : null,
-                et: e === 'geldig' ? rawE : le.state === 'geldig' ? le.raw : null});
-            let plan;
-            if (!oldBad && !oldHas) {
-                if (entry === undefined || (lp.state === 'leeg' && le.state === 'leeg')) plan = {status: 'empty'};
-                else if (lp.state === 'geldig' || le.state === 'geldig') plan = herstel();
-                else plan = {status: 'onleesbaar'};
-            } else if (!oldBad) {
-                if (entry === undefined) plan = {status: 'migrated'};
-                else if (p === 'afwezig' && lp.state === 'geldig') plan = herstel();
-                else if (same) plan = {status: 'already'};
-                else plan = {status: 'overstap', pt: p === 'geldig' ? rawP : null, et: e === 'geldig' ? rawE : null};
-            } else if ((p === 'afwezig' || p === 'onleesbaar') && lp.state === 'geldig') plan = herstel();
-            else if (p !== 'onleesbaar' && e === 'onleesbaar' && le.state === 'geldig') plan = herstel();
-            else plan = {status: 'onleesbaar'};
-
-            if (plan.status === 'empty') return {status: 'empty', progress: null};
-            if (plan.status === 'migrated') {
-                const rawLands = store.getItem(lands.LANDS_KEY);
-                if (rawLands !== null) keepPrevious(store, w.put, rawLands, {});
-                if (lands.migrateLand(store, id, keys, ctx).status !== 'migrated') return {status: 'failed', progress: winner};
-            } else if (plan.status === 'onleesbaar' || plan.status === 'hersteld' || plan.status === 'overstap') {
-                if (plan.status !== 'onleesbaar') winner = plan.pt === null ? null : parse(plan.pt);
-                const corrupt = {};
-                if (p === 'onleesbaar') corrupt[keys.progress] = rawP;
-                if (e === 'onleesbaar') corrupt[keys.exams] = rawE;
-                let overstap = null, next = null;
-                if (plan.status === 'onleesbaar') {
-                    if (landsBad) overstap = store.getItem(lands.LANDS_KEY);
-                } else {
-                    const record = {...(object(entry) ? entry : {}), progress: plan.pt === null ? null : parse(plan.pt), exams: plan.et === null ? null : parse(plan.et)};
-                    next = JSON.stringify({...current.value, lands: {...current.value.lands, [id]: record}});
-                    const rawLands = store.getItem(lands.LANDS_KEY);
-                    if (next === rawLands) next = null; else overstap = rawLands;
-                }
-                keepPrevious(store, w.put, overstap, corrupt);
-                if (plan.status === 'hersteld') { w.put(keys.progress, plan.pt); w.put(keys.exams, plan.et); }
-                if (next !== null) w.put(lands.LANDS_KEY, next);
-                if (plan.status === 'onleesbaar') return {status: 'onleesbaar', progress: null};
-            }
-            const back = lands.read(store);
-            if (!back.ok) throw new Error('readback');
-            const saved = has(back.value.lands, id) && object(back.value.lands[id]) ? back.value.lands[id].progress : null;
-            return {status: plan.status, progress: saved === undefined ? null : saved};
-        } catch {
-            w.undo();
-            return {status: 'failed', progress: winner};
+  function reconcile(store, id, keys, ctx) {
+    const done = [];
+    let winner = null;
+    const put = (key, value, keep) => { const r = write(store, key, value); if (r && !keep) done.push([key, r[0]]); };
+    try {
+      const rawP = store.getItem(keys.progress), rawE = store.getItem(keys.exams), p = oldP(keys, ctx, rawP), e = oldE(keys, ctx, rawE);
+      if (p === 'G') winner = parse(rawP);
+      const cur = L.read(store);
+      if (!cur.ok) return {status: 'lands-onleesbaar', progress: null};
+      if (p === 'R') return {status: 'leesbaar', progress: null};
+      const entry = has(cur.value.lands, id) ? cur.value.lands[id] : undefined, o = obj(entry);
+      const lp = entry === undefined ? NONE : o ? part(keys, ctx, 0, entry.progress) : BAD, le = entry === undefined ? NONE : o ? part(keys, ctx, 1, entry.exams) : BAD;
+      const lbad = lp.s === 'X' || le.s === 'X', bad = p === 'X' || e === 'X';
+      let st;
+      if (bad) st = (p !== 'G' && lp.s === 'G') || (p !== 'X' && e === 'X' && le.s === 'G') ? 'hersteld' : 'onleesbaar';
+      else if (p === 'A' && e === 'A') st = entry === undefined || (lp.s === 'N' && le.s === 'N') ? 'empty' : lp.s === 'G' || le.s === 'G' ? 'hersteld' : 'onleesbaar';
+      else if (entry === undefined) st = 'migrated';
+      else if (p === 'A' && lp.s === 'G') st = 'hersteld';
+      else st = !lbad && lp.raw === rawP && le.raw === rawE ? 'already' : 'overstap';
+      const pt = p === 'G' ? rawP : st === 'hersteld' && lp.s === 'G' ? lp.raw : null, et = e === 'G' ? rawE : st === 'hersteld' && le.s === 'G' ? le.raw : null;
+      if (st === 'empty') return {status: st, progress: null};
+      if (st === 'migrated') {
+        const raw = store.getItem(L.LANDS_KEY);
+        if (raw !== null) keepPrevious(store, put, raw, {});
+        if (L.migrateLand(store, id, keys, ctx).status !== 'migrated') return {status: 'failed', progress: winner};
+      } else if (st !== 'already') {
+        if (st !== 'onleesbaar') winner = pt === null ? null : parse(pt);
+        const corrupt = {}, raw = store.getItem(L.LANDS_KEY);
+        if (p === 'X') corrupt[keys.progress] = rawP;
+        if (e === 'X') corrupt[keys.exams] = rawE;
+        let next = null;
+        if (st !== 'onleesbaar') {
+          next = merge(cur, id, {...(o ? entry : {}), progress: pt === null ? null : parse(pt), exams: et === null ? null : parse(et)});
+          if (next === raw) next = null;
         }
+        keepPrevious(store, put, next !== null || (st === 'onleesbaar' && lbad) ? raw : null, corrupt);
+        if (st === 'hersteld') { put(keys.progress, pt); put(keys.exams, et); }
+        if (next !== null) put(L.LANDS_KEY, next);
+        if (st === 'onleesbaar') return {status: st, progress: null};
+      }
+      const back = L.read(store);
+      if (!back.ok) throw new Error('readback');
+      const saved = has(back.value.lands, id) && obj(back.value.lands[id]) ? back.value.lands[id].progress : null;
+      return {status: st, progress: saved === undefined ? null : saved};
+    } catch {
+      for (let n = done.length - 1; n >= 0; n--) { try { done[n][1] === null ? store.removeItem(done[n][0]) : store.setItem(done[n][0], done[n][1]); } catch {} }
+      return {status: 'failed', progress: winner};
     }
+  }
 
-    // Zet de oude sleutels na een geslaagde schrijfactie in `lands.<id>`. Niets bij een onleesbare `topo-lands-v1` of een voortgang zonder schema 3.
-    function mirror(store, id, keys) {
-        try {
-            const current = lands.read(store);
-            if (!current.ok) return false;
-            const rawP = store.getItem(keys.progress), rawE = store.getItem(keys.exams);
-            const progress = rawP === null ? undefined : parse(rawP);
-            if (!object(progress) || progress.schema !== 3) return false;
-            const entry = has(current.value.lands, id) && object(current.value.lands[id]) ? current.value.lands[id] : {};
-            let exams = null;
-            if (rawE !== null) { const value = parse(rawE); exams = value === undefined ? (has(entry, 'exams') ? entry.exams : null) : value; }
-            const next = JSON.stringify({...current.value, lands: {...current.value.lands, [id]: {...entry, progress, exams}}});
-            const before = store.getItem(lands.LANDS_KEY);
-            if (next === before) return true;
-            try {
-                store.setItem(lands.LANDS_KEY, next);
-                if (store.getItem(lands.LANDS_KEY) === next) return true;
-            } catch {}
-            try { if (before === null) store.removeItem(lands.LANDS_KEY); else store.setItem(lands.LANDS_KEY, before); } catch {}
-            return false;
-        } catch { return false; }
-    }
+  function mirror(store, id, keys) {
+    try {
+      const cur = L.read(store), progress = parse(store.getItem(keys.progress)), rawE = store.getItem(keys.exams);
+      if (!cur.ok || !obj(progress) || progress.schema !== 3) return false;
+      const entry = has(cur.value.lands, id) && obj(cur.value.lands[id]) ? cur.value.lands[id] : {}, exams = rawE === null ? null : parse(rawE);
+      write(store, L.LANDS_KEY, merge(cur, id, {...entry, progress, exams: exams === undefined ? (has(entry, 'exams') ? entry.exams : null) : exams}));
+      return true;
+    } catch { return false; }
+  }
 
-    root.TopoCore.storage.landsSync = {PREVIOUS_KEY, reconcile, mirror};
+  root.TopoCore.storage.landsSync = {PREVIOUS_KEY, reconcile, mirror};
 })(globalThis);

@@ -1,5 +1,4 @@
-/* BL-071: migratie met een geïnjecteerde store. BL-072: onderdeel van de kandidaatkern (candidateFiles), samen met lands-sync.js.
-   Geen nieuwere browserfuncties (A1): een ontbrekende functie zou hier stil `failed` geven. */
+/* BL-071/072: migratie met een geïnjecteerde store; onderdeel van de kandidaatkern. Geen nieuwere browserfuncties (A1). */
 (function (root) {
     'use strict';
     const core = root.TopoCore;

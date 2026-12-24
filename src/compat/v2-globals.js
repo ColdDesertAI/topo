@@ -13,17 +13,14 @@
         removeItem: k => root.localStorage.removeItem(k)
     };
     const keys = () => cat.STORAGE;
-    // BL-072: de kandidaat bewaart ook in `topo-lands-v1` (zie lands-sync.js): bij opstart herstellen/migreren, na elke schrijfactie spiegelen.
-    const LAND = 'it';
+    // BL-072: reconcile bij opstart, mirror na elke schrijfactie.
     const chapters = () => cat.CHAPTERS.map(h => ({ id: h.id, title: h.title, itemIds: [...h.itemIds] }));
+    const mirrored = ok => { if (ok) sync.mirror(store, 'it', keys()); return ok; };
     const load = ctx => {
-        if (!ctx) return st.load(store, keys());
-        const list = chapters();
-        const synced = sync.reconcile(store, LAND, keys(), { ...ctx, chapters: list, chapterIds: list.map(h => h.id), now: Date.now() });
+        const list = chapters(), s = ctx && sync.reconcile(store, 'it', keys(), { ...ctx, chapters: list, chapterIds: list.map(h => h.id), now: Date.now() });
         const loaded = st.load(store, keys());
-        return synced.progress === null ? loaded : { v3: synced.progress, v2: loaded.v2 };
+        return s && s.progress ? { v3: s.progress, v2: loaded.v2 } : loaded;
     };
-    const mirrored = ok => { if (ok) sync.mirror(store, LAND, keys()); return ok; };
     root.TopoCore.v2 = {
         storage: {
             load,
