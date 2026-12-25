@@ -56,11 +56,48 @@ export const STORAGE_PATCHES = [
   {file: PROFILE_JS, from: cut('function commitImport(progress,p){', 'announce();\n }', PROFILE_JS), to: "function commitImport(progress,p){\n  if(!validate(p)||typeof progress!=='string')throw Error('Ongeldige reservekopie');\n  TopoCore.v2.storage.commit(progress,p);\n  value=copy(p);announce();\n }"},
   {file: TOETS_JS, from: cut('const validItem=', 'catch{return false;}}', TOETS_JS), to: 'const validResult=r=>TopoCore.v2.storage.exams.valid({schema:1,results:[r]},{byId,chapterIds});\n const valid=d=>TopoCore.v2.storage.exams.valid(d,{byId,chapterIds});\n function load(){return TopoCore.v2.storage.exams.load({byId,chapterIds});}\n function store(results){return TopoCore.v2.storage.exams.save(results);}'}
 ];
-// Herkenning van een tekst die de V3-toetsen bevat (gesneden uit de bron).
-const TOETS_MARK = cut('const KEY=', ';', TOETS_JS);
+
+// BL-073a: scherm-patches L1-L3 (V3-les) en D1-D9 (het verborgen V2-dock). `from` is altijd gesneden (cut); een patch die alleen iets weggooit,
+// leidt `to` af uit `from` (het stuk precies 1x eruit) en laat een uniek commentaar achter. Alles verdwijnt in stap 5 met de V2-assemblage.
+const LES_JS = 'scripts/v3/les.js', RIVIEREN = 'src/v2/scripts/07-app-rivieren.js', SCHOOLBLAD_JS = 'scripts/schoolblad.js';
+const KAART_BODY = 'src/v2/markup/01-body-voor-kaart.html';
+// `from` = cut(...); `piece` = het stuk dat eruit moet (precies 1x in `from`); `tag` = de naam in het commentaar (comment(tag) is uniek in de land-HTML).
+function drop(file, from, piece, tag, comment) {
+  if (from.split(piece).length !== 2) throw new Error(`${tag}: stuk niet precies 1x in from`);
+  return {file, from, to: from.replace(piece, () => comment)};
+}
+const js = tag => `/* BL-073a ${tag} */`;
+const SCREEN_DROPS = [
+  // D2-D5: de vier aanroepen op het dock in mode, renderRouteHome, renderRouteTask en renderRouteResult. Context maakt `from` uniek.
+  () => { const from = cut("$('#routeMapDock').classList.add('hidden');$('#routeExtra')", "$('#routeExtra')"); return drop(KERN, from, "$('#routeMapDock').classList.add('hidden');", 'D2', js('D2')); },
+  () => { const from = cut("$('#routeMapDock').classList.add('hidden');$('#routeHome')", "$('#routeHome')"); return drop(KERN, from, "$('#routeMapDock').classList.add('hidden');", 'D3', js('D3')); },
+  () => { const from = cut("$('#routeMapDock').classList.remove('hidden');$('.layout').classList.remove('routeHomeLayout');$('.layout').classList.add('routeLessonLayout');\n $('#routeExtra')", "$('#routeExtra')"); return drop(KERN, from, "$('#routeMapDock').classList.remove('hidden');", 'D4', js('D4')); },
+  () => { const from = cut("$('#routeMapDock').classList.remove('hidden');$('.layout').classList.remove('routeHomeLayout');$('.layout').classList.add('routeLessonLayout');\n $('#inputWrap')", "$('#inputWrap')"); return drop(KERN, from, "$('#routeMapDock').classList.remove('hidden');", 'D5', js('D5')); }
+];
+export const SCREEN_PATCHES = [
+  // L1-L3: de lesstappen starten de les rechtstreeks op de motor (startRouteLesson, dezelfde functie als de routekaart), niet via een klik op de verborgen routekaart.
+  (() => { const from = cut("press(()=>v2Card(m.c.id)?.querySelectorAll('.routeStep')[n])", "[n])", LES_JS); return {file: LES_JS, from, to: 'e=>{e.stopPropagation();startRouteLesson(m.c.id,stage)}'}; })(),
+  (() => { const from = cut("press(()=>v2Card(m.c.id)?.querySelector('.goldButton'))", ".goldButton'))", LES_JS); return {file: LES_JS, from, to: "e=>{e.stopPropagation();startRouteLesson(m.c.id,'gold')}"}; })(),
+  (() => { const from = cut('const {make,btn,press,icon,v2Card,v2Nav,STAGE}', 'STAGE}', LES_JS); return drop(LES_JS, from, 'v2Card,', 'L3', ''); })(),
+  // D1: het dock zelf uit de markup (en met hem het tweede antwoordveld).
+  (() => { const from = cut('<div id="routeMapDock"', 'Volgende →</button></div>', KAART_BODY); return {file: KAART_BODY, from, to: '<!-- BL-073a D1 -->'}; })(),
+  ...SCREEN_DROPS.map(make => make()),
+  // D6: updateRouteDock doet niets meer (de drie aanroepen blijven tot de assemblage verdwijnt).
+  (() => { const from = cut('function updateRouteDock(){', "$('#routeDockNext').textContent=$('#next').textContent;\n}"); return {file: KERN, from, to: 'function updateRouteDock(){' + js('D6') + '}'}; })(),
+  // D7: de drie handlers op het dock.
+  (() => { const from = cut("$('#routeDockNext').onclick=routeNext;", "$('#routeDockCheck').onclick()}};"); return {file: KERN, from, to: js('D7')}; })(),
+  // D8: het aria-live-attribuut op het dock; D9: de Schoolblad-knop in het dock.
+  (() => { const from = cut("$('#routeDockFeedback').setAttribute(", "'polite');", RIVIEREN); return {file: RIVIEREN, from, to: js('D8')}; })(),
+  (() => { const from = cut("opener(document.getElementById('routeMapDock'))", "'schoolbladDockButton');", SCHOOLBLAD_JS); return {file: SCHOOLBLAD_JS, from, to: js('D9')}; })()
+];
+// Herkenning (gesneden uit de bron) van een tekst die een V3-bestand bevat; patches op zo'n bestand gelden alleen als de tekst het bevat.
+const FILE_MARKS = {
+  [TOETS_JS]: cut('const KEY=', ';', TOETS_JS),
+  [LES_JS]: cut('function setupV3Les()', '{', LES_JS)
+};
 
 // Alle patchlijsten in toepassingsvolgorde (latere patches komen hier bij).
-export const ALL_PATCHES = [...CATALOG_PATCHES, ...STORAGE_PATCHES];
+export const ALL_PATCHES = [...CATALOG_PATCHES, ...STORAGE_PATCHES, ...SCREEN_PATCHES];
 
 // BL-064: de bevroren referentie-engines (inline script 1 en 2 van de V2-bron en dus van de V3-release-HTML).
 export const REFERENCE_ENGINE_FILES = ['scripts/learning-engine.js', 'scripts/route-engine.js'];
@@ -83,13 +120,13 @@ export function applyCandidate(source, {manifest = MANIFEST, readText = read} = 
   must(count(out, candidate) === 1, 'candidate engines must occur exactly once');
   must(count(out, 'root.TopoLearning =') === 1, 'candidate defines TopoLearning once');
   must(count(out, 'root.TopoRoute =') === 1, 'candidate defines TopoRoute once');
-  // BL-061b/BL-063a: alle patches; `from` is uit de bron gesneden. De V3-toetsen (S8) alleen op tekst die ze bevat.
-  ALL_PATCHES.forEach((patch, n) => { if (patch.file !== TOETS_JS || out.includes(TOETS_MARK)) out = applyPatch(out, patch, n + 1); });
+  // BL-061b/BL-063a: alle patches; `from` is uit de bron gesneden. Patches op een V3-bestand (S8, L1-L3) alleen op tekst die dat bestand bevat.
+  ALL_PATCHES.forEach((patch, n) => { if (!FILE_MARKS[patch.file] || out.includes(FILE_MARKS[patch.file])) out = applyPatch(out, patch, n + 1); });
   return out;
 }
 
 function applyPatch(text, {from, to}, n) {
-  const label = n <= CATALOG_PATCHES.length ? 'catalog patch' : 'storage patch';
+  const label = n <= CATALOG_PATCHES.length ? 'catalog patch' : n <= CATALOG_PATCHES.length + STORAGE_PATCHES.length ? 'storage patch' : 'screen patch';
   must(count(text, from) === 1, `${label} ${n}: from must occur exactly once before`);
   const out = text.replace(from, () => to);
   must(count(out, from) === 0, `${label} ${n}: from must be gone after`);
@@ -101,6 +138,6 @@ function applyPatch(text, {from, to}, n) {
 // Past alleen de patches toe die bij dit bestand horen; elk ander bestand blijft ongewijzigd.
 export function applyCandidateFile(path, text) {
   let out = text;
-  STORAGE_PATCHES.forEach((patch, n) => { if (patch.file === path) out = applyPatch(out, patch, CATALOG_PATCHES.length + n + 1); });
+  ALL_PATCHES.forEach((patch, n) => { if (patch.file === path) out = applyPatch(out, patch, n + 1); });
   return out;
 }
