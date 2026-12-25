@@ -251,6 +251,8 @@ const SCENARIOS = {
     async R14() { // opslag zonder `answers` (van vóór de update): rondegegevens onbekend
         await start('point', 1); await settle('start'); await play(ok, 'R14');
         a.ev('state.route.active.answers=undefined;renderRouteResult()'); await settle('R14 zonder answers');
+        // Deels bewaard: één (foute) antwoord van een ronde van zes; de rondegegevens blijven onbekend (een onbekende ronde telt niet als bekend).
+        a.ev('state.route.active.answers=[{ok:false}];renderRouteResult()'); await settle('R14 zonder answers (deels)');
     },
     async R15() { await start('gold', 3); await settle('start'); await playToPause(ok, 'R15'); }
 };
