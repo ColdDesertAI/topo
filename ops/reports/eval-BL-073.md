@@ -70,3 +70,39 @@ M3 is rood op alle staptests doordat L3 `v2Card` al weghaalt; M3b laat het oude 
 Buiten scope opgemerkt (→ backlog-idee): de BL-072-rij in BACKLOG staat nog op "wacht op evaluator", terwijl BL-072 gemerged is.
 
 Les (als die er is): een vergelijking van twee schermen bewijst alleen gelijkheid, niet dat het het juiste scherm is. Laat een screenshotscript de toestand per scherm controleren.
+
+---
+
+# Ronde 2 (25-12-2026, evaluator Opus)
+
+VERDICT r2: PASS
+
+Getoetst: HEAD `6b45121`, vergeleken met r1-HEAD `3a166f1`. Alles hieronder zelf gedraaid, tenzij er "uit r1" staat.
+
+| # | Criterium | Methode | Resultaat | Bewijs |
+|---|---|---|---|---|
+| 8 | Les ziet er gelijk uit | `les-browser.mjs` op release en land, screenshots bekeken | PASS | exit 0; 24/24 paren byte-gelijk, ook 900×700; 60 metingen met 0 console-errors en 0 pageerrors |
+| 8 | Juiste scherm per foto | kopie buiten de repo die de toestand print, 5 formaten × 2 HTML's | PASS | alle `city1`; 1-3 `write`, 4 `point`, 5 `gold` met `roundPaused` false, 6 `gold` met `roundPaused` true. Op beeld (1440×900, 810×1080): 5 is "Goudronde, vraag 1 van 12", 6 is "Even parkeren. Zes vragen gedaan." |
+| 9 | Dock nergens zichtbaar | zelfde script | PASS | release 30× 0 rechthoeken, land 30× `null` |
+| - | Script faalt bij afwijking | probes in kopie buiten de repo (tabel onder) | PASS | 5/5 exit 1 |
+| 1, 2-6, 13 | Orakels, les, overstap | `npm run test:artifact` | PASS | exit 0; 2× 30 pass op release en land, 30 pass in `tests/artifact` |
+| 1, 7, 14 | Gates | `npm test`, `npm run lint` | PASS | exit 0; core 150/150 |
+| 11, 12 | Levering en grootte | sha256, bytes | PASS | release `28669e7a…63b6a6`; land `9fab8b5a…` (gelijk aan r1), 30578123 B = −1652 B tegen 30579775 (die waarde uit contract en r1) |
+| 16 | Alleen toegestane bestanden | `git diff --name-only 3a166f1 HEAD` | PASS | `les-browser.mjs`, rapport, voortgang (marker), RUNLOG en dit evaluatierapport; geen productcode; marker `401f3ec` is een voorouder van HEAD |
+
+Crit. 10 en 15 en de overige deelstappen van 11 en 14 zijn niet herhaald: uit r1, productcode ongewijzigd.
+
+| Probe | Exit | Melding |
+|---|---|---|
+| Goud niet gestart (de fout uit r1) | 1 | goudvraag: `chapterId` is city2, verwacht city1 |
+| 5 in plaats van 6 antwoorden | 1 | pauze: `roundPaused` is false, verwacht true |
+| Sprong naar Schrijven in plaats van Aanwijzen | 1 | `kind` is write, verwacht point |
+| Goud op `city2` | 1 | goudvraag: `chapterId` is city2, verwacht city1 |
+| Rand om `.v3LesBar` in kopie van land-HTML | 1 | 0 van 24 paren gelijk |
+
+FAIL-redenen: geen.
+
+Restpunten:
+- **P2:** schermen 1-3 hebben dezelfde verwachte toestand (`city1`/`write`); het script onderscheidt open, fout en goed antwoord niet. Op beeld kloppen ze.
+- **P2:** WebKit en iPad 9 niet getest (BL-074).
+- **Regie:** de RUNLOG-regel wordt `r1 FAIL → r2 PASS`; STATE zegt nog "eval volgt".
