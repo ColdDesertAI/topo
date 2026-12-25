@@ -13,6 +13,7 @@ const {chromium} = require('playwright');
 const [releasePath, landPath] = process.argv.slice(2).map(p => p && resolve(p));
 if (!releasePath || !landPath) { console.error('gebruik: node tests/artifact/les-browser.mjs <release.html> <land.html>'); process.exit(2); }
 
+const W = {chapterId: 'city1', kind: 'write', roundPaused: false};
 const FORMATS = [[1440, 900], [1080, 810], [810, 1080], [390, 844], [900, 700]]; // de laatste telt alleen voor het dock (crit. 9)
 const SEED = 0x70f0, NOW = Date.UTC(2026, 10, 10, 12);
 const SEED_JS = `(()=>{let seed=${SEED};Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
@@ -40,6 +41,8 @@ const ANSWER = good => ({arg: good, fn: good => {
   return true;
 }});
 const NEXT = () => { document.querySelector('#next').click(); return true; };
+const START_GOLD = () => { startRouteLesson('city1', 'gold'); return true; };
+const WHERE = () => ({chapterId: state.route.active?.chapterId ?? null, kind: state.route.active?.kind ?? null, roundPaused: roundPaused === true});
 const DOCK = () => { const d = document.getElementById('routeMapDock'); return d ? d.getClientRects().length : null; };
 
 async function run(file) {
@@ -61,25 +64,28 @@ async function run(file) {
         await page.goto(pathToFileURL(file).href);
         await page.waitForSelector('html.v3Ready', {state: 'attached', timeout: 60000});
         await page.waitForTimeout(500);
-        const shot = async name => {
+        const shot = async (name, want) => {
           await page.waitForTimeout(400);
+          const where = await page.evaluate(WHERE);
+          for (const [k, v] of Object.entries(want)) if (where[k] !== v) throw Error(`${w}x${h}: scherm "${name}": ${k} is ${where[k]}, verwacht ${v}`);
           screens.push({name, errors: errors.splice(0), dock: await page.evaluate(DOCK), shot: await page.screenshot()});
         };
         const act = async (f, what) => { const [fn, arg] = typeof f === 'function' ? [f, undefined] : [f.fn, f.arg]; if (!(await page.evaluate(fn, arg))) throw Error(`${w}x${h}: ${what} niet gevonden`); };
         await act(GO_ON, 'Ga verder');
+        if (stage === 3) await act(START_GOLD, 'start goud');
         await page.waitForFunction(() => document.querySelector('#prompt')?.textContent?.trim(), null, {timeout: 30000});
-        await shot(names[0]);
+        await shot(names[0], stage === 2 ? {chapterId: 'city1', kind: 'write', roundPaused: false} : {chapterId: 'city1', kind: 'gold', roundPaused: false});
         if (stage === 2) {
-          await act(ANSWER(false), 'fout antwoord'); await shot(names[1]);
+          await act(ANSWER(false), 'fout antwoord'); await shot(names[1], W);
           await act(NEXT, 'volgende'); await page.waitForTimeout(300);
-          await act(ANSWER(true), 'goed antwoord'); await shot(names[2]);
-          await act(STEP('point'), 'stap Aanwijzen'); await shot(names[3]);
+          await act(ANSWER(true), 'goed antwoord'); await shot(names[2], W);
+          await act(STEP('point'), 'stap Aanwijzen'); await shot(names[3], {chapterId: 'city1', kind: 'point', roundPaused: false});
         } else {
           for (let n = 0; n < 6; n++) {
             await act(ANSWER(true), 'antwoord'); await page.waitForTimeout(200);
             await act(NEXT, 'volgende'); await page.waitForTimeout(300);
           }
-          await shot(names[1]);
+          await shot(names[1], {chapterId: 'city1', kind: 'gold', roundPaused: true});
         }
         await ctx.close();
       }
