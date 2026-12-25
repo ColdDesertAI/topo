@@ -37,7 +37,7 @@ Stilstand 5–7-12: geen taak met contract klaar na BL-066; volgende bouwstap BL
 6. **M1b gestart (17-12).** BL-063b gesplitst: **BL-071** (deel 1: `src/storage/lands.js`, migratie `topo-italie-v3` + `topo-v3-toetsen-v1` → `lands.it` onder `topo-lands-v1`, verliesvrij, idempotent, nog niet aangesloten op de app) — contract `ops/contracts/BL-071.md` **klaar voor Hermes** (lokaal, Mac mini; eindmarker `STATUS: DONE` tegen herstartlus). Streef eval-PASS di 22-12. Daarna BL-063b deel 2 (app/artefact op `lands.it`, kopieën, iPad; G4) en stap 4–5. Installer #145 pas op de nieuwe levering.
 
 ## Open beslissingen
-- (geen)
+- **iPad 9-test M1b (Dennis, G4-voorwerk; blad komt uit BL-074, contract `ready` 25-12):** wanneer? **A (aanbevolen)** wo 6-01, na eval-PASS van BL-074, zodat do 7-01 overblijft voor een reparatie; **B** weekend 2/3-01, alleen als BL-074 dan PASS heeft; **C** na 8-01: M1b sluit dan zonder iPad-bewijs, als expliciet restrisico.
 
 ## Besluiten
 - **Herplan TOPO (Dennis 17-12, optie A):** M1b kleiner (BL-063b + stap 4, vr 8-01; stap 5 Italië na M2), M2 Frankrijk volwaardig **vr 29-01**, artwork als apart spoor (Dennis ~15 beelden/week met regieprompts; FR ~8-01, VK ~22-01). Open vraag aan Dennis: welk nieuw land na de vakantie + schoolblad/toetsdatum.
