@@ -13,6 +13,7 @@
   ],
   "modules": ["src/lands/fr/reis.js", "src/lands/fr/catalog.js", "src/lands/fr/storage.js", "src/lands/fr/tekst.js"],
   "build": {
+    "base": "src/lands/it/manifest.json",
     "shell": {"script": "scripts/build-v3-preview.mjs", "env": {"TOPO_V3_RELEASE": "1"}, "output": "output/html/TOPO-V3-Italie.html"}
   }
 }
