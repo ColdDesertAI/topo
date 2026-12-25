@@ -215,6 +215,12 @@ const SCENARIOS = {
         extra.opslag = Object.entries(a.storage()).filter(([, v]) => String(v).includes('lessonStatus')).map(([k]) => k);
         extra.snapshot = JSON.stringify(a.ev('progressSnapshot()')).includes('lessonStatus');
     },
+    // BL-073b crit. 4: het anker van de pizzameter (ruw): #routeLessonBar in de referentie, #freeCoach in de kandidaat.
+    async M() {
+        await start('point', 1); await settle('start');
+        const meter = a.q('#ninoMeter');
+        extra.prevId = meter.previousElementSibling?.id ?? null; extra.prevPrevId = meter.previousElementSibling?.previousElementSibling?.id === 'routeLessonBar' ? 'routeLessonBar' : null;
+    },
     // BL-073b crit. 4: goudles, 2 vragen, naar Reis en terug, dan vrij oefenen en terug naar Reis.
     async T11() {
         await start('gold', 3); await settle('start');

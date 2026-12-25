@@ -150,7 +150,7 @@
   "n": 22,
   "file": "src/v2/scripts/05-app-kern.js",
   "fromSha256": "032525621b79a8220939b0f9ac41d56eb5ca274578eb97271f2b04e772edb529",
-  "toSha256": "4a4f84515c2290fef2aae0ff3742e760921a3953d0c71b1790c2925ca5de17d7",
+  "toSha256": "0daed95f91cdfdc271763b00acfcec01f1aaf5613cb169db7f0288142fefed4c",
   "fromBytes": 828
  },
  {
@@ -173,5 +173,187 @@
   "fromSha256": "deeaaf5de7bc54aec5720fbb48e7c5ea70acda808ce20ccdaa5f1aaf5fb7efe9",
   "toSha256": "031bdc9c213b7b4dd5c7bfa9093f57e90197b2f3b2807de242cce3219f08f51d",
   "fromBytes": 86
+ },
+ {
+  "n": 26,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "47b7249c8888571dd220cb67b716317ef17f2b2a59c5acdf26d3ee8f957de8fc",
+  "toSha256": "285c86a7f9fac1cfff9935cebf9ab523bc9a399421da689f4dc95a72a1014189",
+  "fromBytes": 100
+ },
+ {
+  "n": 27,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "e954ad27a1c0e2abd249b858ac7e87049f80b0b0a07e5a462ac15eb656e51ca2",
+  "toSha256": "4d21e054d60b5c996cf416ce4fa9acd8c93fb354370622293c5777e4c58a0b1e",
+  "fromBytes": 80
+ },
+ {
+  "n": 28,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "5386fefd5236bf48fc4390fd9baec850c0afb6a937947044a624113d6ed29f6a",
+  "toSha256": "a036bf51e1bfed550641ec32064a98b82116e79a9aa4646b7ee2ece0ff469b1e",
+  "fromBytes": 198
+ },
+ {
+  "n": 29,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "1efb58faeb35b6a61c48b37300f7aca7abf270edcce85adf54634ec776794a7d",
+  "toSha256": "9a1f46b466084fd682fa397cbddb35f25ed5ec59e564c3b53f0b539409dcced8",
+  "fromBytes": 1139
+ },
+ {
+  "n": 30,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "d8752937b1e6d0cf1ddd552c3b1fb9ac82a699242532be60eeac118793807773",
+  "toSha256": "e9ae8820686712fd3d0cbcf58bb809a1d4d30ef98fe8fc40754b70ca9795a380",
+  "fromBytes": 135
+ },
+ {
+  "n": 31,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "59fa4ec84579afd522425119b6bc1c865b192e9a72f7a2491fb9f122e8485bd6",
+  "toSha256": "d04c6cf0d4dbef7caf5d595740f0cc848a89657e3b832d0816c467035b9090fc",
+  "fromBytes": 103
+ },
+ {
+  "n": 32,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "537d2f290755cb2229db048b7c624016d18c4008b78298f1545c7202b543dde7",
+  "toSha256": "519e8998f561b877b3caf343717dae308ab2215a6f0f90790bb8b32d7ee20bba",
+  "fromBytes": 40
+ },
+ {
+  "n": 33,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "63b8596e7f36beeea9c445c1e70d92a92d5b40e3579907d2fd9dae9e4dec9947",
+  "toSha256": "36c5dc798901757aec604f5c6d1f215224d6f35631ece00a9ff78f6e81512519",
+  "fromBytes": 115
+ },
+ {
+  "n": 34,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "6b95d5faf54650ad204f62897cc2f6cba86d51ed38225ee61f8b45c24f9d1058",
+  "toSha256": "03e8817a6659a572fd801de36a7299cfbc63fdd8535616d908cb58d785358a15",
+  "fromBytes": 197
+ },
+ {
+  "n": 35,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "134304c8c8ad1396b69a57dd575f47efd8e097f20d2e5b577108ea1bba961147",
+  "toSha256": "01e8ca24b9b95a8ff42c70fed4b5c1eb4d97b955d14f459eed7846a8582a2687",
+  "fromBytes": 95
+ },
+ {
+  "n": 36,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "eb688f803a122404d60b6c10dcfb3bd5a824db6cba313f5bfb8593bc6f6e6210",
+  "toSha256": "80854d619f5e538f605ddd4d30176c036b91aa7eba1a31fcd50726ccbf6e16d4",
+  "fromBytes": 52
+ },
+ {
+  "n": 37,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "22ac8a14e46c283099d901a1eba8556ab7e44cb0fb2d3e5b08b84b81754f0dd7",
+  "toSha256": "746fcc12eaf7bf66cb2022205de70d88110abe43a25bef3116ab00dbc86d5dbb",
+  "fromBytes": 40
+ },
+ {
+  "n": 38,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "ea50dc06db834a45d53d4e75fe558974f665ab3d9c599da30ace567558133b7b",
+  "toSha256": "7745ad6d718da7363a057b7989a0ab6e2e911172bb7f35f1c4349bc9f0540ad3",
+  "fromBytes": 370
+ },
+ {
+  "n": 39,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "fd08374716e2dbe7ac1a6254b11f196198c9b83479fe47cd2f2c1e3df65bca97",
+  "toSha256": "948511535efe946d3272fa74a976098d633c1c26744eb11ff8c81c356001a4a5",
+  "fromBytes": 40
+ },
+ {
+  "n": 40,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "70731d47fadae5d390b11c2c2d40d6c6766d1a85de34b604589e1012d47b430a",
+  "toSha256": "88d171c7564a114aa4a382967a5d3e81578d9a091fd1d5679af393deb87bdd34",
+  "fromBytes": 178
+ },
+ {
+  "n": 41,
+  "file": "src/v2/markup/03-body-na-kaart.html",
+  "fromSha256": "91411061e6f454ca29e06b555c298539e4557ebffdd4f037f0ad88fe77a94c66",
+  "toSha256": "4b5ed39cde3fb5efc77916861a2c27b3ee6546f5e948ed83e809d7c3a22a083e",
+  "fromBytes": 482
+ },
+ {
+  "n": 42,
+  "file": "src/v2/markup/03-body-na-kaart.html",
+  "fromSha256": "110530622bb9c731ea322a61fa5ef64c725a2ffc31a6624150ba5cc431d112f9",
+  "toSha256": "3ff8bf428e6552854565cab2fa752481e9c08defa7a38803344af3791d9f8fe3",
+  "fromBytes": 46
+ },
+ {
+  "n": 43,
+  "file": "src/v2/markup/01-body-voor-kaart.html",
+  "fromSha256": "20baa8725fd9394f302a4d120659a878a33760eda82730f3b7387657031bd7f2",
+  "toSha256": "a8b64f96f7abf367ba9391569756561c2faf9aa25e74630a265c146019438b53",
+  "fromBytes": 37
+ },
+ {
+  "n": 44,
+  "file": "scripts/nino-art-ui.js",
+  "fromSha256": "28970425886840addb2cd8ff4f523a8edd15b749ad08090f906f900d21130d5a",
+  "toSha256": "075e373b499335f082609b62a75be2da76398d426464acdf27cb084a6f7b3166",
+  "fromBytes": 117
+ },
+ {
+  "n": 45,
+  "file": "scripts/nino-art-ui.js",
+  "fromSha256": "fbf722eb892f6a71f696ff05e29de8c4a5da2fb6ad2ace47adfb13cb29f2f9c9",
+  "toSha256": "d1ed5fbaf15992f2eca2eb7ea061a3dd99457a8bddabeb3470e8c1cf84a7c1dd",
+  "fromBytes": 149
+ },
+ {
+  "n": 46,
+  "file": "scripts/nino-art-ui.js",
+  "fromSha256": "159454e13b022a74b2703601307d6ab8303bb7ef637182e99eadfb403f45a52d",
+  "toSha256": "1d756ace815c70c2dbde17af2000e410e4e8922e2e04effa81e1be2623fdfb45",
+  "fromBytes": 49
+ },
+ {
+  "n": 47,
+  "file": "scripts/nino-v2.js",
+  "fromSha256": "a448147cede03bba62e596ec62bdc8f549a5eff992cab5a6b74aeb9b978f06ef",
+  "toSha256": "1c32150dc015bd6bfd3fb52ffe2036b92f7aa718eef760d00b38f2db6400d90c",
+  "fromBytes": 98
+ },
+ {
+  "n": 48,
+  "file": "scripts/nino-v2.js",
+  "fromSha256": "9f2e88a14e445e298d2eea93a941a93ad1584e853896193240dee1c96801f297",
+  "toSha256": "8f82b3b4bf1b505d23bbae171491636e27663607b50b3b8fd0da352ee01520aa",
+  "fromBytes": 179
+ },
+ {
+  "n": 49,
+  "file": "scripts/nino-v2.css",
+  "fromSha256": "b826d7cbfbe8b91fb42936b42092f772ca535106b4f6980ff776f2c9eec21596",
+  "toSha256": "77e10ff4b23a120f590fde5b333184d7fee8b1efdf01bc448ae979b463824605",
+  "fromBytes": 32
+ },
+ {
+  "n": 50,
+  "file": "scripts/focus-mode.js",
+  "fromSha256": "152b25c64dbc93f3df63751789879257ff20e1d8af7f67ea89b4d2d5fabec45d",
+  "toSha256": "d9f0c4a0e018e9dfe955b6b229de9708e34bc002d6c0d695a284684ede2f0ef1",
+  "fromBytes": 35
+ },
+ {
+  "n": 51,
+  "file": "scripts/nino-moments.js",
+  "fromSha256": "f6e6ef5a37fd8c13668d5ac2bbd52fe0f9e64f319c98ae9dbe70ea0b0ef84a7a",
+  "toSha256": "ea30e3ef56dd6f712d4b74953a0654febf6609db8866b9fbbbc90dff462dbf02",
+  "fromBytes": 45
  }
 ]
