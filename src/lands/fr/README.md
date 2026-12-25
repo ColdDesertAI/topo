@@ -1,5 +1,7 @@
 # FR-01 — Frankrijk, concept voor groep 7
 
+> Vervangen door het landpakket hieronder (sectie "Landpakket", BL-079): 44 plekken, geen conceptsteden.
+
 **Status: draft.** 40 items, 11 concepthoofdstukken. Alleen inhoudelijke data: geen geometrie, kaartcoördinaten, app-code, beoordelaar of runtime-integratie. `items.draft.json` bevat id, type, Nederlandse/Franse naam, expliciete aliassen en per item een bron-URL met vindplaats. `route.draft.json` bevat alleen de geordende hoofdstukken en verwijzingen naar die IDs.
 
 Basis: `ColdDesertAI/topo` main `8ad5002`. Gelezen: AGENTS.md en ARCHITECTUUR §3 op `arch/v3-runtime` commit `75263a72a4c629f6a6f4c82258ef0186716e081d` (dat document ontbreekt nog op main). Het landpakket bevat namen/items/hoofdstukken; de kern blijft verantwoordelijk voor gedrag en opslag. Er is nog geen runtime-manifest toegevoegd omdat dit uitsluitend conceptinhoud is.
@@ -31,3 +33,32 @@ JSON parseert; 40 unieke ids; alle zes types vertegenwoordigd (19 steden, 6 rivi
 
 ## Oefenkaart (FR-04, live-pad `/frankrijk/`)
 `app/oefenkaart.html` is de oefenkaart van Dennis (27-11-2026): één offline bestand met kaart (Natural Earth), de 44 plekken van het schoolblad (incl. 9 buurlanden), Leren/Aanwijzen/Namen schrijven/Toets, schoolbladfoto en bakkerijdoos-beloning. Het bestand is het origineel van Dennis met vier kleine sjabloonfixes (zie `ops/contracts/FR-04.md`) en wordt ongewijzigd gekopieerd door `scripts/build-site.mjs`. Het staat los van de conceptdata hierboven (40 items). Test: `npm run test:fr` (generiek: `scripts/land/oefenkaart-e2e.mjs <html> <aantal> <titel>`).
+
+## Landpakket (BL-079)
+Compleet, gevalideerd pakket, nog door niets gebruikt (de app volgt in BL-080). Status `draft`.
+
+| Bestand | Inhoud |
+|---|---|
+| `items.json` | 44 plekken van het schoolblad (incl. 9 buurlanden, zonder de 5 conceptsteden). `type` is het echte type (`zee`, `buurland`), `source` = kopje en code op het blad |
+| `route.json` | 11 hoofdstukken, id's zijn de bestaande plaatsnamen (`city1` … `mountains`) |
+| `boek.json` | landteksten en kaartgegevens; `tekst.js` is er een kopie van |
+| `geo/geo.json` | projectie, bronrijen (bestand, versie, licentie, url, sha256, commit), `importedFrom` (oefenkaart + sha256), context en geometrie per plek |
+| `data/*.js`, `tekst.js` | gegenereerd; niet met de hand wijzigen |
+| `catalog.js`, `reis.js`, `storage.js` | met de hand, zelfde vorm als `src/lands/it/`, onder `TopoCore.lands.fr` |
+| `manifest.json` | geldig volgens `src/build/manifest.mjs`; bewust zonder `art` (anders pakken `art:sync` en `--catalog` dit manifest) |
+
+**Id's:** `city-<slug>`, `area-<slug>`, `water-<slug>`. Niet zoals Italië (`city-9`, `area-e`): de kern geeft die een vaste betekenis. `kind` in `ITEMS`: stad = city; eiland, gebergte, regio, buurland = area; zee = water; rivier = river.
+
+**Herkomst van de geometrie.** `geo.json` is een afgeleide van `MAP` en `LES` in `app/oefenkaart.html` (live, goedgekeurd bij FR-04). Natural Earth 10m (publiek domein), versie 5.2.0-pre, upstream-commit `ca96624a56bd078437bca8184e78163e5039ad19`. De hashes van de 8 gebruikte bronbestanden staan op `land/fr-geo` commit `dc9d094dd9aeff635021ae897d25337f64a76982` in `data/fr/bron/natural-earth.sha256`; welke laag bij welke vorm hoort volgt uit `scripts/fr/build-map.py` op diezelfde commit. Controle: `git show dc9d094:data/fr/bron/natural-earth.sha256`. Projectie: `x = 47.169811 * (lon + 7.6)`, `y = 68.651825 * (52.4 - lat)`, 1000 × 796.4. De `borders`-laag van de oefenkaart is niet overgenomen.
+
+**Bouwen en controleren** (geen netwerk, geen dependency):
+```
+node scripts/land/fr-pack.mjs --import   # oefenkaart -> geo/geo.json
+node scripts/land/fr-pack.mjs            # JSON -> data/*.js en tekst.js
+node scripts/land/fr-pack.mjs --check    # schrijft niets, exit 1 bij verschil
+node src/build/manifest.mjs src/lands/fr/manifest.json
+node --test tests/core/fr-pack.test.mjs
+```
+Na elke wijziging aan `items.json`, `route.json`, `boek.json` of `geo.json`: genereren en de drie sha256-waarden in `manifest.json` bijwerken (R3 meldt het anders).
+
+**Opslag:** `topo-fr-v3`, `topo-fr-v2`, `topo-fr-toetsen-v1`, backup-app `topo-frankrijk`. De oefenkaart gebruikt `topo-frankrijk-v1`; dat blijft zo.

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "fr",
+  "name": "Frankrijk",
+  "version": "0.1.0",
+  "status": "draft",
+  "projection": {"width": 1000, "height": 796.4},
+  "counts": {"items": 44, "chapters": 11},
+  "data": [
+    {"global": "ITEMS", "path": "src/lands/fr/data/items.js", "sha256": "35141dcae77bb0fdd6d7abdea26153343bb8cee69024b708c6ec6731c55200ac"},
+    {"global": "italy", "path": "src/lands/fr/data/land.js", "sha256": "6cd65eae6578a03038f1f0e1b8c864cea2a7199ffa6cce93d2845d76b63ccf67"},
+    {"global": "CONTEXT_LAND", "path": "src/lands/fr/data/context-land.js", "sha256": "2bac444474f1f64e7cea6d4490482f3967b3e9e07b6f1a5846d37b2e7f3a4f1b"}
+  ],
+  "modules": ["src/lands/fr/reis.js", "src/lands/fr/catalog.js", "src/lands/fr/storage.js", "src/lands/fr/tekst.js"],
+  "build": {
+    "shell": {"script": "scripts/build-v3-preview.mjs", "env": {"TOPO_V3_RELEASE": "1"}, "output": "output/html/TOPO-V3-Italie.html"}
+  }
+}

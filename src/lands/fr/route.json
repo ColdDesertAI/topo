@@ -1,0 +1,123 @@
+[
+ {
+  "id": "city1",
+  "slug": "steden-1",
+  "title": "Steden 1–5",
+  "itemIds": [
+   "city-bordeaux",
+   "city-calais",
+   "city-le-havre",
+   "city-lille",
+   "city-lyon"
+  ]
+ },
+ {
+  "id": "city2",
+  "slug": "steden-2",
+  "title": "Steden 6–10",
+  "itemIds": [
+   "city-marseille",
+   "city-metz",
+   "city-montpellier",
+   "city-nancy",
+   "city-nantes"
+  ]
+ },
+ {
+  "id": "city3",
+  "slug": "steden-3",
+  "title": "Steden 11–14",
+  "itemIds": [
+   "city-nice",
+   "city-parijs",
+   "city-straatsburg",
+   "city-toulouse"
+  ]
+ },
+ {
+  "id": "islands",
+  "slug": "eiland-gebergten",
+  "title": "Eiland en gebergten",
+  "itemIds": [
+   "area-corsica",
+   "area-alpen",
+   "area-pyreneeen",
+   "area-vogezen"
+  ]
+ },
+ {
+  "id": "regions",
+  "slug": "streken",
+  "title": "Streken",
+  "itemIds": [
+   "area-bretagne",
+   "area-dordogne",
+   "area-elzas",
+   "area-normandie",
+   "area-provence"
+  ]
+ },
+ {
+  "id": "countries",
+  "slug": "landen-1",
+  "title": "Buurlanden a–e",
+  "itemIds": [
+   "area-andorra",
+   "area-belgie",
+   "area-duitsland",
+   "area-groot-brittannie",
+   "area-italie"
+  ]
+ },
+ {
+  "id": "city4",
+  "slug": "landen-2",
+  "title": "Buurlanden f–i",
+  "itemIds": [
+   "area-luxemburg",
+   "area-monaco",
+   "area-spanje",
+   "area-zwitserland"
+  ]
+ },
+ {
+  "id": "seas",
+  "slug": "zeeen-1",
+  "title": "Zeeën A–C",
+  "itemIds": [
+   "water-noordzee",
+   "water-atlantische-oceaan",
+   "water-middellandse-zee"
+  ]
+ },
+ {
+  "id": "volcanoes",
+  "slug": "zeeen-2",
+  "title": "Zeeën D–F",
+  "itemIds": [
+   "water-het-kanaal",
+   "water-nauw-van-calais",
+   "water-golf-van-biskaje"
+  ]
+ },
+ {
+  "id": "rivers",
+  "slug": "rivieren-1",
+  "title": "Rivieren G–I",
+  "itemIds": [
+   "water-garonne",
+   "water-loire",
+   "water-maas"
+  ]
+ },
+ {
+  "id": "mountains",
+  "slug": "rivieren-2",
+  "title": "Rivieren J–L",
+  "itemIds": [
+   "water-rhone",
+   "water-rijn",
+   "water-seine"
+  ]
+ }
+]
