@@ -6,9 +6,9 @@ import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 
 const STEP = new URL('./les-step.mjs', import.meta.url).pathname;
-function run(engine, scenario) {
+function run(engine, scenario, env = {}) {
     return new Promise((resolve, reject) => {
-        const child = spawn(process.execPath, [STEP, scenario], {env: {...process.env, TOPO_ENGINE: engine}});
+        const child = spawn(process.execPath, [STEP, scenario], {env: {...process.env, TOPO_ENGINE: engine, ...env}});
         let out = '', err = '';
         const timer = setTimeout(() => child.kill(), 180000);
         child.stdout.on('data', d => { out += d; });
@@ -21,8 +21,8 @@ function run(engine, scenario) {
     });
 }
 // Beide engines van één scenario, met 0 DOM-fouten.
-async function both(scenario) {
-    const [reference, candidate] = await Promise.all([run('reference', scenario), run('candidate', scenario)]);
+async function both(scenario, env = {}) {
+    const [reference, candidate] = await Promise.all([run('reference', scenario, env), run('candidate', scenario, env)]);
     assert.deepEqual(reference.errors, [], `${scenario} referentie: 0 DOM-fouten`);
     assert.deepEqual(candidate.errors, [], `${scenario} kandidaat: 0 DOM-fouten`);
     assert.ok(reference.trace.length > 0 && reference.trace.length === candidate.trace.length, `${scenario}: even lange sporen`);
@@ -132,4 +132,133 @@ test('D: geen dock, geen schooladock-knop en één tekstveld in de kandidaat (re
         assert.equal(candidate.extra[when].dock, 0, `kandidaat ${when}: dock-elementen`);
         assert.deepEqual(candidate.extra[when].fieldIds, ['answer'], `kandidaat ${when}: enig tekstveld`);
     }
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// BL-073b (crit. 3-6, 13): het spoor is uitgebreid met de schermlezerstatus, de goudkop, de pizzameter en het afrondscherm (alinea's en knoppen).
+const FOCUS = {TOPO_FOCUS: '1'};
+const cache = new Map(); // één run per (engine, scenario, variant), ook voor de tellingen
+const once = (engine, scenario, env = {}) => { const key = engine + scenario + JSON.stringify(env); if (!cache.has(key)) cache.set(key, run(engine, scenario, env)); return cache.get(key); };
+async function pair(scenario, env = {}) {
+    const [reference, candidate] = await Promise.all([once('reference', scenario, env), once('candidate', scenario, env)]);
+    assert.deepEqual(reference.errors, [], `${scenario} referentie: 0 DOM-fouten`);
+    assert.deepEqual(candidate.errors, [], `${scenario} kandidaat: 0 DOM-fouten`);
+    assert.ok(reference.trace.length > 0 && reference.trace.length === candidate.trace.length, `${scenario}: even lange sporen`);
+    return {reference, candidate};
+}
+const at = (x, label) => { const t = x.trace.find(t => t.label === label); assert.ok(t, `spoor ${label}`); return t; };
+
+// Crit. 3: de schermlezerstatus in Focus Mode (iPad-breedte) is gelijk aan de referentie.
+for (const name of ['T1', 'T2', 'T3a', 'T3b', 'T4', 'T5a', 'T5b', 'T5c', 'T5d', 'T8']) {
+    test(`${name} (focus): spoor en schermlezerstatus gelijk aan de referentie`, async () => {
+        const {reference, candidate} = await pair(name, FOCUS);
+        sameTrace(reference, candidate);
+        assert.deepEqual(candidate.extra, reference.extra);
+        for (const t of candidate.trace) {
+            assert.equal(typeof t.status.text, 'string', `${t.label}: status is een tekst`);
+            // Tijdens een les (route, niet af, status zichtbaar) is de status nooit leeg.
+            if (t.model && t.model.type === 'route' && !t.model.done && !t.status.hidden) assert.notEqual(t.status.text, '', `${t.label}: status tijdens een les`);
+            assert.deepEqual([t.status.role, t.status.live], ['status', 'polite'], `${t.label}: role en aria-live`);
+        }
+    });
+}
+test('T1 (focus): letterlijke status op de referentie gemeten: eerste vraag, na een fout antwoord, de vraag daarna', async () => {
+    const {reference, candidate} = await pair('T1', FOCUS);
+    for (const x of [reference, candidate]) {
+        assert.equal(at(x, 'start').status.text, '6 vragen te gaan · ronde 1', 'eerste vraag');
+        assert.equal(at(x, 'T1 1 wrong').status.text, at(x, 'T1 0 volgende').status.text, 'direct ná het fout antwoord: dezelfde tekst als ervoor');
+        assert.equal(at(x, 'T1 1 wrong').status.text, '5 vragen te gaan · ronde 1');
+        assert.equal(at(x, 'T1 1 volgende').status.text, '5 vragen te gaan · met herhaling · ronde 1', 'de vraag daarna');
+        assert.match(at(x, 'T1 1 volgende').status.text, /met herhaling/);
+    }
+});
+test('T3a en T5b (focus): letterlijke status van goudvraag 1 en vrij oefenen', async () => {
+    for (const [name, label, text] of [['T3a', 'start', 'Vraag 1 van 12 · Alles goed = goud'], ['T5b', 'start', 'Aanwijzen'], ['T5a', 'start', 'Leren']]) {
+        const {reference, candidate} = await pair(name, FOCUS);
+        for (const x of [reference, candidate]) assert.equal(at(x, label).status.text, text, `${name} ${label}`);
+    }
+});
+
+// Crit. 4: goudkop en pizzameter, in beide varianten.
+const goudKop = (x, label) => {
+    for (const t of x.trace) {
+        const gold = t.model && t.model.kind === 'gold' && !t.model.done && !t.model.paused && t.snapshot.current;
+        if (gold && t.model.type === 'route' && t.data.v3Kind === 'gold') {
+            assert.equal(t.goldHead.hidden, false, `${label} ${t.label}: kop zichtbaar tijdens goud`);
+            assert.equal(t.goldHead.next, 'prompt', `${label} ${t.label}: kop direct boven #prompt`);
+            assert.match(t.goldHead.text, /Vraag \d+ van 12 · Alles goed = goud$/, `${label} ${t.label}: tekst van de kop`);
+            assert.equal(t.goldHead.live, 'polite', `${label} ${t.label}: aria-live van de teller`);
+        }
+    }
+};
+for (const [name, env, variant] of [['T3a', {}, 'gewoon'], ['T3a', FOCUS, 'focus'], ['T3b', {}, 'gewoon'], ['T3b', FOCUS, 'focus'], ['T7:3', {}, 'gewoon'], ['T7:3', FOCUS, 'focus'], ['T11', {}, 'gewoon'], ['T11', FOCUS, 'focus']]) {
+    test(`${name} (${variant}): goudkop en pizzameter gelijk aan de referentie`, async () => {
+        const {reference, candidate} = await pair(name, env);
+        sameTrace(reference, candidate);
+        assert.deepEqual(candidate.extra, reference.extra);
+        goudKop(candidate, name);
+        for (const t of candidate.trace) {
+            if (t.goldHead.hidden) assert.equal(t.goldHead.text, null);
+            // buiten Focus Mode direct na het anker (#freeCoach / #routeLessonBar), in Focus Mode in het antwoordblad
+            assert.ok(t.meter.parent === 'quiz' ? t.meter.prev === 'anker' : t.meter.parent === 'focusAnswerSheet', `${t.label}: pizzameter ${t.meter.prev} in ${t.meter.parent}`);
+        }
+    });
+}
+test('T11: goud, naar Reis en terug, vrij oefenen en terug: de goudkop gaat weg en komt terug', async () => {
+    const {candidate} = await pair('T11');
+    assert.equal(at(candidate, 'T11 1 volgende').goldHead.text, '★ GoudrondeVraag 3 van 12 · Alles goed = goud');
+    assert.equal(at(candidate, 'T11 vrij oefenen').goldHead.hidden, true, 'vrij oefenen: geen goudkop');
+    assert.equal(at(candidate, 'T11 Ga verder na vrij oefenen').goldHead.hidden, false, 'terug in de goudles: kop terug');
+});
+test('M: de pizzameter staat na #freeCoach (kandidaat) of #routeLessonBar (referentie)', async () => {
+    const [reference, candidate] = await Promise.all([run('reference', 'M'), run('candidate', 'M')]);
+    assert.deepEqual([reference.errors, candidate.errors], [[], []]);
+    assert.equal(reference.extra.prevId, 'routeLessonBar');
+    assert.equal(candidate.extra.prevId, 'freeCoach');
+    assert.equal(candidate.extra.prevPrevId, null, 'de kandidaat heeft geen balk tussen #freeCoach en #ninoMeter');
+});
+
+// Crit. 5: het afrondscherm uit het lesresultaat (R1-R15).
+const RS = Array.from({length: 15}, (_, n) => `R${n + 1}`);
+for (const name of RS) {
+    test(`${name}: afrondscherm gelijk aan de referentie`, async () => {
+        const {reference, candidate} = await pair(name);
+        sameTrace(reference, candidate);
+        assert.deepEqual(candidate.extra, reference.extra);
+        const last = candidate.trace.at(-1);
+        assert.ok(last.finishKids && last.finishKids.length >= 4, `${name}: het afrondscherm is getoond`);
+    });
+}
+test('R1-R15: elk van de vijf regels van markFinish komt minstens 1x als waar en 1x als onwaar voor', async () => {
+    const seen = {lead: new Set(), details: new Set(), last: new Set(), second: new Set(), v3Second: new Set()};
+    // R13 (slim rondje) telt niet mee: de V3-les kent geen hoofdstuk "smart", dus markFinish draait daar nooit (zie de test hieronder).
+    for (const name of RS.filter(n => n !== 'R13')) {
+        const x = await once('candidate', name);
+        for (const t of x.trace.filter(t => t.finishKids && /resultaat|pauze$|na Later|zonder answers/.test(t.label))) {
+            const ps = t.finishKids.filter(k => k.tag === 'P'), buttons = t.finishKids.filter(k => k.tag === 'BUTTON');
+            const lead = ps.find(k => !/^★ Goudronde$/.test(k.text)), details = ps.find(k => /^(Deze ronde:|Nog eens oefenen:|Rondegegevens)/.test(k.text)), last = ps.find(k => /^Hele les:/.test(k.text));
+            assert.ok(lead && details && last && buttons.length === 2, `${name} ${t.label}: alinea's en knoppen op plaats`);
+            seen.lead.add(lead.aside); seen.details.add(details.aside); seen.last.add(last.aside); seen.second.add(buttons[1].aside);
+            for (const b of buttons) seen.v3Second.add(b.second);
+        }
+    }
+    for (const rule of ['lead', 'details', 'second', 'v3Second']) assert.deepEqual([...seen[rule]].sort(), [false, true], `regel ${rule}: waar en onwaar`);
+    assert.deepEqual([...seen.last], [true], 'laatste alinea: altijd stil');
+});
+test('R13: het slim rondje krijgt in de referentie geen markering (het model kent geen hoofdstuk smart); de kandidaat ook niet', async () => {
+    const {reference, candidate} = await pair('R13');
+    for (const x of [reference, candidate]) for (const k of x.trace.at(-1).finishKids) assert.equal(k.aside, false, 'geen markering');
+});
+
+// Crit. 6 en 13: de verborgen DOM is echt weg; lessonStatus staat nergens in de opslag.
+test('E: de 11 verborgen elementen (H3 vervalt: .mapTools>strong blijft): referentie 11, kandidaat 0; de zes echte bestaan precies 1x; lessonStatus nergens in opslag', async () => {
+    const [reference, candidate] = await Promise.all([run('reference', 'E'), run('candidate', 'E')]);
+    assert.deepEqual([reference.errors, candidate.errors], [[], []]);
+    for (const when of ['boot', 'naT1', 'naT5d']) {
+        assert.equal(reference.extra[when].gone, 11, `referentie ${when}`);
+        assert.equal(candidate.extra[when].gone, 0, `kandidaat ${when}: ${JSON.stringify(candidate.extra[when].each)}`);
+        for (const x of [reference, candidate]) assert.deepEqual(Object.values(x.extra[when].once), [1, 1, 1, 1, 1], `${when}: #freeCoach, #prompt, #answer, #message, #next`);
+    }
+    for (const x of [reference, candidate]) assert.deepEqual([x.extra.opslag, x.extra.snapshot], [[], false], 'lessonStatus komt niet in de opslag of snapshot()');
+    assert.deepEqual(candidate.trace.map(t => t.snapshot), reference.trace.map(t => t.snapshot), 'zelfde snapshot() in E');
 });

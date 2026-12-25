@@ -59,6 +59,7 @@ export const STORAGE_PATCHES = [
 
 // BL-073a: scherm-patches L1-L3 (V3-les) en D1-D9 (het verborgen V2-dock). `from` is altijd gesneden (cut); een patch die alleen iets weggooit,
 // leidt `to` af uit `from` (het stuk precies 1x eruit) en laat een uniek commentaar achter. Alles verdwijnt in stap 5 met de V2-assemblage.
+// BL-073b: SCREEN_PATCHES K (V2-kern), H (markup, H1-H2), U/N/F/P (Nino- en Focus-scripts), L4-L5 (afrondscherm uit het lesresultaat) en C (dode dock-CSS); D6 is nu alleen een commentaar.
 const LES_JS = 'scripts/v3/les.js', RIVIEREN = 'src/v2/scripts/07-app-rivieren.js', SCHOOLBLAD_JS = 'scripts/schoolblad.js';
 const KAART_BODY = 'src/v2/markup/01-body-voor-kaart.html';
 // `from` = cut(...); `piece` = het stuk dat eruit moet (precies 1x in `from`); `tag` = de naam in het commentaar (comment(tag) is uniek in de land-HTML).
@@ -74,6 +75,32 @@ const SCREEN_DROPS = [
   () => { const from = cut("$('#routeMapDock').classList.remove('hidden');$('.layout').classList.remove('routeHomeLayout');$('.layout').classList.add('routeLessonLayout');\n $('#routeExtra')", "$('#routeExtra')"); return drop(KERN, from, "$('#routeMapDock').classList.remove('hidden');", 'D4', js('D4')); },
   () => { const from = cut("$('#routeMapDock').classList.remove('hidden');$('.layout').classList.remove('routeHomeLayout');$('.layout').classList.add('routeLessonLayout');\n $('#inputWrap')", "$('#inputWrap')"); return drop(KERN, from, "$('#routeMapDock').classList.remove('hidden');", 'D5', js('D5')); }
 ];
+// BL-073b: de lesbalk (#routeLessonBar), #type en de lege updateRouteDock weg; teller, goudkop en schermlezerstatus uit state.lessonStatus.
+const NA_KAART = 'src/v2/markup/03-body-na-kaart.html', NINO_ART = 'scripts/nino-art-ui.js', NINO_V2 = 'scripts/nino-v2.js', NINO_V2_CSS = 'scripts/nino-v2.css';
+const FOCUS_JS = 'scripts/focus-mode.js', MOMENTS_JS = 'scripts/nino-moments.js', CSS_STAB = 'src/v2/styles/02-stabilisatie.css', CSS_BELONING = 'src/v2/styles/03-lesbeloning.css';
+const CSS_DISCOVERY = 'scripts/discovery-map.css', CSS_FOCUS = 'scripts/focus-mode.css', CSS_SCHOOLBLAD = 'scripts/schoolblad.css';
+const note = (tag, open = '/* ', close = ' */') => `${open}BL-073b ${tag}${close}`;
+// Eén stuk uit een gesneden `from` weg (precies 1x erin), met een uniek commentaar ervoor in de plaats.
+const dropIn = (file, start, end, piece, tag, comment = note(tag)) => drop(file, cut(start, end, file), piece, 'BL-073b ' + tag, comment);
+// Het hele gesneden stuk weg.
+const wipe = (file, start, end, tag, comment = note(tag)) => ({file, from: cut(start, end, file), to: comment});
+// De tellerregel van renderRouteTask (zonder `$('#routeLessonCount').textContent=` en zonder slot-puntkomma): dezelfde uitdrukking, nu naar state.lessonStatus.
+const COUNT_HEAD = "$('#routeLessonCount').textContent=";
+const COUNT_EXPR = cut(COUNT_HEAD + "s.kind==='discover'", ';').slice(COUNT_HEAD.length, -1);
+// L4: markFinish(m) leest het lesresultaat (state.route.active, m.r, roundPaused), nooit de tekst van het scherm. Alinea's worden op plaats gevonden.
+const MARK_FINISH = `function markFinish(m){
+  const f=$('#finishScreen');if(!f)return;
+  const s=m.s,r=m.r,passed=!!s.result?.passed,paused=m.paused,next=ROUTE_CHAPTERS[m.index+1];
+  const stamp=f.querySelector('.earnedMoment'),lead=(stamp||f.querySelector('#finishTitle'))?.nextElementSibling,details=f.querySelector(':scope>.finishDetails');
+  const end=s.index,start=Math.floor(Math.max(0,end-1)/6)*6,missing=Math.max(0,end-(s.answers||[]).length),known=start>=missing,round=known?(s.answers||[]).slice(start-missing,end-missing):[];
+  const quietLead=!paused&&s.kind!=='discover'&&s.kind!=='gold'&&!(s.result?.newlyCompleted&&next)&&!(s.kind==='review'&&passed&&s.wrong===0);
+  const paragraphs=[...f.querySelectorAll(':scope>p')],last=paragraphs.at(-1);
+  for(const p of paragraphs){const quiet=p===lead?quietLead:p===details?(!known||!round.some(a=>!a.ok)):p===last&&p!==lead&&p!==details;if(quiet)p.dataset.v3Aside='';else delete p.dataset.v3Aside;}
+  const buttons=[...f.querySelectorAll(':scope>button')];
+  for(const b of buttons)b.classList.toggle('v3Second',!!stamp||!b.classList.contains('primary'));
+  // After a finished chapter both V2 buttons call renderRouteHome: show one.
+  const [go,home]=buttons;if(go&&home){if(!paused&&passed&&(s.kind==='smart'||r.stage>=3))home.dataset.v3Aside='';else delete home.dataset.v3Aside;}
+ }`;
 export const SCREEN_PATCHES = [
   // L1-L3: de lesstappen starten de les rechtstreeks op de motor (startRouteLesson, dezelfde functie als de routekaart), niet via een klik op de verborgen routekaart.
   (() => { const from = cut("press(()=>v2Card(m.c.id)?.querySelectorAll('.routeStep')[n])", "[n])", LES_JS); return {file: LES_JS, from, to: 'e=>{e.stopPropagation();startRouteLesson(m.c.id,stage)}'}; })(),
@@ -83,12 +110,59 @@ export const SCREEN_PATCHES = [
   (() => { const from = cut('<div id="routeMapDock"', 'Volgende →</button></div>', KAART_BODY); return {file: KAART_BODY, from, to: '<!-- BL-073a D1 -->'}; })(),
   ...SCREEN_DROPS.map(make => make()),
   // D6: updateRouteDock doet niets meer (de drie aanroepen blijven tot de assemblage verdwijnt).
-  (() => { const from = cut('function updateRouteDock(){', "$('#routeDockNext').textContent=$('#next').textContent;\n}"); return {file: KERN, from, to: 'function updateRouteDock(){' + js('D6') + '}'}; })(),
+  (() => { const from = cut('function updateRouteDock(){', "$('#routeDockNext').textContent=$('#next').textContent;\n}"); return {file: KERN, from, to: js('D6')}; })(),
   // D7: de drie handlers op het dock.
   (() => { const from = cut("$('#routeDockNext').onclick=routeNext;", "$('#routeDockCheck').onclick()}};"); return {file: KERN, from, to: js('D7')}; })(),
   // D8: het aria-live-attribuut op het dock; D9: de Schoolblad-knop in het dock.
   (() => { const from = cut("$('#routeDockFeedback').setAttribute(", "'polite');", RIVIEREN); return {file: RIVIEREN, from, to: js('D8')}; })(),
-  (() => { const from = cut("opener(document.getElementById('routeMapDock'))", "'schoolbladDockButton');", SCHOOLBLAD_JS); return {file: SCHOOLBLAD_JS, from, to: js('D9')}; })()
+  (() => { const from = cut("opener(document.getElementById('routeMapDock'))", "'schoolbladDockButton');", SCHOOLBLAD_JS); return {file: SCHOOLBLAD_JS, from, to: js('D9')}; })(),
+  // BL-073b K1-K15: V2-kern. K1-K3 en K9: de balk niet meer tonen of verbergen; K4 en K10: de tellertekst gaat naar state.lessonStatus.
+  dropIn(KERN, "$('#routeHome').classList.toggle('hidden',m!=='route');$('#routeLessonBar')", "$('#routeLessonBar').classList.add('hidden');", "$('#routeLessonBar').classList.add('hidden');", 'K1'),
+  dropIn(KERN, "$('#quiz').classList.add('hidden');$('#routeLessonBar')", "$('#routeLessonBar').classList.add('hidden');", "$('#routeLessonBar').classList.add('hidden');", 'K2'),
+  dropIn(KERN, "state.answered=s.answered;\n $('#routeHome').classList.add('hidden');$('#journeyScreen').classList.add('hidden');$('#quiz').classList.remove('hidden');$('#routeLessonBar')", "$('#routeLessonBar').classList.remove('hidden');", "$('#routeLessonBar').classList.remove('hidden');", 'K3'),
+  (() => {
+    const from = cut("$('#routeLessonTitle').textContent=ROUTE_TITLES[s.chapterId]+' · '+ROUTE_STAGE_NAMES[s.kind];\n const intro=", "$('#type').textContent=ROUTE_STAGE_NAMES[s.kind];");
+    return {file: KERN, from, to: `const remaining=s.queue.length-s.index;state.lessonStatus=(${COUNT_EXPR})+' · ronde '+(Math.floor(s.index/6)+1);${note('K4')}`};
+  })(),
+  wipe(KERN, "updateLessonArt(TopoArt.roleFor({phase:'task'", "updateRouteDock();", 'K5'),
+  wipe(KERN, "updateLessonArt(TopoArt.roleFor({phase:'answer'", "$('#routeLessonIntro').classList.add('hidden');", 'K6'),
+  dropIn(KERN, "'Volgende →';sync();updateRouteDock();", "updateRouteDock();", 'updateRouteDock();', 'K7'),
+  dropIn(KERN, "$('#routeLessonTitle').textContent=ROUTE_TITLES[s.chapterId]+' · '+ROUTE_STAGE_NAMES[s.kind];\n state.current=null;", "state.current=null;", "$('#routeLessonTitle').textContent=ROUTE_TITLES[s.chapterId]+' · '+ROUTE_STAGE_NAMES[s.kind];\n ", 'K8'),
+  dropIn(KERN, "clearActive();hideLens();\n $('#routeHome').classList.add('hidden');$('#journeyScreen').classList.add('hidden');$('#quiz').classList.remove('hidden');$('#routeLessonBar')", "$('#routeLessonBar').classList.remove('hidden');", "$('#routeLessonBar').classList.remove('hidden');", 'K9'),
+  {file: KERN, from: cut("$('#routeLessonProgress').style.width='100%';", "$('#routeLessonCount').textContent='Les afgerond';"), to: `state.lessonStatus='Les afgerond';${note('K10')}`},
+  dropIn(KERN, "sync();updateRouteDock();renderJourneyFinish(false);", "renderJourneyFinish(false);", 'updateRouteDock();', 'K11'),
+  wipe(KERN, "$('#routeBack').onclick=renderRouteHome;", "$('#routeBack').onclick=renderRouteHome;", 'K12'),
+  wipe(KERN, "const lessonReward=document.createElement('div');", "$('#routeLessonBar').append(lessonReward);", 'K13'),
+  wipe(KERN, "$('#type').textContent='Toets afgerond';", "$('#type').textContent='Toets afgerond';", 'K14'),
+  wipe(KERN, "$('#type').textContent=state.mode==='exam'", "'Naam herkennen';", 'K15'),
+  // BL-073b H1-H2: de lesbalk en #type uit de markup. (H3, de kaarttitel `.mapTools>strong`, vervalt: hij bepaalt kort de kaarthoogte, pixelgelijkheid gaat voor; opruimen in stap 5.)
+  wipe(NA_KAART, '<div id="routeLessonBar"', '<i id="routeLessonProgress"></i></div></div>', 'H1', note('H1', '<!-- ', ' -->')),
+  wipe(NA_KAART, '<div class="eyebrow" id="type">', '</div>', 'H2', note('H2', '<!-- ', ' -->')),
+  // BL-073b U1-U3: de illustratieplek van de lesbalk.
+  wipe(NINO_ART, "slots.lesson=TopoArt.create(document,{},'lesson');", "$('.ninoLesson').prepend(slots.lesson);", 'U1'),
+  wipe(NINO_ART, 'function updateLessonArt(role){', "!ninoSlots.lesson.hidden);\n}", 'U2'),
+  wipe(NINO_ART, "$('.ninoLesson').classList.remove('illustrated');", "$('.ninoLesson').classList.remove('illustrated');", 'U3'),
+  // BL-073b N1-N3: de goudteller is een eigen element; de goudtekst gaat ook naar state.lessonStatus.
+  {file: NINO_V2, from: cut("count=document.getElementById('routeLessonCount'),home=count?.parentNode,after=count?.nextSibling;", 'after=count?.nextSibling;', NINO_V2), to: `count=document.createElement('span');count.id='ninoGoldCount';count.className='micro';count.setAttribute('aria-live','polite');${note('N1')}`},
+  {file: NINO_V2, from: cut("count.textContent='Vraag '+Math.min(s.index+1,s.originalTotal)", 'home.insertBefore(count,after);', NINO_V2), to: `count.textContent=state.lessonStatus='Vraag '+Math.min(s.index+1,s.originalTotal)+' van '+s.originalTotal+' · Alles goed = goud';}${note('N2')}`},
+  {file: NINO_V2_CSS, from: cut('.ninoGoldHead #routeLessonCount{', '#routeLessonCount{', NINO_V2_CSS), to: '.ninoGoldHead #ninoGoldCount{'},
+  // BL-073b F1: de schermlezerstatus van Focus Mode komt uit state.lessonStatus; P1: de pizzameter staat na #freeCoach.
+  {file: FOCUS_JS, from: cut("$id('routeLessonCount').textContent", ".textContent", FOCUS_JS), to: "(state.lessonStatus||'')"},
+  {file: MOMENTS_JS, from: cut("bar=document.querySelector('#routeLessonBar')", "'#routeLessonBar')", MOMENTS_JS), to: "bar=document.querySelector('#freeCoach')"},
+  // BL-073b L4-L5: het afrondscherm uit het lesresultaat (state), niet uit de tekst op het scherm.
+  {file: LES_JS, from: cut('function markFinish(){', "else delete home.dataset.v3Aside;}\n }", LES_JS), to: MARK_FINISH},
+  {file: LES_JS, from: cut("if(m.type!=='exam'&&m.type!=='free')markFinish();", 'markFinish();', LES_JS), to: "if(m.type!=='exam'&&m.type!=='free')markFinish(m);"},
+  // BL-073b C1-C9: dode dock-CSS (de regels met :not(#routeLessonBar) blijven staan).
+  wipe(CSS_STAB, '.routeMapDock{display:none;background:#fffdf6', '.routeMapDock input:disabled{opacity:.8}', 'C1'),
+  dropIn(CSS_STAB, '@media(max-width:950px){.routeLessonLayout .routeMapDock{display:block}.routeLessonLayout .panel', '.routeLessonLayout .panel', '.routeLessonLayout .routeMapDock{display:block}', 'C2'),
+  dropIn(CSS_STAB, '@media print{.routeMapDock,.romeLens', '.romeLens', '.routeMapDock,', 'C3'),
+  wipe(CSS_BELONING, '.routeDockInput input{font-size:16px}', '.routeDockFeedback.bad{color:#a04724}', 'C4'),
+  wipe(CSS_DISCOVERY, '.routeMapDock>.atlasOptions{margin-top:7px', 'bottom:49px}', 'C5'),
+  dropIn(CSS_DISCOVERY, '{display:block!important}.routeLessonLayout .routeMapDock{display:none}.routeLessonLayout .mapTools{display:flex}', '.routeLessonLayout .mapTools{display:flex}', '.routeLessonLayout .routeMapDock{display:none}', 'C6'),
+  wipe(CSS_DISCOVERY, '.routeMapDock>.atlasOptions{display:inline-block}', '.routeMapDock>.atlasOptions{display:inline-block}', 'C7'),
+  dropIn(CSS_FOCUS, 'body[data-focus-mode="true"] #routeMapDock,', 'body[data-focus-mode="true"] #routeMapDock,', 'body[data-focus-mode="true"] #routeMapDock,', 'C8'),
+  wipe(CSS_SCHOOLBLAD, '.schoolbladDockButton{margin-top:10px}', '.schoolbladDockButton{margin-top:10px}', 'C9')
+
 ];
 // Herkenning (gesneden uit de bron) van een tekst die een V3-bestand bevat; patches op zo'n bestand gelden alleen als de tekst het bevat.
 const FILE_MARKS = {
