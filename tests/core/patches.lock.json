@@ -348,5 +348,82 @@
   "fromSha256": "f6e6ef5a37fd8c13668d5ac2bbd52fe0f9e64f319c98ae9dbe70ea0b0ef84a7a",
   "toSha256": "ea30e3ef56dd6f712d4b74953a0654febf6609db8866b9fbbbc90dff462dbf02",
   "fromBytes": 45
+ },
+ {
+  "n": 51,
+  "file": "scripts/v3/les.js",
+  "fromSha256": "cfdf75a32ec7f96103467e2362412a5488b39ab354fa5b4b3f344bedc89cf604",
+  "toSha256": "750d7107de2288d1ec35482231a0d06b7c5c449ae2ada0b66c8d8e5abec1f591",
+  "fromBytes": 763
+ },
+ {
+  "n": 52,
+  "file": "scripts/v3/les.js",
+  "fromSha256": "3c34a5b5e5c45abfe583cda24f95b9981ebd714be8f01fc5271c9cf19a8d2124",
+  "toSha256": "58b4a89f048ff4c791cdc58e7d761f37309f94d3681e1929fffd821edf357045",
+  "fromBytes": 49
+ },
+ {
+  "n": 53,
+  "file": "src/v2/styles/02-stabilisatie.css",
+  "fromSha256": "f921f1bbd37f11f3d7084d31e059699b3cd1067b486e05261196acea461b8f20",
+  "toSha256": "d63c4b33fc70f5d3dac6654960000c31ed484af50a73293dd1267e6680ec3fa0",
+  "fromBytes": 536
+ },
+ {
+  "n": 54,
+  "file": "src/v2/styles/02-stabilisatie.css",
+  "fromSha256": "875e4f7ebf936bba7a508a2ac6da51700dc3e5f7ecc5a47800727a0bb5685b3f",
+  "toSha256": "6a95b1abbfadbef1b0f1b900f24e3c66af1b01871412c6f80c849083f8d673a3",
+  "fromBytes": 96
+ },
+ {
+  "n": 55,
+  "file": "src/v2/styles/02-stabilisatie.css",
+  "fromSha256": "5d250e7f556b62361db755dc4cda9cff29a3b949b038c1781490c6d7636503f1",
+  "toSha256": "f78f465a7977f2217053a35a5f1eda53ae296c9c0f278784515edd4a1b12e40f",
+  "fromBytes": 36
+ },
+ {
+  "n": 56,
+  "file": "src/v2/styles/03-lesbeloning.css",
+  "fromSha256": "ac8a3dfa1eee7c9ddaedd8dad4cf3d1593a4ddeacf941c8ad25641b86f1f78c7",
+  "toSha256": "fb2d11bf9ec3a004c7413f3a01306323ca1fe8b412401e3ec6e83e0524d1f179",
+  "fromBytes": 112
+ },
+ {
+  "n": 57,
+  "file": "scripts/discovery-map.css",
+  "fromSha256": "3855dd726e01507769c3b6a0f7591bae7bb19487295665160bcb3ff5006bb619",
+  "toSha256": "f8ce3f6595970ea97f9fe9751975865a4345968462fa63e402a77f81c0db3411",
+  "fromBytes": 136
+ },
+ {
+  "n": 58,
+  "file": "scripts/discovery-map.css",
+  "fromSha256": "4532725966db186a2848fc2687d4bff3202de53b7357fdc6fb5048925b5dcadc",
+  "toSha256": "a5d2e8c38b62a3d22b8b1675313f91d031cbfc5b42ce92408a0b9eca5b3757d4",
+  "fromBytes": 113
+ },
+ {
+  "n": 59,
+  "file": "scripts/discovery-map.css",
+  "fromSha256": "3fe4c4fefd7e6af1bab43732df3098554808adf6576771a31c98c105b4cef964",
+  "toSha256": "c6a56f38f056e22d862cc5dd7cf2f1cc6f2de189b74dfb3876a49abe4807e6b6",
+  "fromBytes": 49
+ },
+ {
+  "n": 60,
+  "file": "scripts/focus-mode.css",
+  "fromSha256": "6f3a66f5735065986a6293637f02daf84fbf5f522b4a43cdd7a01407a977f253",
+  "toSha256": "7df994eef5fad69af37c8bcd7c571f4cea0c87cffa7432e32d82b7b3e9e6b538",
+  "fromBytes": 43
+ },
+ {
+  "n": 61,
+  "file": "scripts/schoolblad.css",
+  "fromSha256": "c56d76cf1c6d7a98015f6d8c95062e29b0955bae1b950f25c9a02572568fe361",
+  "toSha256": "7973ee4b6e4915338cf5b6bad6d5c9cb983906bdb44d316401c1ae5ee01e986f",
+  "fromBytes": 38
  }
 ]
