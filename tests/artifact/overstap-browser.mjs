@@ -131,7 +131,9 @@ const zero = s => s.progress.good === 0 && s.progress.pizzas === 0 && s.progress
 // Gespiegeld (alleen L): lands.it geeft exact de oude sleutels.
 async function mirroredL(page) {
   return page.evaluate(([P, E, LANDS]) => {
-    const it = JSON.parse(localStorage.getItem(LANDS)).lands.it;
+    const raw = localStorage.getItem(LANDS);
+    if (raw === null) return false;
+    const it = JSON.parse(raw).lands.it;
     return JSON.stringify(it.progress) === localStorage.getItem(P) && (it.exams === null ? localStorage.getItem(E) === null : JSON.stringify(it.exams) === localStorage.getItem(E));
   }, [P, E, LANDS]);
 }
