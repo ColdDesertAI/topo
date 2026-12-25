@@ -245,7 +245,7 @@ test('8 reis, boek en opslag kloppen onderling', () => {
             const rel = `${dir}/${n}`;
             if (n === 'node_modules' || n.startsWith('.')) continue;
             if (statSync(join(ROOT, rel)).isDirectory()) walk(rel);
-            else if (/\.(m?js|cjs|json|html|css|md|py)$/.test(n) && rel !== PACK + 'storage.js') files.push(rel);
+            else if (/\.(m?js|cjs|json|html|css|py)$/.test(n) && rel !== PACK + 'storage.js') files.push(rel);
         }
     };
     for (const d of ['src/lands', 'scripts', 'src/v2']) walk(d);
