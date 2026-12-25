@@ -1,3 +1,5 @@
+VERDICT r2: PASS (25-12-2026, zie §Ronde 2 onderaan; hieronder staat ronde 1)
+
 VERDICT: FAIL
 
 # Evaluatie BL-074, ronde 1 (25-12-2026)
@@ -73,3 +75,50 @@ Geen.
 
 ## Niet getest
 WebKit/Safari, iPadOS, AirDrop, Bestanden en privétabbladen op een iPad. Er is geen PR of preview-link (DoD), want pushen was niet toegestaan.
+
+# Ronde 2 (25-12-2026)
+
+VERDICT r2: PASS
+
+Getoetst: `local/BL-074`, HEAD `4fca258`, tegen crit. 11 en de "Aanvulling regie 25-12". Sinds r1 (`71d6f11`) zijn er 7 bestanden gewijzigd, alle onder `ops/`: RUNLOG, STATE, contract, progress, rapport, testblad en dit bestand. Nul wijzigingen in `src`, `scripts`, `tests`, `assets`, `index.html` en `package.json`. De r1-uitslagen voor code en tests blijven daarom gelden; browserscript B1-B9, smoke en mutaties zijn in r2 niet herhaald.
+
+| # | Criterium | Methode | Resultaat | Bewijs |
+|---|---|---|---|---|
+| 11 / P1-1 | Teller telt zichtbaar door | stap 2-7 zelf gelopen, Chromium 1080x810, echte klikken op menu en knoppen, getypte antwoorden | PASS | tabel hieronder; elke verandering gelijk aan "Verwacht" |
+| 11 / P1-2 | Naamvraag en terugzetten | stap 10-12 in nieuwe, lege contexten, echte download en echt bestandsveld | PASS | naamvraag verschijnt, **Start meteen** sluit hem, Instellingen daarna bereikbaar, bevestigingstekst letterlijk als in het blad, na herladen geen naamvraag |
+| 11 / regie 3 | L en R te onderscheiden | downloads bekeken | PASS | beide bestanden heten echt gelijk; het blad legt volgorde (eerst L, dan R) en hernoemen met `-L`/`-R` uit |
+| 11 / regie 4 | Route Bestanden, Downloads, AirDrop | gelezen | PASS | stap 9, met "wacht op binnen"; op iPadOS niet te toetsen |
+| 11 / regie 5 | Pictogrammen | screenshots | PASS | volgorde en omschrijving kloppen; TOETSEN staat onder de vouw zoals beschreven |
+| 9 | Eerlijk over WebKit/iPadOS | blad, rapport, STATE, RUNLOG | PASS | overal "niet getest"; het blad meldt ook dat Aanwijzen via code ging |
+| 12 | Vangnetten | `npm test`, `npm run test:artifact`, lint | PASS | 3x exit 0; 4x 30 orakels, artifact 76/76, 0 fail; 1 bekende opt-in skip |
+| 13, 14 | Release en land | `sha256sum` na de build | PASS | `28669e7ac66b...63b6a6` en `c98b171e3dd6...5f902e`, gelijk aan het blad |
+| 17 | Eindmarker | `head -1`, `merge-base` | PASS | 2x `DONE a32aef66...`, voorouder van HEAD |
+| OPS | STATE, RUNLOG, rapport | gelezen | PASS | kloppen met wat gemeten is; zie P2-3 en P2-4 |
+
+| Stap | Teller | Regels |
+|---|---|---|
+| 2 vóór / na (R) | 0 / 3 | 0 / 1 |
+| 3 (L) | 3 | 1 |
+| 4 (L) | 9 | 2 |
+| 5 (L), 6 (R) | 9, 9 | 2, 2 |
+| 7 (R, daarna L) | 12, 12 | 2, 2 |
+| 10 leeg / terug (L) | 0 / 12 | 0 / 2 |
+| 11 leeg / terug (R) | 0 / 12 | 0 / 2 |
+| 12 na wissen in L (R) | 0 | 0 |
+
+Geen console- of paginafouten. Beperking van mijn loop: stap 5 is alleen herladen (geen app-wisselaar). Bij Aanwijzen heb ik echt op de kaart getikt; waar de app dan "Welke plek bedoel je?" toont, ging het antwoord via code.
+
+FAIL-redenen: geen.
+
+## P2 (blokkeren niet; 1 en 2 graag vóór de iPad-test in het blad)
+1. **De naamvraag in stap 10 bewijst niets over het profiel.** Controle: Start meteen en herladen zónder terugzetten geeft ook geen naamvraag. De regie schreef deze formulering voor, dus geen afwijking van de bouwer. Laat Dennis in stap 2 een naam invullen (Instellingen → Naam en favoriete pizza) en in stap 3, 10 en 11 daar kijken of die naam er staat. Nu dekt alleen `backup-check` en B7/B8 in Chromium het profiel.
+2. **"Toets: Eilanden" werkt averechts als je alleen op Eilanden tikt.** Alle hoofdstukken staan vooraf aan, dus die tik zet Eilanden juist uit; je krijgt dan 10 vragen in plaats van 2. De telling (regels +1) blijft goed. Voorstel: "tik eerst op **Alles** (alles uit), dan op **Eilanden**". Handig in stap 4: bij plekken die dicht bij elkaar liggen vraagt de app "Welke plek bedoel je?"; dat is normaal, in R en L gelijk.
+3. STATE regel 3 zegt nog "BL-073b eval r1 PASS, PR volgt", terwijl de tekst eronder terecht "gemerged (#155)" zegt.
+4. Voor de regie na dit verdict: RUNLOG `r1 FAIL, r2 volgt` wordt `r1 FAIL → r2 PASS`, en STATE "wacht op evaluator r2" bijwerken.
+5. P2-6 uit r1 (K5 sorteert alle sleutels) blijft open, zo gemeld in het rapport.
+
+## Les
+- Een controlevraag in een testblad moet een ander antwoord geven als het misgaat. Probeer hem ook één keer zonder de handeling.
+
+## Niet getest in r2
+WebKit/Safari, iPadOS, Bestanden, AirDrop, echte privétabbladen. Geen PR of preview-link (DoD): pushen was niet toegestaan.
