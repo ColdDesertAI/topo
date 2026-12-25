@@ -9,7 +9,10 @@ const P3 = 'topo-italie-v3';
 const KEYS = [P3, 'topo-italie-v2', 'topo-v3-toetsen-v1', 'topo-nino-profile-v1', 'topo-nino-intro-v1'];
 let a = await boot(null);
 let confirms = 0, confirmAnswer = true;
-const hook = () => { confirms = 0; a.w.confirm = () => { confirms++; return confirmAnswer; }; };
+// BL-073b: de focus-variant (TOPO_FOCUS=1): tablet-breedte en Focus Mode aan, zodat de schermlezerstatus echt draait. Na elke boot.
+const FOCUS = process.env.TOPO_FOCUS === '1';
+const focusOn = () => a.ev('Object.defineProperty(document.documentElement,"clientWidth",{configurable:true,get:()=>820});window.innerWidth=820;window.innerHeight=1180;TopoFocus.apply()');
+const hook = () => { confirms = 0; a.w.confirm = () => { confirms++; return confirmAnswer; }; if (FOCUS) focusOn(); };
 hook();
 const trace = [];
 const extra = {};
@@ -35,8 +38,26 @@ function snap(label) {
         layout: a.q('.layout').className,
         data: Object.fromEntries(Object.entries(a.d.body.dataset).filter(([k]) => k.startsWith('v3')).sort()),
         confirms,
-        focus: a.d.activeElement?.id || a.d.activeElement?.tagName || null
+        focus: a.d.activeElement?.id || a.d.activeElement?.tagName || null,
+        ...extended()
     });
+}
+// BL-073b: uitbreiding van het spoor (crit. 2-5). Het id van de goudteller (routeLessonCount tegen ninoGoldCount) en het anker van de
+// pizzameter (routeLessonBar tegen freeCoach) staan bewust niet in het spoor: ze zijn genormaliseerd (crit. 4).
+function extended() {
+    const status = a.q('#focusLessonStatus'), head = a.q('#ninoGoldHead'), meter = a.q('#ninoMeter'), finish = a.q('#finishScreen');
+    const count = head && head.querySelector('#routeLessonCount,#ninoGoldCount');
+    const anchor = id => (id === 'routeLessonBar' || id === 'freeCoach') ? 'anker' : id;
+    return {
+        status: status && {text: status.textContent, hidden: status.hidden, role: status.getAttribute('role'), live: status.getAttribute('aria-live')},
+        goldHead: head && {hidden: head.hidden, text: head.hidden ? null : head.textContent, next: head.nextElementSibling?.id ?? null, live: head.hidden ? null : count?.getAttribute('aria-live') ?? null},
+        meter: meter && {
+            prev: anchor(meter.previousElementSibling?.id ?? ''),
+            parent: meter.parentElement.id || meter.parentElement.className,
+            siblings: [...meter.parentElement.children].map(e => e.id || e.className).filter(x => !['routeLessonBar', 'type'].includes(x))
+        },
+        finishKids: finish && [...finish.children].filter(e => e.tagName === 'P' || e.tagName === 'BUTTON').map(e => ({tag: e.tagName, text: e.textContent, aside: e.dataset.v3Aside !== undefined, second: e.classList.contains('v3Second')}))
+    };
 }
 const settle = async label => { await a.flush(); snap(label); };
 
@@ -69,6 +90,23 @@ async function play(decide, label, limit = 80) {
     }
     if (!a.ev('state.route.active.done')) throw new Error(`${label}: les niet af`);
     await settle(`${label} resultaat`);
+}
+// BL-073b: een latere halte start pas als de halten ervoor klaar zijn (stage 3).
+const startLater = (kind, stage, chapter) => {
+    a.ev(`for(const c of ROUTE_CHAPTERS){if(c.id==='${chapter}')break;TopoRoute.record(state.route,c.id).stage=3}`);
+    return start(kind, stage, chapter);
+};
+// BL-073b: speel tot de eerste pauze (roundPaused); het pauzescherm is dan getoond.
+async function playToPause(decide, label, limit = 80) {
+    for (let n = 0; n < limit && !a.ev('roundPaused'); n++) await ask(n, decide || ok, label);
+    if (!a.ev('roundPaused')) throw new Error(`${label}: geen pauze`);
+    await settle(`${label} pauze`);
+}
+// BL-073b: sluit de stempel of de goudkaart met "Later", als die er is (R5, R6, R8).
+async function laterIfStamp(label) {
+    const later = [...a.d.querySelectorAll('.earnedMoment button')].find(b => b.textContent.trim() === 'Later');
+    extra[label + ' stempel'] = !!later;
+    if (later) { later.click(); await settle(`${label} na Later`); }
 }
 const finishGo = async label => { a.q('#finishScreen button.primary').click(); await settle(label); };
 const ok = () => 'ok';
@@ -161,7 +199,54 @@ const SCENARIOS = {
         });
         extra.boot = count();
         await start('point', 1); await play((n) => n === 1 ? 'wrong' : 'ok', 'D'); extra.naT1 = count();
-    }
+    },
+    // BL-073b crit. 6: het aantal treffers van de verborgen elementen, na boot, na T1 en na T5d. Referentie 12, kandidaat 0.
+    async E() {
+        const GONE = '#routeLessonBar,#routeBack,#routeLessonTitle,#routeLessonIntro,#routeLessonCount,#routeLessonProgress,#lessonReward,#lessonRewardText,#lessonArt,.ninoLesson,#type,.mapTools>strong';
+        const count = () => ({
+            gone: a.d.querySelectorAll(GONE).length,
+            each: Object.fromEntries(GONE.split(',').map(sel => [sel, a.d.querySelectorAll(sel).length])),
+            once: Object.fromEntries(['#freeCoach', '#prompt', '#answer', '#message', '#next'].map(sel => [sel, a.d.querySelectorAll(sel).length]))
+        });
+        extra.boot = count();
+        await start('point', 1); await play((n) => n === 1 ? 'wrong' : 'ok', 'E'); extra.naT1 = count();
+        await startExam(a, {chapters: a.json('ROUTE_CHAPTERS.map(c=>c.id)'), form: 'write', length: 10}); await settle('toets');
+        await finishExam(a, n => ({ok: n % 3 !== 1})); await settle('klaar'); extra.naT5d = count();
+        extra.opslag = Object.entries(a.storage()).filter(([, v]) => String(v).includes('lessonStatus')).map(([k]) => k);
+        extra.snapshot = JSON.stringify(a.ev('progressSnapshot()')).includes('lessonStatus');
+    },
+    // BL-073b crit. 4: goudles, 2 vragen, naar Reis en terug, dan vrij oefenen en terug naar Reis.
+    async T11() {
+        await start('gold', 3); await settle('start');
+        await ask(0, ok, 'T11'); await ask(1, ok, 'T11');
+        a.w.TOPO_V3.go('reis'); await settle('T11 naar Reis');
+        a.q('.v3Panel .v3Actions button').click(); await settle('T11 Ga verder');
+        a.w.TOPO_V3.shell.practice('point', 'city2'); await settle('T11 vrij oefenen');
+        a.w.TOPO_V3.go('reis'); await settle('T11 terug naar Reis');
+        a.q('.v3Panel .v3Actions button').click(); await settle('T11 Ga verder na vrij oefenen');
+    },
+    // BL-073b crit. 5: het afrondscherm uit het lesresultaat (R1-R15), elk tot en met het afrondscherm.
+    async R1() { await startLater('discover', 0, 'countries'); await settle('start'); await playToPause(null, 'R1'); },
+    async R2() { await start('discover', 0); await settle('start'); await play(ok, 'R2'); },
+    async R3() { await start('point', 1); await settle('start'); await play(ok, 'R3'); },
+    async R4() { await start('point', 1); await settle('start'); await play(n => n === 1 || n === 7 ? 'wrong' : 'ok', 'R4'); },
+    async R5() { await start('write', 2); await settle('start'); await play(ok, 'R5'); await laterIfStamp('R5'); },
+    async R6() { const last = a.ev('ROUTE_CHAPTERS.at(-1).id'); extra.chapter = last; await startLater('write', 2, last); await settle('start'); await play(ok, 'R6'); await laterIfStamp('R6'); },
+    async R7() { await start('point', 3); await settle('start'); await play(ok, 'R7'); },
+    async R8() { await start('gold', 3); await settle('start'); await play(ok, 'R8'); await laterIfStamp('R8'); },
+    async R9() { await start('gold', 3); await settle('start'); await play(n => n === 3 ? 'wrong' : 'ok', 'R9'); },
+    async R10() { a.ev("TopoRoute.record(state.route,'city1').goldAt=1"); await start('gold', 3); await settle('start'); await play(ok, 'R10'); },
+    async R11() { a.ev("TopoRoute.record(state.route,'city1').goldAt=1"); await start('review', 3); await settle('start'); await play(ok, 'R11'); },
+    async R12() { a.ev("TopoRoute.record(state.route,'city1').goldAt=1"); await start('review', 3); await settle('start'); await play(n => n === 1 || n === 7 ? 'wrong' : 'ok', 'R12'); },
+    async R13() {
+        a.ev("for(const mode of ['point','write'])for(let n=0;n<2;n++)TopoRoute.track(state.route,'city-1',mode,true,Date.now())");
+        await start('smart', 2, 'smart'); await settle('start'); await play(ok, 'R13');
+    },
+    async R14() { // opslag zonder `answers` (van vóór de update): rondegegevens onbekend
+        await start('point', 1); await settle('start'); await play(ok, 'R14');
+        a.ev('state.route.active.answers=undefined;renderRouteResult()'); await settle('R14 zonder answers');
+    },
+    async R15() { await start('gold', 3); await settle('start'); await playToPause(ok, 'R15'); }
 };
 const [name, arg] = scenario.split(':');
 if (!SCENARIOS[name]) throw new Error('onbekend scenario ' + scenario);
