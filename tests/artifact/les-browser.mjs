@@ -56,7 +56,7 @@ const WHERE = () => ({chapterId: state.route.active?.chapterId ?? null, kind: st
   mode: state.mode, answered: state.answered, ok: state.route.active?.lastAnswer?.ok ?? null, done: state.route.active?.done ?? null,
   fresh: state.route.active?.result?.newlyCompleted ?? null, goldEarned: state.route.active?.result?.goldEarned ?? null});
 // BL-073b crit. 9: de elementen die alleen in V2 bestonden. Per selector het aantal elementen en het aantal rechthoeken (0 = nergens zichtbaar).
-const GONE_SELS = ['#routeLessonBar', '#routeBack', '#routeLessonTitle', '#routeLessonIntro', '#routeLessonCount', '#routeLessonProgress', '#lessonReward', '#lessonRewardText', '#lessonArt', '.ninoLesson', '#type', '.mapTools>strong'];
+const GONE_SELS = ['#routeLessonBar', '#routeBack', '#routeLessonTitle', '#routeLessonIntro', '#routeLessonCount', '#routeLessonProgress', '#lessonReward', '#lessonRewardText', '#lessonArt', '.ninoLesson', '#type'];
 const GONE = sels => Object.fromEntries(sels.map(sel => { const els = [...document.querySelectorAll(sel)]; return [sel, {n: els.length, rects: els.reduce((t, e) => t + e.getClientRects().length, 0)}]; }));
 const DOCK = () => { const d = document.getElementById('routeMapDock'); return d ? d.getClientRects().length : null; };
 

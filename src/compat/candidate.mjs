@@ -59,7 +59,7 @@ export const STORAGE_PATCHES = [
 
 // BL-073a: scherm-patches L1-L3 (V3-les) en D1-D9 (het verborgen V2-dock). `from` is altijd gesneden (cut); een patch die alleen iets weggooit,
 // leidt `to` af uit `from` (het stuk precies 1x eruit) en laat een uniek commentaar achter. Alles verdwijnt in stap 5 met de V2-assemblage.
-// BL-073b: SCREEN_PATCHES K (V2-kern), H (markup), U/N/F/P (Nino- en Focus-scripts); D6 is nu alleen een commentaar.
+// BL-073b: SCREEN_PATCHES K (V2-kern), H (markup, H1-H2), U/N/F/P (Nino- en Focus-scripts); D6 is nu alleen een commentaar.
 const LES_JS = 'scripts/v3/les.js', RIVIEREN = 'src/v2/scripts/07-app-rivieren.js', SCHOOLBLAD_JS = 'scripts/schoolblad.js';
 const KAART_BODY = 'src/v2/markup/01-body-voor-kaart.html';
 // `from` = cut(...); `piece` = het stuk dat eruit moet (precies 1x in `from`); `tag` = de naam in het commentaar (comment(tag) is uniek in de land-HTML).
@@ -75,7 +75,7 @@ const SCREEN_DROPS = [
   () => { const from = cut("$('#routeMapDock').classList.remove('hidden');$('.layout').classList.remove('routeHomeLayout');$('.layout').classList.add('routeLessonLayout');\n $('#routeExtra')", "$('#routeExtra')"); return drop(KERN, from, "$('#routeMapDock').classList.remove('hidden');", 'D4', js('D4')); },
   () => { const from = cut("$('#routeMapDock').classList.remove('hidden');$('.layout').classList.remove('routeHomeLayout');$('.layout').classList.add('routeLessonLayout');\n $('#inputWrap')", "$('#inputWrap')"); return drop(KERN, from, "$('#routeMapDock').classList.remove('hidden');", 'D5', js('D5')); }
 ];
-// BL-073b: de lesbalk (#routeLessonBar), #type, .mapTools>strong en de lege updateRouteDock weg; teller, goudkop en schermlezerstatus uit state.lessonStatus.
+// BL-073b: de lesbalk (#routeLessonBar), #type en de lege updateRouteDock weg; teller, goudkop en schermlezerstatus uit state.lessonStatus.
 const NA_KAART = 'src/v2/markup/03-body-na-kaart.html', NINO_ART = 'scripts/nino-art-ui.js', NINO_V2 = 'scripts/nino-v2.js', NINO_V2_CSS = 'scripts/nino-v2.css';
 const FOCUS_JS = 'scripts/focus-mode.js', MOMENTS_JS = 'scripts/nino-moments.js';
 const note = (tag, open = '/* ', close = ' */') => `${open}BL-073b ${tag}${close}`;
@@ -120,10 +120,9 @@ export const SCREEN_PATCHES = [
   wipe(KERN, "const lessonReward=document.createElement('div');", "$('#routeLessonBar').append(lessonReward);", 'K13'),
   wipe(KERN, "$('#type').textContent='Toets afgerond';", "$('#type').textContent='Toets afgerond';", 'K14'),
   wipe(KERN, "$('#type').textContent=state.mode==='exam'", "'Naam herkennen';", 'K15'),
-  // BL-073b H1-H3: de lesbalk, #type en de kaarttitel uit de markup.
+  // BL-073b H1-H2: de lesbalk en #type uit de markup. (H3, de kaarttitel `.mapTools>strong`, vervalt: hij bepaalt kort de kaarthoogte, pixelgelijkheid gaat voor; opruimen in stap 5.)
   wipe(NA_KAART, '<div id="routeLessonBar"', '<i id="routeLessonProgress"></i></div></div>', 'H1', note('H1', '<!-- ', ' -->')),
   wipe(NA_KAART, '<div class="eyebrow" id="type">', '</div>', 'H2', note('H2', '<!-- ', ' -->')),
-  wipe(KAART_BODY, '<strong>De kaart van Italië</strong>', '</strong>', 'H3', note('H3', '<!-- ', ' -->')),
   // BL-073b U1-U3: de illustratieplek van de lesbalk.
   wipe(NINO_ART, "slots.lesson=TopoArt.create(document,{},'lesson');", "$('.ninoLesson').prepend(slots.lesson);", 'U1'),
   wipe(NINO_ART, 'function updateLessonArt(role){', "!ninoSlots.lesson.hidden);\n}", 'U2'),

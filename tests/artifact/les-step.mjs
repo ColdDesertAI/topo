@@ -200,9 +200,9 @@ const SCENARIOS = {
         extra.boot = count();
         await start('point', 1); await play((n) => n === 1 ? 'wrong' : 'ok', 'D'); extra.naT1 = count();
     },
-    // BL-073b crit. 6: het aantal treffers van de verborgen elementen, na boot, na T1 en na T5d. Referentie 12, kandidaat 0.
+    // BL-073b crit. 6: het aantal treffers van de verborgen elementen, na boot, na T1 en na T5d. Referentie 11, kandidaat 0.
     async E() {
-        const GONE = '#routeLessonBar,#routeBack,#routeLessonTitle,#routeLessonIntro,#routeLessonCount,#routeLessonProgress,#lessonReward,#lessonRewardText,#lessonArt,.ninoLesson,#type,.mapTools>strong';
+        const GONE = '#routeLessonBar,#routeBack,#routeLessonTitle,#routeLessonIntro,#routeLessonCount,#routeLessonProgress,#lessonReward,#lessonRewardText,#lessonArt,.ninoLesson,#type';
         const count = () => ({
             gone: a.d.querySelectorAll(GONE).length,
             each: Object.fromEntries(GONE.split(',').map(sel => [sel, a.d.querySelectorAll(sel).length])),

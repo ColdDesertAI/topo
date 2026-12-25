@@ -251,11 +251,11 @@ test('R13: het slim rondje krijgt in de referentie geen markering (het model ken
 });
 
 // Crit. 6 en 13: de verborgen DOM is echt weg; lessonStatus staat nergens in de opslag.
-test('E: de 12 verborgen elementen: referentie 12, kandidaat 0; de zes echte bestaan precies 1x; lessonStatus nergens in opslag', async () => {
+test('E: de 11 verborgen elementen (H3 vervalt: .mapTools>strong blijft): referentie 11, kandidaat 0; de zes echte bestaan precies 1x; lessonStatus nergens in opslag', async () => {
     const [reference, candidate] = await Promise.all([run('reference', 'E'), run('candidate', 'E')]);
     assert.deepEqual([reference.errors, candidate.errors], [[], []]);
     for (const when of ['boot', 'naT1', 'naT5d']) {
-        assert.equal(reference.extra[when].gone, 12, `referentie ${when}`);
+        assert.equal(reference.extra[when].gone, 11, `referentie ${when}`);
         assert.equal(candidate.extra[when].gone, 0, `kandidaat ${when}: ${JSON.stringify(candidate.extra[when].each)}`);
         for (const x of [reference, candidate]) assert.deepEqual(Object.values(x.extra[when].once), [1, 1, 1, 1, 1], `${when}: #freeCoach, #prompt, #answer, #message, #next`);
     }
