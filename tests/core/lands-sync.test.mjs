@@ -227,11 +227,12 @@ test('fixtures F1-F21: status volgens de situatietabel; F18 already, F19 migrate
 
 // ---------- alle toestanden: geen onbekende toestand, idempotent, niets verloren (crit. 4 en 5)
 const OLD_P = {afwezig: null, geldig: P2, leesbaar: JSON.stringify(JSON.parse(P2), null, 1), onleesbaar: '{bad'};
-const OLD_E = {afwezig: null, geldig: E3, onleesbaar: '[1'};
+const OLD_E = {afwezig: null, geldig: E3, onleesbaar: '[1', ongeldig: '{"schema":2}'};
 const OTHER = {schema: 1, lands: {fr: {progress: {opaque: ['keep', 7]}, exams: null}}};
 const LANDS_STATES = {
     'sleutel afwezig': null, 'ander land': JSON.stringify(OTHER), 'entry leeg': landsRaw(null, null), 'gelijk (P1,E1)': landsRaw(P1, E1), 'gelijk aan oud (P2,E3)': landsRaw(P2, E3),
     'P2 zonder E': landsRaw(P2, null), 'alleen E': landsRaw(null, E1), 'alleen P': landsRaw(P1, null), 'P ongeldig': JSON.stringify({schema: 1, lands: {it: {progress: {x: 1}, exams: null}}}),
+    'P ongeldig, E geldig': JSON.stringify({schema: 1, lands: {it: {progress: {x: 1}, exams: part(E1)}}}),
     'E ongeldig': JSON.stringify({schema: 1, lands: {it: {progress: null, exams: {schema: 1, results: 3}}}}), 'entry geen object': JSON.stringify({schema: 1, lands: {it: 5}}),
     'met fr en extra': JSON.stringify({schema: 1, extra: [1], lands: {fr: OTHER.lands.fr, it: {progress: part(P1), exams: part(E1), extra: {a: 1}}}}), 'onleesbaar': '{x'
 };
@@ -252,7 +253,7 @@ function lossFree(label, before, after, status) {
     }
     for (const key of Object.keys(was.corrupt)) assert.equal(kept.corrupt[key], was.corrupt[key], `${label}: eerste onleesbare string blijft`);
 }
-test('alle 4x3x13 toestanden: een bekende rij, 3x idempotent, niets verloren, onbekende velden en andere landen blijven', () => {
+test('alle 4x4x14 toestanden: een bekende rij, 3x idempotent, niets verloren, onbekende velden en andere landen blijven', () => {
     let seen = new Set(), total = 0;
     everyState((label, init) => {
         total++;
@@ -272,7 +273,7 @@ test('alle 4x3x13 toestanden: een bekende rij, 3x idempotent, niets verloren, on
         for (const key of [PROFILE, INTRO, 'topoV3PostSeen']) assert.equal(first.after[key], init[key], label);
         if (first.result.status === 'lands-onleesbaar') assert.deepEqual(first.after, init, label);
     });
-    assert.equal(total, 4 * 3 * 13);
+    assert.equal(total, 4 * 4 * 14);
     for (const status of KNOWN) assert.ok(seen.has(status), `rij ${status} bereikt`);
 });
 test('crit. 10: andere landen, extra topveld en extra veld in het entry blijven byte-gelijk bewaard (reconcile en mirror)', () => {
@@ -568,4 +569,52 @@ test('failed: oude sleutels worden teruggezet als een latere schrijfactie faalt 
     assert.equal(back.result.status, 'failed');
     assert.equal(back.after[P], '{bad', 'P teruggezet');
     assert.equal(back.after[E], '[1');
+});
+
+// ---------- BL-074: P en E onleesbaar of ongeldig, lands.it.progress niet bruikbaar, lands.it.exams geldig: hersteld (eval-BL-072 r2 P2-2)
+const E_BAD = ['{"schema":2}', '[1'];
+const LANDS_EXAMS = {
+    'alleen exams in lands.it': landsRaw(null, E1),
+    'ongeldige progress en geldige exams': JSON.stringify({schema: 1, lands: {it: {progress: {x: 1}, exams: part(E1)}}})
+};
+test('rij hersteld (BL-074: P en E onleesbaar of ongeldig, lands.it.progress niet bruikbaar, exams geldig): E terug, P weg, beide strings bewaard', () => {
+    const examsRaw = JSON.stringify(part(E1)), want = landsRaw(null, E1);
+    for (const eBad of E_BAD) for (const [name, raw] of Object.entries(LANDS_EXAMS)) {
+        const init = {...BASE, [P]: '{bad', [E]: eBad, [LANDS]: raw}, label = `E ${eBad}, ${name}`;
+        const changes = raw !== want;
+        const out = run(init);
+        assert.equal(out.result.status, 'hersteld', label);
+        assert.equal(out.result.progress, null, label);
+        const prev = vorige(changes ? raw : null, {[P]: '{bad', [E]: eBad});
+        assert.deepEqual(out.after, {...without(init, P), [PREV]: prev, [E]: examsRaw, [LANDS]: want}, label);
+        assert.equal(out.after[E], examsRaw, `${label}: E byte-gelijk aan lands.it.exams`);
+        assert.deepEqual(writeKeys(out.s), [`set ${PREV}`, `remove ${P}`, `set ${E}`, ...(changes ? [`set ${LANDS}`] : [])], label);
+        const second = run(out.after);
+        assert.equal(second.result.status, 'already', label);
+        assert.equal(second.result.progress, null, label);
+        assert.deepEqual(writes(second.s), [], label);
+        assert.deepEqual(second.after, out.after, label);
+        // via de adapter: load, daarna persist; de toetsuitslagen blijven in E en in lands.it.exams
+        const a = adapter(init);
+        assert.deepEqual(a.load().v3, {}, `${label}: adapter load`);
+        assert.equal(a.s.snapshot()[E], examsRaw, `${label}: E na load`);
+        assert.equal(P in a.s.snapshot(), false, `${label}: P na load`);
+        a.api.persist(STATE);
+        const snap = a.s.snapshot();
+        assert.equal(snap[E], examsRaw, `${label}: E na persist`);
+        assert.equal(JSON.stringify(JSON.parse(snap[LANDS]).lands.it.exams), examsRaw, `${label}: lands.it.exams na persist`);
+        assert.deepEqual(JSON.parse(snap[LANDS]).lands.it.progress, STATE, `${label}: progress na persist`);
+    }
+});
+test('failed (BL-074): twee oude sleutels (P verwijderd, E gezet) worden in één run teruggedraaid als topo-lands-v1 niet te schrijven is', () => {
+    const raw = LANDS_EXAMS['ongeldige progress en geldige exams'], init = {...BASE, [P]: '{bad', [E]: '{"schema":2}', [LANDS]: raw};
+    const out = run(init, (op, key) => { if (op === 'set' && key === LANDS) throw Error('quota'); });
+    const ops = writeKeys(out.s), failAt = ops.indexOf(`set ${LANDS}`);
+    assert.ok(ops.indexOf(`remove ${P}`) >= 0 && ops.indexOf(`remove ${P}`) < failAt, `P in deze run echt verwijderd: ${ops}`);
+    assert.ok(ops.indexOf(`set ${E}`) >= 0 && ops.indexOf(`set ${E}`) < failAt, `E in deze run echt gezet: ${ops}`);
+    assert.equal(out.result.status, 'failed');
+    assert.equal(out.after[P], '{bad', 'P byte-gelijk');
+    assert.equal(out.after[E], '{"schema":2}', 'E byte-gelijk');
+    assert.equal(out.after[LANDS], raw, 'topo-lands-v1 byte-gelijk');
+    assert.deepEqual(out.after, {...init, [PREV]: vorige(raw, {[P]: '{bad', [E]: '{"schema":2}'})}, 'alleen de bewaarsleutel blijft');
 });
