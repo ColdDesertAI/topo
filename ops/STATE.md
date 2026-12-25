@@ -1,6 +1,6 @@
 # STATE — huidige stand
 
-Bijgewerkt: 25 december 2026, bouwer (**BL-072 gemerged (#153, 24-12); BL-073a gemerged (#154, 25-12); BL-073b eval r1 PASS, PR volgt**; M1 gesloten 17-12; BL-071 gemerged). Historie: `RUNLOG.md`. Max. 60 regels, overschrijven.
+Bijgewerkt: 25 december 2026, bouwer (**BL-072 gemerged (#153, 24-12); BL-073a gemerged (#154, 25-12); BL-073b gemerged (#155, 25-12); BL-074 eval r1 FAIL → r2 PASS, PR volgt**; M1 gesloten 17-12; BL-071 gemerged). Historie: `RUNLOG.md`. Max. 60 regels, overschrijven.
 
 ## Nu
 **BL-073b gemerged (#155, 25-12); eerder gebouwd, heropend en afgebouwd:** regie schrapte H3 (`.mapTools>strong` blijft, kaarthoogte). 36 nieuwe patches, `ALL_PATCHES` 61, slot, artefact -2890 B (= B, verklaard). npm test 150/150, test:artifact (2x30 + 70), les.test 57/57 (3x), Chromium 44 paren byte-gelijk release/land en release/release, smoke groen, release-sha256 `28669e7a...` ongewijzigd, mutaties M1-M16 gevangen (M10 na aanscherpen R14; M11 equivalent, P2). WebKit niet getest. Zie `ops/reports/BL-073b.md`.

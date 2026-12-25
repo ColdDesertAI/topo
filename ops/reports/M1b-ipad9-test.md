@@ -43,7 +43,7 @@ Schrijf bij elke stap de getallen op die staan. "Teller" is `x / 24` op Reis, "r
 | # | Wat Dennis doet | Verwacht | Antwoord |
 |---|---|---|---|
 | 1 | Instellingen van de iPad → Algemeen → Info: welke iPadOS-versie? | n.v.t. | versie |
-| 2 | Open **R**. Staat er nog voortgang van december? Noteer eerst de teller en de regels. Als Nino vraagt "Hoe mag ik je noemen?": tik op **Start meteen**. Speel dan bij **Oefenen** (Namen schrijven) 3 vragen goed en doe één korte toets (Toets: Eilanden, Namen schrijven). Noteer daarna teller, Dagdoel en regels. | teller +3, regels +1 | ja/nee + teller en regels (vóór en na) |
+| 2 | Open **R**. Staat er nog voortgang van december? Noteer eerst de teller en de regels. Als Nino vraagt "Hoe mag ik je noemen?": tik op **Start meteen**. Vul daarna bij Instellingen → Naam en favoriete pizza een naam in en onthoud die. Speel dan bij **Oefenen** (Namen schrijven) 3 vragen goed en doe één korte toets (Toets: tik eerst op **Alles** zodat alles uit staat, dan op **Eilanden**; Namen schrijven). Noteer daarna teller, Dagdoel en regels. | teller +3, regels +1 | ja/nee + teller en regels (vóór en na) |
 | 3 | Open **L** in hetzelfde tabblad (alleen het adres aanpassen). Zelfde teller en zelfde regels als aan het eind van stap 2? Vraagt Nino niet opnieuw hoe je heet? | zelfde getallen; Nino vraagt niets | ja/nee + teller en regels |
 | 4 | Speel in **L** 3 vragen aanwijzen en 3 namen schrijven en doe één korte toets. Draai de iPad één keer (liggend/staand) en weer terug. Werkt alles, en zijn teller en regels nog dezelfde? | teller +6, regels +1; bij 8 goede antwoorden een pizzafeest: tik op **Verder** | ja/nee + teller en regels |
 | 5 | Herlaad **L**. Sluit Safari via de app-wisselaar en open **L** opnieuw. Zijn teller en regels nog dezelfde als na stap 4? | zelfde getallen als na stap 4 | ja/nee + teller en regels |
@@ -93,3 +93,6 @@ Droog gelopen op 25-12 in Chromium (1080x810, echte klikken op menu, knoppen, St
 |---|---|---|---|
 | uit L | | | |
 | uit R | | | |
+
+
+_Aanvulling regie 25-12 (eval r2 P2-1): controleer de ingevulde naam uit stap 2 ook in stap 3, 10 en 11 via Instellingen → Naam en favoriete pizza; alleen dan bewijst die iets over het profiel._
