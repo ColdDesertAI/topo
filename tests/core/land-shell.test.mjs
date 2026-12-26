@@ -134,3 +134,14 @@ test('BL-083: de uitvoer bevat geen Italiaanse vlag, geen Italiaanse stempelnaam
 test('BL-083: de Italiaanse shell na de kandidaatkern verandert niet door de nieuwe patches (alleen Franse patches)', () => {
   for (const n of ['P-camera-herpas', 'V-vlag', 'C-conceptlabel', 'N-schoolfoto']) { const r = record.find(x => x.name === n); assert.ok(candidate.includes(r.from), `${n}: from staat 1x in de Italiaanse bron`); assert.ok(!candidate.includes(r.to) || r.to.length < 80, `${n}: to staat niet in de Italiaanse bron`); }
 });
+
+test('BL-083 W en R: patches, rivierdikte-regels en Reis-stijl staan in de bouw, alleen Frans', () => {
+  const names = record.map(r => r.name);
+  for (const n of ['W-rivierdikte', 'R-reis-omgeving', 'R-terrein']) assert.ok(names.includes(n), n);
+  const css = record.find(r => r.name === 'P-reis-paneel').to;
+  for (const stuk of ['svg[data-rivieren="dun"] path.lineTarget:not(.activeTarget){stroke-width:3.2px!important}', 'svg[data-rivieren="dik"] path.lineTarget:not(.activeTarget){stroke-width:4.8px!important}', 'path.lineTarget.activeTarget{stroke-width:9px!important}', 'stroke-width:2.5px!important', 'path.lineTarget:not(.v3Hit){clip-path:url(#v3m-italyClip)}', 'use[href$="lakeGeometry"]']) assert.ok(css.includes(stuk), stuk);
+  // de dikte volgt het hoofdstuk (kind: river uit de data), nooit de vraag
+  const w = record.find(r => r.name === 'W-rivierdikte').to;
+  assert.ok(w.includes("i.kind === 'river'") && !w.includes('state.current'), 'dikte uit de data, niet uit de huidige vraag');
+  assert.ok(!candidate.includes('BL-083 W') && !candidate.includes('data-rivieren'), 'de Italiaanse bron bevat de Franse regels niet');
+});

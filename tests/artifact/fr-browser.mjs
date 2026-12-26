@@ -608,6 +608,136 @@ if (want('stempels')) {
     }
 }
 
+// Naar de hoofdstukpagina van de Reis: terug naar het overzicht, rij aantikken (smal scherm: daarna 'Verder').
+const reisHoofdstuk = async (p, title) => {
+    await p.evaluate(() => { state.route.active = null; TOPO_V3.go('reis'); }); await p.waitForTimeout(400);
+    const back = p.locator('.v3Back').first(); if (await back.count() && await back.isVisible()) { await back.click({timeout: 3000}).catch(() => {}); await p.waitForTimeout(500); }
+    await p.locator('button', {hasText: title}).first().click({timeout: 5000}).catch(() => {}); await p.waitForTimeout(500);
+    const go = p.locator('.v3BarGo').first(); if (await go.count() && await go.isVisible()) { await go.click({timeout: 3000}).catch(() => {}); }
+    await p.waitForTimeout(900);
+    return p.evaluate(() => document.querySelector('.v3Reis')?.dataset.reisPage || null);
+};
+// ---- BL-083 W (crit. 11): rivieren in verhouding ----
+// Dikte hangt van het hoofdstuk af (3,2 zonder rivieren, 4,8 met), de gevraagde rivier is 9 en violet, het tikvlak blijft 44.
+const RIV = sel => {
+    const svg = document.querySelector(sel); if (!svg) return null;
+    const lum = c => { const q = c.match(/[\d.]+/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * q[0] + .7152 * q[1] + .0722 * q[2]; };
+    const land = svg.querySelector('path.italy'), fill = land ? getComputedStyle(land).fill : null;
+    const lines = [...svg.querySelectorAll('path.lineTarget')].map(e => { const cs = getComputedStyle(e); return {w: parseFloat(cs.strokeWidth), stroke: cs.stroke, active: e.classList.contains('activeTarget'), op: +cs.opacity}; });
+    const hits = [...svg.querySelectorAll('path[data-hit-id]')].map(e => parseFloat(getComputedStyle(e).strokeWidth));
+    const asked = (typeof state !== 'undefined' && state.current) ? state.current.id : null;
+    const ratio = (c1, c2) => { const a = lum(c1), b = lum(c2); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); };
+    return {mode: svg.dataset.rivieren || null, lines, hits, fill, contrast: fill && lines.filter(l => !l.active).length ? Math.min(...lines.filter(l => !l.active).map(l => ratio(l.stroke, fill))) : null, asked, n: lines.length};
+};
+if (want('rivieren')) {
+    for (const [w, h] of SIZES) {
+        const p = await lesOpen(w, h, true);
+        const chapters = await p.evaluate(() => TopoCore.lands.fr.CHAPTERS.map(c => ({id: c.id, title: c.title, ids: c.itemIds, rivers: c.itemIds.some(id => (ITEMS.find(i => i.id === id) || {}).kind === 'river')})));
+        const bad = [], seen = [];
+        const want_ = (r, exp, tag) => {
+            if (!r) { bad.push(tag + ': geen kaart'); return; }
+            const non = r.lines.filter(l => !l.active), act = r.lines.filter(l => l.active);
+            if (r.n !== 6 || r.hits.length !== 6) bad.push(`${tag}: ${r.n} rivieren, ${r.hits.length} tikvlakken`);
+            if (!non.every(l => Math.abs(l.w - exp) <= .1)) bad.push(`${tag}: dikte ${non.map(l => l.w).join('/')} verwacht ${exp}`);
+            if (!act.every(l => Math.abs(l.w - 9) <= .1)) bad.push(`${tag}: gevraagd ${act.map(l => l.w).join('/')} verwacht 9`);
+            if (!r.hits.every(x => x === 44)) bad.push(`${tag}: tikvlak ${r.hits.join('/')}`);
+        };
+        let contrastMin = 99;
+        // 1. Elk hoofdstuk, Ontdekken (live kaart): dikte volgt het hoofdstuk.
+        for (const c of chapters) {
+            await lesBegin(p, c.id, 'discover'); await stable(p);
+            for (let n = 0; n < Math.min(c.ids.length, 3); n++) {
+                const r = await p.evaluate(RIV, 'svg#map'); want_(r, c.rivers ? 4.8 : 3.2, `${c.id} ontdekken #${n + 1}`); seen.push(r && r.mode);
+                if (r && r.contrast) contrastMin = Math.min(contrastMin, r.contrast);
+                if (c.rivers && r) { const a = r.lines.filter(l => l.active); if (r.asked && c.ids.includes(r.asked) && a.length !== 1) bad.push(`${c.id} #${n + 1}: gevraagde rivier niet 9/violet (${a.length} actief)`); if (a.length === 1 && !/rgb\(118, 85, 235\)/.test(a[0].stroke)) bad.push(`${c.id}: gevraagde rivier niet violet (${a[0].stroke})`); }
+                await nextBtn(p, /Bekeken/).click({timeout: 5000}); await stable(p);
+            }
+        }
+        check(bad.length === 0, `crit 11: ${w}x${h} elk hoofdstuk (Ontdekken): 3,2 / 4,8 / 9, tikvlak 44 (${bad.length ? bad.slice(0, 4).join(' | ') : seen.length + ' metingen'})`);
+        check(contrastMin >= 3, `crit 11: ${w}x${h} rivierkleur >= 3:1 op het land (${contrastMin.toFixed(2)}:1)`);
+        // 2. Gemengd aanwijzen (alle 44): voor elke vraag dezelfde dikte (4,8), de gevraagde 9; alle 6 aan te tikken.
+        bad.length = 0;
+        await dismiss(p); await p.evaluate(() => { state.route.active = null; TOPO_V3.go('oefenen'); TOPO_V3.shell.practice('point', 'all'); }); await stable(p);
+        const ids = new Set(); let tikbaar = 0;
+        for (let n = 0; n < 44; n++) {
+            await stable(p); const r = await p.evaluate(RIV, 'svg#map'); if (r && r.asked) ids.add(r.asked);
+            want_(r, 4.8, `gemengd #${n + 1} (${r && r.asked})`);
+            if (n < 43) { await p.evaluate(() => grade(true, state.current)); await p.waitForTimeout(120); await dismiss(p); await nextBtn(p, NEXT).click({timeout: 5000}); }
+        }
+        check(bad.length === 0 && ids.size === 44, `crit 11: ${w}x${h} gemengd aanwijzen: ${ids.size}/44 vragen, dikte gelijk (${bad.length ? bad.slice(0, 3).join(' | ') : 'ok'})`);
+        const klik = await p.evaluate(() => { const svg = document.querySelector('svg#map'), out = []; for (const e of svg.querySelectorAll('path[data-hit-id]')) { const L = e.getTotalLength(), id = e.getAttribute('data-hit-id'); let ok = false, wie = '-'; for (let k = 1; k <= 9 && !ok; k++) { const q = e.getPointAtLength(L * k / 10), c = new DOMPoint(q.x, q.y).matrixTransform(e.getScreenCTM()); const t = document.elementsFromPoint(c.x, c.y).find(x => x.closest('svg#map')); wie = t ? t.tagName + '.' + (t.getAttribute('class') || '') : '-'; ok = !!t && t.getAttribute('data-hit-id') === id; } out.push([id, ok, 0, 0, wie]); } return out; }); // een tikpunt op de rivier waar het bovenste element het eigen tikvlak is (negen steekproeven)
+        check(klik.length === 6 && klik.every(x => x[1]), `crit 11: ${w}x${h} alle 6 rivieren aan te tikken (${klik.filter(x => x[1]).length}/6${klik.filter(x => !x[1]).map(x => ' ' + x.slice(0, 5).join(':')).join('')})`);
+        // 3. Reis: dikte per gekozen hoofdstuk op de Reis-kaart.
+        bad.length = 0;
+        for (const [k, c] of chapters.entries()) {
+            await reisHoofdstuk(p, c.title);
+            const r = await p.evaluate(RIV, 'svg.v3LandmarkMap'); want_(r, c.rivers ? 4.8 : 3.2, `reis ${c.id}`);
+        }
+        check(bad.length === 0, `crit 11: ${w}x${h} Reis-kaart per hoofdstuk: 3,2 / 4,8 (${bad.length ? bad.slice(0, 3).join(' | ') : '11 hoofdstukken'})`);
+        check(p.errs.length === 0, `crit 11: ${w}x${h} geen fouten ${JSON.stringify(p.errs.slice(0, 3))}`);
+        await p.context().close();
+    }
+}
+
+// ---- BL-083 R (crit. 12): Reis is rustig ----
+const REISMETING = () => {
+    const svg = document.querySelector('svg.v3LandmarkMap'); if (!svg) return null;
+    const cs = e => getComputedStyle(e), d = {...svg.dataset};
+    const land = svg.querySelector('path.italy'), isle = svg.querySelector('path.v3Isle'), base = svg.querySelector('path.v3IsleBase');
+    const coast = e => e ? {stroke: cs(e).stroke, w: parseFloat(cs(e).strokeWidth), so: +cs(e).strokeOpacity, fill: cs(e).fill, hit: e.classList.contains('v3Hit')} : null;
+    const vis = e => cs(e).display !== 'none' && cs(e).visibility !== 'hidden';
+    const lijnen = [];
+    const strokeVisible = e => { const c = cs(e); return vis(e) && c.stroke !== 'none' && parseFloat(c.strokeWidth) > 0 && +c.strokeOpacity > 0.02 && +c.opacity > 0.02 && !(e.closest('g') && e.closest('g').style.display === 'none'); };
+    for (const e of svg.querySelectorAll('.contextLand,.country:not(.v3Isle)')) if (strokeVisible(e)) lijnen.push('buurlijn ' + (e.id || e.getAttribute('class')));
+    for (const e of svg.querySelectorAll('.v3Neighbours path')) if (strokeVisible(e)) lijnen.push('buurlijn silhouet');
+    for (const e of svg.querySelectorAll('path.water')) if (strokeVisible(e)) lijnen.push('zeelijn ' + e.getAttribute('data-id'));
+    for (const e of svg.querySelectorAll('path.zone:not(.v3Hit)')) if (strokeVisible(e) || +cs(e).fillOpacity > .02) lijnen.push('streeklijn ' + e.getAttribute('data-id'));
+    for (const e of svg.querySelectorAll('.contextRivers')) if (vis(e)) lijnen.push('buitenlandse rivier');
+    for (const e of svg.querySelectorAll('[id$="lakeGeometry"],use[href$="lakeGeometry"]')) if (vis(e)) lijnen.push('meer ' + (e.id || 'use'));
+    const rivieren = [...svg.querySelectorAll('path.lineTarget')].map(e => ({id: e.getAttribute('data-id'), hit: e.classList.contains('v3Hit'), clip: cs(e).clipPath}));
+    return {d, land: coast(land), isle: coast(isle), base: base ? {display: cs(base).display, filter: base.getAttribute('filter')} : null, lijnen, rivieren, pins: svg.querySelectorAll('.v3Pin').length, markers: svg.querySelectorAll('.v3Marker').length, kleurIsle: isle ? cs(isle).fill : null};
+};
+if (want('reis')) {
+    for (const [w, h] of SIZES) {
+        const p = await lesOpen(w, h, true);
+        const chapters = await p.evaluate(() => TopoCore.lands.fr.CHAPTERS.map(c => ({id: c.id, title: c.title, ids: c.itemIds, city: c.itemIds[0].startsWith('city')})));
+        const OM = await p.evaluate(() => TopoCore.lands.fr.manifest && TopoCore.lands.fr.manifest.kaartdata ? TopoCore.lands.fr.manifest.kaartdata.omgeving : null).catch(() => null);
+        const bad = [], pages = [];
+        const rows = [];
+        await p.evaluate(() => { state.route.active = null; TOPO_V3.go('reis'); }); await p.waitForTimeout(600);
+        if (await p.locator('.v3Back').first().isVisible().catch(() => false)) { await p.locator('.v3Back').first().click().catch(() => {}); await p.waitForTimeout(600); }
+        rows.push(['overzicht', await p.evaluate(REISMETING)]);
+        if (SHOTS) await p.screenshot({path: `${SHOTS}/BL-083-reis-${w}x${h}.jpg`, type: 'jpeg', quality: 70});
+        for (const c of chapters) { const pg = await reisHoofdstuk(p, c.title); rows.push([c.id, await p.evaluate(REISMETING), pg]); }
+        for (const [id, r, pg] of rows) {
+            if (!r) { bad.push(id + ': geen Reis-kaart'); continue; }
+            if (id !== 'overzicht' && pg !== 'hoofdstuk') bad.push(`${id}: hoofdstukpagina niet bereikt (${pg})`);
+            const c = chapters.find(x => x.id === id), om = r.d.omgeving === '1';
+            if (!(r.land && r.land.stroke === 'rgb(255, 255, 255)' && Math.abs(r.land.w - 2.5) < .05 && r.land.so > .98)) bad.push(`${id}: kustrand Frankrijk ${JSON.stringify(r.land)}`);
+            if (!(r.isle && (r.isle.hit || (r.isle.stroke === 'rgb(255, 255, 255)' && Math.abs(r.isle.w - 2.5) < .05)))) bad.push(`${id}: kustrand Corsica ${JSON.stringify(r.isle)}`);
+            if (!(r.base && r.base.display !== 'none' && /url\(#v3m-isleShadow\)/.test(r.base.filter || ''))) bad.push(`${id}: schaduw ontbreekt`);
+            if (r.land && r.isle && !r.isle.hit && r.land.fill !== r.isle.fill) bad.push(`${id}: Corsica andere vulling (${r.isle.fill} / ${r.land.fill})`);
+            if (!om) {
+                if (r.lijnen.length) bad.push(`${id}: ${r.lijnen.length} lijnen buiten Frankrijk (${r.lijnen.slice(0, 2).join(', ')})`);
+                const los = r.rivieren.filter(v => !v.hit && v.clip === 'none'); if (los.length) bad.push(`${id}: ${los.length} rivier(en) niet bij Frankrijk afgeknipt`);
+                const heel = r.rivieren.filter(v => v.hit && v.clip !== 'none'); if (heel.length) bad.push(`${id}: eigen rivier afgeknipt (${heel.map(v => v.id).join(',')})`);
+            }
+            if (id === 'rivers' && !(r.rivieren.find(v => v.id === 'water-maas') || {}).hit) bad.push('rivers: Maas niet als eigen rivier heel');
+            if (id === 'mountains' && !(r.rivieren.find(v => v.id === 'water-rijn') || {}).hit) bad.push('mountains: Rijn niet als eigen rivier heel');
+            if (id !== 'overzicht') { const exp = c.city ? c.ids.length : 0; if (r.pins !== exp) bad.push(`${id}: ${r.pins} pennen, verwacht ${exp}`); }
+            if (id === 'overzicht' && r.pins !== 0) bad.push(`overzicht: ${r.pins} pennen`);
+            pages.push(id);
+        }
+        const omg = rows.filter(([, r]) => r && r.d.omgeving === '1').map(([id]) => id);
+        check(bad.length === 0, `crit 12: ${w}x${h} Reis en ${rows.length - 1} hoofdstukpagina's: kustrand 2,5 wit, schaduw, Corsica zelfde vulling, 0 lijnen buiten Frankrijk, Maas en Rijn heel, pennen (${bad.length ? bad.slice(0, 5).join(' | ') : pages.length + ' pagina\'s; omgeving: ' + omg.join(', ')})`);
+        const OMG = JSON.parse(readFileSync(new URL('../../src/lands/fr/boek.json', import.meta.url), 'utf8')).kaartdata.omgeving;
+        check(omg.slice().sort().join() === OMG.slice().sort().join(), `crit 12: ${w}x${h} alleen de hoofdstukken uit kaartdata.omgeving tonen hun omgeving (${omg.join(', ')}; manifest ${OMG.join(', ')})`);
+        if (SHOTS) { await reisHoofdstuk(p, chapters[0].title); await p.screenshot({path: `${SHOTS}/BL-083-reis-hoofdstuk1-${w}x${h}.jpg`, type: 'jpeg', quality: 70}); }
+        check(p.errs.length === 0, `crit 12: ${w}x${h} geen fouten ${JSON.stringify(p.errs.slice(0, 3))}`);
+        await p.context().close();
+    }
+}
+
 // ---- crit. 12: laadtijd en bytes ----
 if (PERF) {
     const time = async path => {

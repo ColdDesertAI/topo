@@ -180,7 +180,8 @@ export function landPatches({manifest, base, readText = defaultRead, readBytes =
   edit('F-omgeving', REIS, 'MARGIN=.14,OMGEVING=[', ']', [["OMGEVING=['countries','seas']", `OMGEVING=${js(T.kaartdata.omgeving)}`]]);
 
   // ── R: reliëf uit ──────────────────────────────────────────────────────────────────────────────────────────────
-  wipe('R-terrein', DISCOVERY, "const terrain=make('g',{'data-atlas-decor':'terrain'", "document.getElementById('landLayer'));", '/* BL-080 R-terrein */');
+  // BL-083 R: een lege terreingroep (zonder beeld) in plaats van niets: de Reis-kaart bouwt dan zijn eiland (kustrand, schaduw) en pennen, net als in Italië.
+  wipe('R-terrein', DISCOVERY, "const terrain=make('g',{'data-atlas-decor':'terrain'", "document.getElementById('landLayer'));", "const terrain=make('g',{'data-atlas-decor':'terrain','aria-hidden':'true','pointer-events':'none',class:'atlasTerrain'},null);map.insertBefore(terrain,document.getElementById('landLayer'));/* BL-083 R-terrein */");
   sub('R-reis-stijl', REIS, 'relief:true,view:', 'relief:false,view:');
   wipe('R-reis-schakelaar', REIS, " function renderSwitch(){", " sw.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.relief===String(ui.relief))));\n }", ' function renderSwitch(){/* BL-080 R-reis-schakelaar */}');
   sub('R-oefenen', SHELLJS, "oefMap.dataset.relief='on'", "oefMap.dataset.relief='off'");
@@ -296,16 +297,56 @@ ${discover}
  /* Muis, zijpaneel: het zoomblokje ligt onder de kaart in plaats van over Corsica, de Middellandse Zee en Italie. */
  body.v3Les:not([data-focus-mode=true]) .routeLessonLayout .mapTools .atlasZoom{position:absolute;right:14px;bottom:-70px;width:max-content;flex-direction:row;flex-wrap:nowrap}
 }`;
+  // BL-083 W (rivierdikte) en R (Reis-stijl): CSS. De dikte volgt data-rivieren (zie W-rivierdikte), het Reis-beeld data-omgeving.
+  const FR_REIS_CSS = `/* BL-083 W: rivieren in verhouding tot de kaart (kaarteenheden); het tikvlak [data-hit-id] blijft 44 */
+svg[data-rivieren="dun"] path.lineTarget:not(.activeTarget){stroke-width:3.2px!important}
+svg[data-rivieren="dik"] path.lineTarget:not(.activeTarget){stroke-width:4.8px!important}
+svg[data-rivieren] path.lineTarget:not(.activeTarget){stroke:#1b6f9c}
+svg[data-rivieren] path.lineTarget.activeTarget{stroke-width:9px!important}
+/* BL-083 R: Reis-stijl, alleen op de Reis-kaart */
+.v3Map.v3LandmarkMap[data-relief="off"] :is(.italy,.v3Isle){stroke:#fff!important;stroke-opacity:1!important;stroke-width:2.5px!important;vector-effect:non-scaling-stroke}
+.v3Map.v3LandmarkMap[data-relief="off"] :is(.italy,.v3Isle:not(.v3Hit)){fill:#efcd93!important;fill-opacity:1!important}
+.v3Map.v3LandmarkMap[data-omgeving="0"] :is(.contextLand,.country:not(.v3Isle)){stroke-opacity:0!important}
+.v3Map.v3LandmarkMap[data-omgeving="0"] .v3Neighbours path{stroke:none!important;fill-rule:nonzero!important}
+.v3Map.v3LandmarkMap[data-omgeving="0"] path.water{stroke:none!important}
+.v3Map.v3LandmarkMap[data-omgeving="0"] path.zone:not(.v3Hit){stroke:none!important;fill-opacity:0!important}
+.v3Map.v3LandmarkMap[data-omgeving="0"] :is(.contextRivers,[id$="lakeGeometry"],use[href$="lakeGeometry"]){display:none!important}
+.v3Map.v3LandmarkMap[data-omgeving="0"] path.lineTarget:not(.v3Hit){clip-path:url(#v3m-italyClip)}`;
   // BL-083 C: het conceptlabel (alleen bij status draft; bij live is het weg zonder codewijziging).
   const draft = m.status === 'draft';
   const CONCEPT = 'Concept: de Franse beelden volgen nog.';
   const FR_CONCEPT_CSS = `.v3Brand .v3Concept{display:inline-block;margin:0;padding:1px 8px;border-radius:999px;background:#fff;color:var(--v3-ink);font:600 13px/18px var(--v3-font);white-space:nowrap;box-shadow:inset 0 0 0 1px rgba(29,37,35,.25)}`;
-  add('P-reis-paneel', MENU1, tail, tail.replace('min-height:48px}', 'min-height:48px;}') + '\n' + FR_PANEL_CSS + '\n' + FR_LESBALK_CSS + (draft ? '\n' + FR_CONCEPT_CSS : ''));
+  add('P-reis-paneel', MENU1, tail, tail.replace('min-height:48px}', 'min-height:48px;}') + '\n' + FR_PANEL_CSS + '\n' + FR_LESBALK_CSS + '\n' + FR_REIS_CSS + (draft ? '\n' + FR_CONCEPT_CSS : ''));
   if (draft) sub('C-conceptlabel', REIS, "brand.append(make('b',null,'Topo'),make('i','v3Flag'));", `const concept=make('span','v3Concept','Concept');concept.title=${js(CONCEPT)};concept.setAttribute('role','note');concept.setAttribute('aria-label',${js(CONCEPT)});brand.append(make('b',null,'Topo'),make('i','v3Flag'),concept);`);
   // BL-083 P: staat het hoofdstuk-zoom (Ontdekken) aan en verandert de kaartruimte (de lage balk komt pas na de eerste passing), dan
   // past de camera het hoofdstuk opnieuw in de nieuwe ruimte. Met toetsenbord open blijft het bestaande gedrag (niet opnieuw passen).
   sub('P-camera-herpas', CAMERA, '   // Keyboard/VisualViewport resize must not refit a chapter or reveal an answer.',
     "   // BL-083: een hoofdstukzoom past opnieuw in de nieuwe ruimte (behalve met het toetsenbord open).\n   if (cameraMode === 'chapter' && document.body.dataset.focusKeyboard !== 'true') { chapter(); return; }");
+  // BL-083 R: de Reis-kaart weet of het hoofdstuk een omgevingshoofdstuk is (dan blijven buurlanden, zeeën en meren zichtbaar).
+  sub('R-reis-omgeving', REIS, 'if(c)mapClone.dataset.chapter=c.id;else delete mapClone.dataset.chapter;',
+    "if(c){mapClone.dataset.chapter=c.id;}else delete mapClone.dataset.chapter;mapClone.dataset.omgeving=(c&&!m1Overview()&&OMGEVING.includes(c.id))?'1':'0';/* BL-083 R */");
+  // BL-083 W: de rivierdikte hangt af van het hoofdstuk (kind: river in de data), nooit van de vraag. Een klein blokje in de camera-module
+  // zet data-rivieren (dun | dik) op de live kaart en op de kaarten van Reis, Oefenen en Toets.
+  sub('W-rivierdikte', CAMERA, 'root.TopoFocusCamera = {',
+    `/* BL-083 W: data-rivieren = dun (hoofdstuk zonder rivieren) of dik (met rivieren, toets, gemengd oefenen). */
+ (function () {
+  const heeft = ids => (ids || []).some(id => { const i = ITEMS.find(x => x.id === id); return !!i && i.kind === 'river'; });
+  const van = key => { const c = ROUTE_CHAPTERS.find(x => x.id === key); return c ? (heeft(c.itemIds) ? 'dik' : 'dun') : 'dik'; };
+  const bepaal = svg => {
+   if (svg.classList.contains('v3ToetsMap')) return 'dik';
+   if (svg.id === 'map') {
+    if (state.mode === 'exam') return 'dik';
+    const a = state.route && state.route.active;
+    return van(a && a.chapterId ? a.chapterId : (document.getElementById('groupSelect') || {}).value);
+   }
+   if (svg.classList.contains('v3LandmarkMap')) return svg.dataset.chapter ? van(svg.dataset.chapter) : 'dun';
+   if (svg.classList.contains('v3OefMap')) return van((document.getElementById('groupSelect') || {}).value);
+   return 'dik';
+  };
+  const bijwerken = () => { try { for (const svg of document.querySelectorAll('svg#map,svg.v3Map')) { const w = bepaal(svg); if (svg.dataset.rivieren !== w) svg.dataset.rivieren = w; } } catch (e) {} };
+  setInterval(bijwerken, 120); document.addEventListener('change', bijwerken, true);
+ })();
+ root.TopoFocusCamera /* BL-083 */ = {`);
   // BL-083 V: de vlagstreep in de kleuren van het land.
   sub('V-vlag', V3('tokens.css'), '--v3-flag:linear-gradient(90deg,#1f8a4c 0 33.3%,#f4f1ea 0 66.6%,#c8382c 0);', '--v3-flag:linear-gradient(90deg,#0055a4 0 33.3%,#f4f1ea 0 66.6%,#ef4135 0);');
   neutraleBeelden();
