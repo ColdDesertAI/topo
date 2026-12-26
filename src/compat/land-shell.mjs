@@ -301,12 +301,13 @@ ${discover}
  ${B}[data-focus-task=point] #focusAnswerSheet #quiz>#ninoGoldHead:not([hidden]) .ninoGoldBadge{flex:0 0 auto;white-space:nowrap}
  ${B}[data-focus-task=point] #focusAnswerSheet #quiz>#ninoGoldHead:not([hidden]) #ninoGoldCount{flex:1 1 0;min-width:0;white-space:normal}
  /* Goudronde bij Namen schrijven: kop boven vraag en invoerveld (drie rijen in dezelfde balk van 132 px), niet eronder. */
- ${B}.ninoGoldRound[data-focus-task=write] #focusAnswerSheet #quiz{grid-template-rows:28px 26px 48px;row-gap:4px}
+ ${B}.ninoGoldRound[data-focus-task=write] #focusAnswerSheet #quiz{grid-template-rows:28px minmax(26px,auto) 48px;row-gap:2px}
+ ${B}.ninoGoldRound[data-focus-task=write] #focusAnswerSheet{padding-top:6px;padding-bottom:6px}
  ${B}.ninoGoldRound[data-focus-task=write] #focusAnswerSheet #quiz>#ninoGoldHead:not([hidden]){grid-column:1;grid-row:1;flex-wrap:nowrap;margin:0;gap:8px}
  ${B}.ninoGoldRound[data-focus-task=write] #focusAnswerSheet #quiz>#ninoGoldHead:not([hidden]) .ninoGoldBadge{flex:0 0 auto;white-space:nowrap}
  ${B}.ninoGoldRound[data-focus-task=write] #focusAnswerSheet #quiz>#ninoGoldHead:not([hidden]) #ninoGoldCount{flex:1 1 0;min-width:0;white-space:normal}
  ${B}.ninoGoldRound[data-focus-task=write] #focusAnswerSheet #quiz>#prompt{grid-area:2/1}
- ${B}.ninoGoldRound[data-focus-task=write] #focusAnswerSheet #quiz>#message{grid-area:2/1/4/2}
+ ${B}.ninoGoldRound[data-focus-task=write] #focusAnswerSheet #quiz>#message{grid-area:2/1;padding:2px 10px;font-size:13px;line-height:16px;max-height:36px}
  ${B}.ninoGoldRound[data-focus-task=write] #focusAnswerSheet #quiz>#inputWrap:not(.hidden){grid-area:3/1}
  ${B}.ninoGoldRound[data-focus-task=write] #focusAnswerSheet #quiz>.buttons{grid-column:2;grid-row:1 / span 3}
  ${B}[data-focus-task=point] #focusAnswerSheet #quiz>#ninoGoldHead:not([hidden]) ~ #prompt{grid-row:2}

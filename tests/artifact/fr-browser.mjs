@@ -407,13 +407,21 @@ const GOLDGEO = () => {
     const box = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
     const hit = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1;
     const parts = [...head.children].filter(vis), others = ['#prompt', '#message', '#inputWrap:not(.hidden)', '.buttons'].map(q => [...sheet.querySelectorAll(q)]).flat().filter(vis);
-    const bad = [], sb = box(sheet);
+    const bad = [], sb = box(sheet), nm = a => a.id || a.className || a.tagName;
     for (const a of parts) {
-        const r = box(a), n = a.id || a.className;
+        const r = box(a), n = nm(a);
         if (r[0] < sb[0] - 1 || r[2] > sb[2] + 1 || r[1] < sb[1] - 1 || r[3] > sb[3] + 1) bad.push(n + ' buiten het blad');
         for (const o of others) if (hit(r, box(o))) bad.push(n + ' over ' + (o.id || o.className));
         if (a.scrollWidth > a.clientWidth + 1) bad.push(n + ' afgekapt');
     }
+    // Alle zichtbare delen van het blad onderling (stand na het antwoord): melding, vraag, invoerveld, Controleer en knoppen, badge en teller.
+    const all = [...parts, ...others, ...['#answer', '#check', '.buttons .button'].map(q => [...sheet.querySelectorAll(q)]).flat().filter(vis)];
+    for (let i = 0; i < all.length; i++) {
+        const a = all[i];
+        if (a.id === 'message') { const r = box(a); if (r[0] < sb[0] - 1 || r[2] > sb[2] + 1 || r[1] < sb[1] - 1 || r[3] > sb[3] + 1) bad.push(nm(a) + ' buiten het blad'); if (a.scrollHeight > a.clientHeight + 1) bad.push(nm(a) + ' afgekapt (hoogte)'); }
+        for (let j = i + 1; j < all.length; j++) { const b = all[j]; if (a.contains(b) || b.contains(a)) continue; if (hit(box(a), box(b))) bad.push(nm(a) + ' over ' + nm(b)); }
+    }
+    const bh = box(sheet); if (sheet.id === 'focusAnswerSheet' && bh[3] - bh[1] > 132.5) bad.push('balk hoger dan 132 px (' + Math.round(bh[3] - bh[1]) + ')');
     return {head: true, bad, parts: parts.length};
 };
 const range = a => a.length ? Math.max(...a) - Math.min(...a) : NaN;
@@ -429,6 +437,7 @@ if (want('les')) {
         if (kinds.includes('aanwijzen')) for (const id of chapters) await lesRun(p, id, 'point', 'goed', rows, 'aanwijzen');
         // Gouden proef (alle hoofdstukken, aanwijzen en schrijven door elkaar) en toets (Alles, Beide, 20 vragen): vrij op elke vraag.
         if (kinds.includes('goud')) for (const id of chapters) await lesRun(p, id, 'gold', 'goed', rows, 'goud');
+        if (kinds.includes('goud')) for (const id of chapters) await lesRun(p, id, 'gold', 'fout', rows, 'goud-fout');
         if (kinds.includes('toets')) {
             await dismiss(p); await p.evaluate(() => { state.route.active = null; TOPO_V3.go('toets'); }); await p.waitForTimeout(600);
             for (const name of ['Beide', '20']) await p.locator('button', {hasText: new RegExp('^' + name + '$')}).first().click({timeout: 4000}).catch(() => {});
@@ -458,6 +467,13 @@ if (want('les')) {
             const g = rows.filter(r => r.tag === 'goud' && r.step === 'vraag'), nw = g.filter(r => r.mode === 'write').length, np = g.filter(r => r.mode === 'point').length;
             check(nw === 44 && np === 44, `crit 5: goud ${w}x${h} ${label}: schrijven en aanwijzen allebei gemeten (aanwijzen ${np}, schrijven ${nw}, verwacht 44 en 44)`);
             check(g.length > 0 && g.every(r => r.goldBad && r.goldBad.length === 0), `crit 5: goud ${w}x${h} ${label}: badge en teller overlappen niets en blijven in het blad (${g.filter(r => !r.goldBad || r.goldBad.length).length} vragen fout${g.find(r => !r.goldBad || r.goldBad.length) ? ' bv. ' + JSON.stringify(g.find(r => !r.goldBad || r.goldBad.length).goldBad) : ''})`);
+        }
+        if (kinds.includes('goud')) {
+            // Stand NA het antwoord (goed en fout): melding, invoerveld, badge, teller en knoppen raken elkaar niet.
+            for (const tg of ['goud', 'goud-fout']) {
+                const na = rows.filter(r => r.tag === tg && r.step !== 'vraag'), nw = na.filter(r => r.mode === 'write').length;
+                check(nw === 44 && na.every(r => r.goldBad && r.goldBad.length === 0), `crit 5: ${tg} ${w}x${h} ${label}: na het antwoord raakt de melding niets (${nw} schrijfvragen, ${na.filter(r => !r.goldBad || r.goldBad.length).length} fout${na.find(r => !r.goldBad || r.goldBad.length) ? ' bv. ' + JSON.stringify(na.find(r => !r.goldBad || r.goldBad.length).goldBad) : ''})`);
+            }
         }
         for (const k of ['goud', 'toets']) if (kinds.includes(k)) { const s = lesSummary(rows, k, touch), q = s.vraag; check(q >= 12 && s.bad.length === 0, `crit 5: ${k} ${w}x${h} ${label}: ${s.n - s.bad.length}/${s.n} metingen vrij over ${q} vragen (aanwijzen en schrijven door elkaar: ${[...new Set(rows.filter(r => r.tag === k).map(r => r.mode))].join('+')})${s.bad.length ? ' bv. ' + JSON.stringify(s.bad.slice(0, 3).map(r => [r.id, r.cur, r.step, r.why, r.expectOk])) : ''}`); }
         for (const tag of Object.keys(tot).filter(t => kinds.includes(t.split('-')[0]))) {
