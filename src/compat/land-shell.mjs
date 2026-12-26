@@ -23,6 +23,23 @@ const NINO_V2 = 'scripts/nino-v2.js', FEEDBACK = 'scripts/nino-feedback.js', EXA
 const BUILDER = 'scripts/build-v3-preview.mjs';
 const esc = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+// Franse panelen (zie P-reis-paneel). Alleen liggend (niet de staande iPad-indeling); 28 px extra onderaan voor de conceptbalk.
+const FR_PANEL_CSS = `/* BL-080 P: Frans paneel onder de kaart */
+@media not all and (orientation:portrait) and (min-width:700px) and (max-width:1023px){
+ .v3Reis[data-menu="1"][data-view=reis]:is([data-reis-page=overzicht],[data-reis-page=hoofdstuk]) .v3Main>.v3MapStage{--v3-fit-bottom:190px;--v3-fit-right:0px}
+ .v3Reis[data-menu="1"][data-view=reis][data-reis-page=overzicht] .v3Main>.v3Panel{grid-column:3/5!important;grid-row:1/-1!important;align-self:end!important;justify-self:stretch!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"kick act" "head act";align-items:end;column-gap:24px;margin:0 28px 56px 28px!important}
+ .v3Reis[data-menu="1"][data-view=reis][data-reis-page=overzicht] .v3Panel .v3CardKicker{grid-area:kick;margin:0 0 6px!important}
+ .v3Reis[data-menu="1"][data-view=reis][data-reis-page=overzicht] .v3Panel .v3CardHead{grid-area:head;gap:10px}
+ .v3Reis[data-menu="1"][data-view=reis][data-reis-page=overzicht] .v3Panel :is(.v3Actions,.v3Locked){grid-area:act;margin:0!important;align-self:center}
+ .v3Reis[data-menu="1"][data-view=reis]:is([data-reis-page=overzicht],[data-reis-page=hoofdstuk]) .v3Panel .v3CardTitle{font-size:40px}
+ .v3Reis[data-menu="1"][data-view=reis][data-reis-page=hoofdstuk]{grid-template-rows:auto minmax(0,1fr) auto auto}
+ .v3Reis[data-menu="1"][data-reis-page=hoofdstuk] .v3Panel .v3CardKicker{grid-column:3/5;grid-row:3;align-self:end;justify-self:start;margin:0 0 6px 28px!important}
+ .v3Reis[data-menu="1"][data-reis-page=hoofdstuk] .v3Panel .v3CardHead{grid-column:3/5;grid-row:4;justify-self:start;max-width:calc(100% - 260px);margin:0 0 56px 28px;gap:10px}
+ .v3Reis[data-menu="1"][data-reis-page=hoofdstuk] .v3Panel :is(.v3Actions,.v3Locked){grid-column:3/5;grid-row:3/5;justify-self:end;align-self:end;width:auto!important;margin:0 28px 56px 0!important}
+ .v3Reis[data-menu="1"][data-reis-page=hoofdstuk] .v3Panel .v3Locked{padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.9);color:#2a2440}
+}
+.v3Reis[data-menu="1"]:is([data-view=reis],[data-view=voortgang]) .v3Rows .v3Name{font-size:16px}`;
+
 export function landPatches({manifest, base, readText = defaultRead}) {
   const m = JSON.parse(readText(manifest)), b = JSON.parse(readText(base));
   must(m.build && m.build.base === base, `build.base van ${manifest} is niet ${base}`);
@@ -233,6 +250,16 @@ export function landPatches({manifest, base, readText = defaultRead}) {
 
   // ── B: schoolblad (het blad is dat van Italië; terug in BL-081) ────────────────────────────────────────────────
   wipe('B-knoppen', SCHOOLBLAD3, "// Key S: not while typing", 'V.render();update();', '/* BL-080 B-knoppen */V.render();');
+  // ── P: panelen (BL-080 herstel, regie 26-12): een liggende kaart (1000 × 796) krijgt geen paneel eroverheen ──────────────────
+  // Reis: titel, stappen en knop staan onder de kaart in plaats van ernaast; de kaart past in de ruimte erboven (--v3-fit-bottom
+  // vast uit de CSS, --v3-fit-right weg). Aanwijzen: de compacte balk van BL-046 (alleen < 1280 px bij Italië) geldt op elke breedte,
+  // dus de kaart eindigt boven de balk. Staand (iPad, 700-1023 px) blijft zoals het is. Alleen Frankrijk: Italië krijgt deze patches niet.
+  sub('P-reis-reserve', REIS, 'const reserve=()=>{const over=', "const reserve=()=>{if(!PORTRAIT.matches){stage.style.removeProperty('--v3-fit-right');stage.style.removeProperty('--v3-fit-bottom');return;}const over=");
+  const MENU1 = V3('menu1.css');
+  const MEDIA = '@media (max-width:1279.98px){\n body.v3Les[data-v3-menu="1"][data-focus-shell=true][data-focus-task=point]{--aw-h:104px}';
+  sub('P-aanwijzen-balk', MENU1, MEDIA, MEDIA.replace('(max-width:1279.98px)', '(min-width:0px)'));
+  const tail = cut(' body.v3Les[data-v3-menu="1"][data-focus-shell=true][data-focus-task=point] #focusAnswerSheet .buttons .button{width:100%;min-height:48px}', '\n}', MENU1);
+  add('P-reis-paneel', MENU1, tail, tail.replace('min-height:48px}', 'min-height:48px;}') + '\n' + FR_PANEL_CSS);
   return patches;
 }
 

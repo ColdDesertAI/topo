@@ -768,5 +768,26 @@
   "fromSha256": "92521d2eb69d354bcf1f59f53c232efe4994d12f7dc852eabe75941c7d21c9b1",
   "toSha256": "9e94fb5f11a802eb4c08929c129f30b96d6b855d9b3020ac5ff3ee83ec944dc7",
   "fromBytes": 933
+ },
+ {
+  "n": 111,
+  "name": "P-reis-reserve",
+  "fromSha256": "4cdf5736bcbca3004dde1ca61635b54f78577dfeb70d4a63161ba32c5b0f0311",
+  "toSha256": "404e0839ca892eb9fe49a5b7225cc4427255d7b2167b74fc03beaeb6ebd43dac",
+  "fromBytes": 30
+ },
+ {
+  "n": 112,
+  "name": "P-aanwijzen-balk",
+  "fromSha256": "ed75261a9a301d51a17c18cec74227aa295a6b739d26573b3371729c6decddf8",
+  "toSha256": "e9c3696ccb91636fd101028f6ea78903d4b4dd0195b6031af7597a4d6c67a5f7",
+  "fromBytes": 119
+ },
+ {
+  "n": 113,
+  "name": "P-reis-paneel",
+  "fromSha256": "a2ab46b3dab55d8b23a97712f15129acab8bc990ede1002963b1376ee1b1e8fc",
+  "toSha256": "3e3b127a9651e7ddf594568224e5ae19d7a83bad8a9051916dac1dbad5532ee0",
+  "fromBytes": 140
  }
 ]

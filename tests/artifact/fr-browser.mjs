@@ -25,6 +25,7 @@ async function open(path, w, h, touch = true) {
     const p = await ctx.newPage(); p.errs = [];
     p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') p.errs.push(m.text()); });
     await p.goto('file://' + path); await p.waitForFunction(() => document.documentElement.classList.contains('v3Ready'));
+    if (process.env.FR_INJECT_CSS) await p.addStyleTag({content: readFileSync(process.env.FR_INJECT_CSS, 'utf8')}); // alleen voor mutatiebewijzen
     await p.waitForTimeout(500); return p;
 }
 const settle = p => p.waitForTimeout(450);
@@ -91,38 +92,91 @@ const PAT = /Itali|Rom[ea]\b|Vatica|Sicili|Sardi|Sardeg|Napels|Napoli|Veneti|Ven
     await p.context().close();
 }
 
-// ---- crit. 10: kader ----
+// ---- crit. 10: kader en panelen (herstel BL-080 r2: F1-F4) ----
+// Meting op ECHTE elementen: de panelen (alles wat op de pagina getekend wordt buiten de kaart, of #focusAnswerSheet bij Aanwijzen)
+// worden uit de DOM verzameld. Vindt de meting geen enkel paneelelement (of niet de verwachte), dan is de toets rood: een meting die
+// niets vindt telt niet als groen. Land: steekproef van het Franse land (isPointInFill); plekken: alle puntitems en de hoofdstukpennen.
 const SIZES = [[1080, 810], [810, 1080], [1440, 900]];
+const MAX_LAND = 0.02;
+const MEASURE = () => {
+    const vw = innerWidth, vh = innerHeight;
+    const visible = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0.05; };
+    const alpha = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return 0; const q = m[1].split(',').map(Number); return q.length > 3 ? q[3] : 1; };
+    const svg = [...document.querySelectorAll('svg#map,svg.v3Map')].filter(e => e.getBoundingClientRect().width > 200).sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0];
+    const rects = [], sheet = document.querySelector('#focusAnswerSheet');
+    const les = document.body.classList.contains('v3Les');
+    if (les && sheet && visible(sheet)) { const r = sheet.getBoundingClientRect(); rects.push({n: '#focusAnswerSheet', l: r.left, t: r.top, r: r.right, b: r.bottom}); }
+    else if (!les) {
+        const reis = document.querySelector('.v3Reis');
+        for (const e of reis ? reis.querySelectorAll('*') : []) {
+            if (e.closest('svg') || (e.closest('.v3MapStage') && !e.closest('.v3MapTools')) || !visible(e)) continue;
+            const r = e.getBoundingClientRect(); if (r.width * r.height > .4 * vw * vh) continue;
+            const cs = getComputedStyle(e), own = [...e.childNodes].some(c => c.nodeType === 3 && c.textContent.trim());
+            if (own || e.classList.contains('v3Locked') || alpha(cs.backgroundColor) > .05 || cs.backgroundImage !== 'none' || /^(IMG|BUTTON|INPUT|CANVAS)$/.test(e.tagName)) rects.push({n: e.tagName.toLowerCase() + '.' + [...e.classList].join('.'), l: r.left, t: r.top, r: r.right, b: r.bottom});
+        }
+    }
+    const covered = (x, y) => rects.find(q => x >= q.l - 3 && x <= q.r + 3 && y >= q.t - 3 && y <= q.b + 3);
+    const out = {rects: rects.map(q => q.n), nRects: rects.length, svg: !!svg};
+    if (!svg) return out;
+    const ctm = svg.getScreenCTM(), inv = ctm.inverse(), sr = svg.getBoundingClientRect();
+    const land = [...svg.querySelectorAll('.italy')].map(n => ({n, m: n.getScreenCTM().inverse().multiply(ctm)}));
+    let total = 0, cov = 0;
+    for (let x = Math.max(0, sr.left); x <= Math.min(vw, sr.right); x += 6) for (let y = Math.max(0, sr.top); y <= Math.min(vh, sr.bottom); y += 6) {
+        const p = new DOMPoint(x, y).matrixTransform(inv);
+        if (!land.some(({n, m}) => { try { return n.isPointInFill(new DOMPoint(p.x, p.y).matrixTransform(m)); } catch (e) { return false; } })) continue;
+        total++; if (covered(x, y)) cov++;
+    }
+    out.landSamples = total; out.landShare = total ? cov / total : NaN;
+    const bad = [];
+    for (const i of ITEMS) if (i.px != null && !i.shape) {
+        const q = new DOMPoint(i.px, i.py).matrixTransform(ctm);
+        if (q.x < 0 || q.y < 0 || q.x > vw || q.y > vh) { bad.push(i.id + ' buiten beeld'); continue; }
+        const c = covered(q.x, q.y); if (c) bad.push(i.id + ' onder ' + c.n);
+    }
+    for (const m of document.querySelectorAll('.v3Marker')) { const r = m.getBoundingClientRect(); if (!r.width) continue; const c = covered(r.left + r.width / 2, r.top + r.height / 2); if (c) bad.push('pin ' + (m.textContent || '').trim() + ' onder ' + c.n); }
+    out.bad = bad;
+    // kaartvak en verhouding (Aanwijzen) en punten binnen het vak
+    const vb = svg.viewBox.baseVal;
+    out.mapW = sr.width; out.mapH = sr.height; out.ratio = sr.width / sr.height; out.vb = [vb.width, vb.height];
+    out.inside = ITEMS.filter(i => i.kind === 'city').map(i => new DOMPoint(i.px, i.py).matrixTransform(ctm)).every(q => q.x >= sr.left - 1 && q.x <= sr.right + 1 && q.y >= sr.top - 1 && q.y <= sr.bottom + 1);
+    out.freeShare = Math.max(sr.width / vw, sr.height / vh); out.sw = document.documentElement.scrollWidth; out.cw = document.documentElement.clientWidth;
+    // F1: afgekapte tekst (ellipsis) in de lijsten
+    out.cut = [...document.querySelectorAll('.v3Name,.v3VgName,.v3CardTitle,.v3Row *')].filter(e => visible(e) && getComputedStyle(e).textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth).map(e => (e.textContent || '').trim().slice(0, 40));
+    return out;
+};
 const frames = {};
 for (const [w, h] of SIZES) {
     const p = await open(frPath, w, h);
-    const route = await p.evaluate(() => TopoCore.lands.fr.CHAPTERS.map(c => c.id));
-    const shot = async name => { if (SHOTS) await p.screenshot({path: `${SHOTS}/BL-080-${name}-${w}x${h}.jpg`, type: 'jpeg', quality: 70}); };
-    const measure = (name) => p.evaluate(() => {
-        const svgs = [...document.querySelectorAll('svg#map,svg.v3Map')].filter(e => e.getBoundingClientRect().width > 200);
-        const svg = svgs.sort((a, b) => b.getBoundingClientRect().width * b.getBoundingClientRect().height - a.getBoundingClientRect().width * a.getBoundingClientRect().height)[0];
-        if (!svg) return {mapW: 0, mapH: 0, ratio: NaN, vb: [1, 1], inside: false, panelOverlap: 0, freeShare: 0, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth};
-        const m = svg.getBoundingClientRect(); const vb = svg.viewBox.baseVal;
-        const pts = ITEMS.filter(i => i.kind === 'city' || i.px != null && !i.shape).map(i => new DOMPoint(i.px, i.py).matrixTransform(svg.getScreenCTM()));
-        const inside = pts.every(q => q.x >= m.left - 1 && q.x <= m.right + 1 && q.y >= m.top - 1 && q.y <= m.bottom + 1);
-        const panel = [...document.querySelectorAll('#stagePanel,.questionPanel,#question,.lessonPanel,.routePanel')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect());
-        const ov = r => Math.max(0, Math.min(r.right, m.right) - Math.max(r.left, m.left)) * Math.max(0, Math.min(r.bottom, m.bottom) - Math.max(r.top, m.top));
-        const free = {w: innerWidth, h: innerHeight};
-        return {mapW: m.width, mapH: m.height, ratio: m.width / m.height, vb: [vb.width, vb.height], inside, panelOverlap: panel.map(ov).reduce((a, b) => a + b, 0), freeShare: Math.max(m.width / free.w, m.height / free.h), sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth};
-    });
-    const set = async (name, fn, arg) => { await p.evaluate(fn, arg); await settle(p); const r = await measure(name); frames[`${name}@${w}x${h}`] = r; await shot(name); return r; };
-    await set('reis', () => TOPO_V3.go('reis'));
-    for (const i of [1, 6, 9]) { const id = route[i]; await set('hoofdstuk' + i, id => { TOPO_V3.go('reis'); TOPO_V3.ui.selected = id; TOPO_V3.ui.page = 'hoofdstuk'; TOPO_V3.render(); }, id); }
+    const [route, titles] = await p.evaluate(() => [TopoCore.lands.fr.CHAPTERS.map(c => c.id), TopoCore.lands.fr.CHAPTERS.map(c => c.title || c.name || '')]);
+    const shot = async name => { if (SHOTS) await p.screenshot({path: `${SHOTS}/BL-080-${name}-${w}x${h}-v2.jpg`, type: 'jpeg', quality: 70}); };
+    const set = async (name, fn, arg, expect) => {
+        await p.evaluate(fn, arg); await settle(p); await p.waitForTimeout(450);
+        const r = await p.evaluate(MEASURE); r.expect = expect; frames[`${name}@${w}x${h}`] = r; await shot(name); return r;
+    };
+    // F4: hoofdstuk 1, 6 en 9 = route[0], route[5], route[8]; de pagina moet de titel van dat hoofdstuk tonen
+    await set('reis', () => TOPO_V3.go('reis'), undefined, null);
+    for (const n of [1, 6, 9]) {
+        await set('hoofdstuk' + n, id => { TOPO_V3.go('reis'); TOPO_V3.ui.selected = id; TOPO_V3.ui.page = 'hoofdstuk'; TOPO_V3.render(); }, route[n - 1], {n, id: route[n - 1]});
+        frames[`hoofdstuk${n}@${w}x${h}`].title = await p.evaluate(() => (document.querySelector('.v3CardKicker')?.textContent || '').trim() + ' | ' + (document.querySelector('.v3CardTitle')?.textContent || '').replace(/\s+/g, ' ').trim());
+        frames[`hoofdstuk${n}@${w}x${h}`].selected = await p.evaluate(() => TOPO_V3.ui.selected);
+    }
     await p.evaluate(ids => { for (const id of ids) TopoRoute.record(state.route, id).stage = 2; persist(); }, route);
-    await set('aanwijzen', () => startRouteLesson('city1', 'point'));
-    await set('voortgang', () => TOPO_V3.go('voortgang'));
+    await set('aanwijzen', () => startRouteLesson('city1', 'point'), undefined, null);
+    await set('aanwijzen-goed', () => { grade(true, state.current); }, undefined, null);
+    await set('voortgang', () => TOPO_V3.go('voortgang'), undefined, null);
     for (const [k, r] of Object.entries(frames).filter(([k]) => k.endsWith(`@${w}x${h}`))) {
-        const nm = k.split('@')[0];
+        const nm = k.split('@')[0], kaart = nm === 'reis' || nm.startsWith('hoofdstuk') || nm.startsWith('aanwijzen');
         if (nm === 'aanwijzen') check(Math.abs(r.ratio / (1000 / 796.4) - 1) <= 0.01, `crit 10: ${k} verhouding ${r.ratio.toFixed(3)} (verwacht ${(1000 / 796.4).toFixed(3)} +-1%)`);
-        if (['reis', 'aanwijzen'].includes(nm) || nm.startsWith('hoofdstuk')) {
-            check(r.inside, `crit 10: ${k} alle 44... punten binnen het kaartvak`);
-            if (nm === 'aanwijzen') check(r.panelOverlap < 4, `crit 10: ${k} paneel bedekt de kaart voor ${Math.round(r.panelOverlap)} px2`);
+        if (kaart) {
+            const wantSheet = nm.startsWith('aanwijzen');
+            check(r.svg && r.nRects > 0 && r.landSamples > 100, `crit 10: ${k} de meting vindt kaart (${r.svg}), paneelelementen (${r.nRects}) en land (${r.landSamples} punten)`);
+            check(wantSheet ? r.rects.includes('#focusAnswerSheet') : r.rects.some(x => /v3cardtitle/i.test(x)) && r.rects.some(x => /^button\.v3Btn\.primary|v3Locked/.test(x)), `crit 10: ${k} meting vond het echte paneel (${r.rects.filter(x => /v3CardTitle|primary|v3Locked|focusAnswerSheet/.test(x)).join(' ') || 'NIETS'})`);
+            check(r.bad && r.bad.length === 0, `crit 10: ${k} 0 plekken bedekt door een paneel of buiten beeld (${JSON.stringify(r.bad)})`);
+            check(r.landShare <= MAX_LAND, `crit 10: ${k} paneel bedekt ${(r.landShare * 100).toFixed(1)}% van het land (max ${MAX_LAND * 100}%)`);
+            if (r.expect) check(String(r.selected) === r.expect.id && new RegExp('(^|\\D)' + r.expect.n + '\\b').test(r.title), `F4: ${k} toont hoofdstuk ${r.expect.n} (${r.title}; gekozen ${r.selected})`);
+            if (nm === 'reis' || nm.startsWith('hoofdstuk') || nm === 'aanwijzen') check(r.inside, `crit 10: ${k} alle steden binnen het kaartvak`);
         }
+        if (nm === 'reis' || nm === 'voortgang') check(r.cut.length === 0, `F1/UI: ${k} geen afgekapte namen (${JSON.stringify(r.cut)})`);
         check(r.sw <= r.cw, `UI: ${k} geen horizontale scroll (${r.sw}/${r.cw})`);
     }
     await p.context().close();

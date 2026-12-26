@@ -57,6 +57,14 @@ test('een teken in een to maakt het slot rood', () => {
   assert.notEqual(mutated, lock[10].toSha256);
 });
 
+test('BL-080 herstel: de paneel-patches (P) staan erin en alleen in de Franse shell', () => {
+  const names = record.map(r => r.name);
+  for (const n of ['P-reis-reserve', 'P-aanwijzen-balk', 'P-reis-paneel']) assert.ok(names.includes(n), n);
+  const css = record.find(r => r.name === 'P-reis-paneel').to;
+  assert.ok(css.includes('--v3-fit-bottom:190px') && css.includes('.v3Rows .v3Name{font-size:16px}'));
+  assert.ok(!candidate.includes('BL-080 P:'), 'de Italiaanse bron bevat de Franse paneelregels niet');
+});
+
 test('de uitvoer bevat geen Italiaanse kaart-id\'s, reliëf of landmarks meer (steekproef; de browsertest doet de rest)', () => {
   const kaal = result.replace(/data:[a-z/+-]+;base64,[A-Za-z0-9+/=]+/g, 'DATAURI');
   assert.ok(!kaal.includes('topo-italie-v3'), 'geen topo-italie-v3');
