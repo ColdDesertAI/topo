@@ -9,8 +9,10 @@ const require = createRequire(import.meta.url);
 const {chromium} = require('playwright');
 const args = process.argv.slice(2);
 const flag = n => { const i = args.indexOf(n); return i < 0 ? null : args[i + 1]; };
-const [frPath, itPath] = args.filter(a => !a.startsWith('--') && a !== flag('--shots')).map(p => resolve(p));
-if (!frPath || !itPath) { console.error('gebruik: node tests/artifact/fr-browser.mjs <fr.html> <it.html> [--shots <map>] [--perf]'); process.exit(2); }
+const [frPath, itPath] = args.filter(a => !a.startsWith('--') && a !== flag('--shots') && a !== flag('--only')).map(p => resolve(p));
+// BL-083: --only <lijst> draait alleen de genoemde onderdelen (les, concept, stempels, rivieren, reis); zonder lijst alles.
+const ONLY = (flag('--only') || '').split(',').filter(Boolean), want = k => !ONLY.length || ONLY.includes(k);
+if (!frPath || !itPath) { console.error('gebruik: node tests/artifact/fr-browser.mjs <fr.html> <it.html> [--shots <map>] [--perf] [--only les,concept,...]'); process.exit(2); }
 const SHOTS = flag('--shots'); if (SHOTS) mkdirSync(SHOTS, {recursive: true});
 const PERF = args.includes('--perf');
 const fails = [], notes = [];
@@ -30,6 +32,8 @@ async function open(path, w, h, touch = true) {
 }
 const settle = p => p.waitForTimeout(450);
 
+const SIZES = [[1080, 810], [810, 1080], [1440, 900]];
+if (!ONLY.length || ONLY.includes('basis')) {
 // ---- crit. 8: bestand ----
 {
     const html = readFileSync(frPath, 'utf8');
@@ -96,7 +100,6 @@ const PAT = /Itali|Rom[ea]\b|Vatica|Sicili|Sardi|Sardeg|Napels|Napoli|Veneti|Ven
 // Meting op ECHTE elementen: de panelen (alles wat op de pagina getekend wordt buiten de kaart, of #focusAnswerSheet bij Aanwijzen)
 // worden uit de DOM verzameld. Vindt de meting geen enkel paneelelement (of niet de verwachte), dan is de toets rood: een meting die
 // niets vindt telt niet als groen. Land: steekproef van het Franse land (isPointInFill); plekken: alle puntitems en de hoofdstukpennen.
-const SIZES = [[1080, 810], [810, 1080], [1440, 900]];
 const MAX_LAND = 0.02;
 const MEASURE = () => {
     const vw = innerWidth, vh = innerHeight;
@@ -248,6 +251,276 @@ for (const [w, h] of [[1080, 810], [810, 1080]]) {
     };
     const [a, b] = [await small(frPath), await small(itPath)];
     check(a <= b, `UI: elementen met tekst < 13 px: Frankrijk ${a}, Italie ${b} (niets nieuws)`);
+}
+
+}
+// ---- BL-083: lessen (crit. 3, 4, 5, 15) ----
+// "Vrij" (contract): op het moment dat de vraag echt op het scherm staat geldt voor een punt: het midden en 8 punten op 12 px eromheen;
+// voor een vlak of rivier: >= 95% van minstens 30 steekproefpunten in de vorm (binnen de kaart). Al die punten liggen in de zichtbare
+// kaartruimte en het bovenste element daar hoort bij de kaart. Het vak van elk zichtbaar paneel telt mee, ook met pointer-events:none.
+// Vindt de meting geen paneel, geen kaart of niet de verwachte vraag, dan is ze rood.
+const FREE = () => {
+    const vw = innerWidth, vh = innerHeight;
+    const visible = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0.05; };
+    const alpha = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return 0; const q = m[1].split(',').map(Number); return q.length > 3 ? q[3] : 1; };
+    const out = {cur: state.mode === 'learn' ? (groupItems()[state.lessonIndex] || {}).id : state.current && state.current.id, panels: [], n: 0, free: 0, why: [], ok: false};
+    const svg = document.querySelector('svg#map'), area = svg && svg.closest('.mapArea');
+    if (!svg || !area || !visible(area)) { out.why.push('geen kaart'); return out; }
+    const ar = area.getBoundingClientRect(), view = {l: Math.max(0, ar.left), t: Math.max(0, ar.top), r: Math.min(vw, ar.right), b: Math.min(vh, ar.bottom)};
+    out.view = [view.l, view.t, view.r, view.b].map(Math.round);
+    const panels = [];
+    for (const e of document.body.querySelectorAll('*')) {
+        if (svg.contains(e) || e.contains(svg) || e.closest('svg') || !visible(e)) continue;
+        const r = e.getBoundingClientRect();
+        if (r.right <= view.l || r.left >= view.r || r.bottom <= view.t || r.top >= view.b || r.width * r.height > .4 * vw * vh) continue;
+        const cs = getComputedStyle(e), own = [...e.childNodes].some(c => c.nodeType === 3 && c.textContent.trim());
+        if (own || alpha(cs.backgroundColor) > .05 || cs.backgroundImage !== 'none' || /^(IMG|BUTTON|INPUT|CANVAS|SELECT)$/.test(e.tagName))
+            panels.push({n: e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + '.' + [...e.classList].join('.'), l: r.left, t: r.top, r: r.right, b: r.bottom});
+    }
+    out.panels = panels.map(q => q.n);
+    for (const sel of ['#focusAnswerSheet', '#focusLearnBar']) {
+        const e = document.querySelector(sel);
+        if (e && visible(e)) {
+            const r = e.getBoundingClientRect(); out.bar = {sel, l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height)};
+            if (!panels.some(q => q.n.includes(sel))) panels.push({n: sel, l: r.left, t: r.top, r: r.right, b: r.bottom});
+        }
+    }
+    const hit = (x, y) => {
+        if (x < view.l || x > view.r || y < view.t || y > view.b) return 'buiten de kaartruimte';
+        const q = panels.find(q => x >= q.l && x <= q.r && y >= q.t && y <= q.b); if (q) return 'onder ' + q.n;
+        const t = document.elementsFromPoint(x, y)[0];
+        if (!t || !(t === svg || svg.contains(t) || t === area || (area.contains(t) && t.contains(svg)))) return 'bedekt door ' + (t ? t.tagName.toLowerCase() + (t.id ? '#' + t.id : '') : 'niets');
+        return null;
+    };
+    const item = out.cur && ITEMS.find(i => i.id === out.cur);
+    if (!item) { out.why.push('geen huidige vraag'); return out; }
+    const ctm = svg.getScreenCTM(), vb = svg.viewBox.baseVal, pts = [];
+    out.scale = ctm.a;
+    const cls = mapFeatureClass(item); out.cls = cls;
+    if (cls === 'point') {
+        const c = new DOMPoint(item.px, item.py).matrixTransform(ctm); pts.push([c.x, c.y]);
+        for (let k = 0; k < 8; k++) pts.push([c.x + 12 * Math.cos(k * Math.PI / 4), c.y + 12 * Math.sin(k * Math.PI / 4)]);
+    } else if (cls === 'river') {
+        const el = svg.querySelector('[data-hit-id="' + item.id + '"]'); if (!el) { out.why.push('geen rivier'); return out; }
+        const L = el.getTotalLength(), m = el.getScreenCTM();
+        for (let k = 0; k <= 80; k++) { const p = el.getPointAtLength(L * k / 80); if (p.x < 0 || p.y < 0 || p.x > vb.width || p.y > vb.height) continue; const q = new DOMPoint(p.x, p.y).matrixTransform(m); pts.push([q.x, q.y]); }
+    } else {
+        const el = elements[item.id]; if (!el) { out.why.push('geen vorm'); return out; }
+        const b = el.getBBox(), m = el.getScreenCTM();
+        for (const g of [24, 40, 64]) {
+            pts.length = 0;
+            for (let i = 0; i <= g; i++) for (let j = 0; j <= g; j++) {
+                const p = new DOMPoint(b.x + b.width * i / g, b.y + b.height * j / g);
+                if (p.x < 0 || p.y < 0 || p.x > vb.width || p.y > vb.height) continue;
+                let inside = false; try { inside = el.isPointInFill(p); } catch (e) {}
+                if (inside) { const q = p.matrixTransform(m); pts.push([q.x, q.y]); }
+            }
+            if (pts.length >= 30) break;
+        }
+    }
+    out.n = pts.length;
+    for (const [x, y] of pts) { const w = hit(x, y); if (!w) out.free++; else if (out.why.length < 3 && !out.why.includes(w)) out.why.push(w); }
+    out.ok = cls === 'point' ? out.n === 9 && out.free === 9 : out.n >= 30 && out.free / out.n >= .95;
+    // Kaartaandeel (crit. 15): zichtbaar kaartoppervlak / scherm, en het deel van de vrije ruimte tussen de lesbalk en de kop dat de kaart vult.
+    const sr = svg.getBoundingClientRect(), vis = Math.max(0, Math.min(sr.right, view.r) - Math.max(sr.left, view.l)) * Math.max(0, Math.min(sr.bottom, view.b) - Math.max(sr.top, view.t));
+    out.mapShare = vis / (vw * vh);
+    out.fillW = Math.min(sr.width, view.r - view.l) / (view.r - view.l); out.fillH = Math.min(sr.height, view.b - view.t) / (view.b - view.t);
+    out.areaRect = [ar.left, ar.top, ar.width, ar.height].map(Math.round);
+    return out;
+};
+const stable = async (p, ms = 140, max = 4000) => {
+    let last = '', same = 0; const t0 = Date.now();
+    while (Date.now() - t0 < max) {
+        const s = await p.evaluate(() => { const m = document.querySelector('svg#map'), a = m && m.closest('.mapArea'), r = m ? m.getBoundingClientRect() : {}, b = document.querySelector('#focusAnswerSheet:not([hidden]),#focusLearnBar:not([hidden])'), q = b ? b.getBoundingClientRect() : {}; return [r.left, r.top, r.width, r.height, a && a.scrollLeft, a && a.scrollTop, q.top, q.height, (state.mode === 'learn' ? (groupItems()[state.lessonIndex] || {}).id : state.current && state.current.id)].map(x => typeof x === 'number' ? Math.round(x) : x).join(); });
+        if (s === last) { if (++same >= 2) return true; } else { same = 0; last = s; }
+        await p.waitForTimeout(ms);
+    }
+    return false;
+};
+const LES_FORMATS = [[1080, 810, true, 'aanraking'], [810, 1080, true, 'aanraking'], [1440, 900, true, 'aanraking'], [1440, 900, false, 'muis']];
+// Alle hoofdstukken behaald. De stempelmeldingen die daardoor komen (een voor een) worden eerst weggeklikt, zodat ze niet midden in een les
+// over de kaart vallen. (Opnieuw laden helpt niet: de bewaarde voortgang wordt bij het laden gecontroleerd en valt dan terug.)
+const lesOpen = async (w, h, touch, path = frPath) => {
+    const p = await open(path, w, h, touch);
+    await p.evaluate(() => { for (const c of TopoCore.lands.fr.CHAPTERS) TopoRoute.record(state.route, c.id).stage = 3; persist(); });
+    for (let k = 0, idle = 0; k < 40 && idle < 3; k++) { await p.waitForTimeout(350); if (await dismiss(p)) idle = 0; else idle++; }
+    return p;
+};
+const lesBegin = (p, id, kind) => p.evaluate(([id, kind]) => { TOPO_V3.go('reis'); state.route.active = null; startRouteLesson(id, kind); const a = state.route.active; return !!a && a.chapterId === id && a.kind === kind; }, [id, kind]);
+const nextBtn = (p, re) => p.getByRole('button', {name: re}).first();
+const NEXT = /Volgende|Bekeken/;
+// Beloningsvensters (pizza, stempel) leggen zich bewust over de kaart: sluit ze met een echte klik voordat de volgende vraag gemeten wordt.
+const dismiss = async p => {
+    // De postmelding ("Post voor jou!") schuift na 4 s zelf weg; wacht daarop (alleen als ze er is).
+    await p.locator('.v3PostCard').first().waitFor({state: 'hidden', timeout: 9000}).catch(() => {});
+    for (let k = 0; k < 10; k++) {
+        const m = p.locator('.earnedMoment:visible').first();
+        if (await m.count()) { await m.getByRole('button', {name: 'Later'}).click({timeout: 3000}).catch(() => {}); await p.waitForTimeout(250); continue; }
+        const d = p.locator('dialog[open], [role=dialog]:not([hidden])').filter({visible: true}).first();
+        if (!await d.count()) return k;
+        const b = d.locator('button:visible').last();
+        if (await b.count()) await b.click({timeout: 3000}).catch(() => {}); else await p.keyboard.press('Escape');
+        await p.waitForTimeout(300);
+    }
+    return 10;
+};
+// Doorloopt één hoofdstuk in één lesvorm; zet de metingen in `rows`. `answer`: null (discover), 'goed' of 'fout'.
+async function lesRun(p, id, kind, answer, rows, tag, shot) {
+    const ch = await p.evaluate(id => TopoCore.lands.fr.CHAPTERS.find(c => c.id === id).itemIds, id);
+    if (!await lesBegin(p, id, kind)) { rows.push({tag, id, kind, step: 'start', ok: false, why: ['les startte niet'], panels: []}); return; }
+    await stable(p);
+    const seen = new Set();
+    for (let n = 0; n < ch.length; n++) {
+        await stable(p); const r = await p.evaluate(FREE); Object.assign(r, {tag, id, kind, step: 'vraag', n_q: n});
+        const name = r.cur && await p.evaluate(c => (ITEMS.find(i => i.id === c) || {}).name, r.cur);
+        const prompt = kind === 'discover' ? await p.evaluate(() => (document.querySelector('#focusAnswerSheet #prompt, #focusLearnBar #learnPrompt, #prompt')?.textContent || '').trim()) : null;
+        r.expectOk = !!r.cur && ch.includes(r.cur) && !seen.has(r.cur) && (kind !== 'discover' || prompt === name);
+        if (r.cur) seen.add(r.cur); rows.push(r);
+        if (shot) await shot(r, n);
+        if (kind === 'discover') { await nextBtn(p, /Bekeken/).click({timeout: 5000}); continue; }
+        const mode = await p.evaluate(() => state.questionMode); r.mode = mode;
+        if (mode === 'write') {
+            const typed = answer === 'goed' ? name : (name === 'Atlantische Oceaan' ? 'Golf van Biskaje' : 'xx'); // fout: de langste melding hoort erbij
+            await p.locator('#answer:visible').fill(typed); await p.locator('#check:visible').click({timeout: 5000});
+        } else await p.evaluate(a => grade(a === 'goed', a === 'goed' ? state.current : ITEMS.find(i => i.id !== state.current.id && mapFeatureClass(i) === 'point')), answer);
+        await p.waitForTimeout(150); await dismiss(p);
+        await stable(p); const r2 = await p.evaluate(FREE); Object.assign(r2, {tag, id, kind, step: answer, mode, n_q: n, expectOk: r2.cur === r.cur});
+        rows.push(r2); if (shot) await shot(r2, n);
+        if (n < ch.length - 1) { await dismiss(p); await nextBtn(p, NEXT).click({timeout: 5000}); }
+    }
+}
+const lesSummary = (rows, tag) => {
+    const sel = rows.filter(r => r.tag === tag), bad = sel.filter(r => !r.ok || !r.expectOk || !(r.bar || r.panels.length));
+    return {n: sel.length, bad, vraag: sel.filter(r => r.step === 'vraag').length};
+};
+const range = a => a.length ? Math.max(...a) - Math.min(...a) : NaN;
+if (want('les')) {
+    const lesAll = {};
+    // FR_LESFMT (indexen) en FR_LESKIND (ontdekken,schrijven,aanwijzen,leren) beperken de run bij het ontwikkelen; zonder env alles.
+    const fmts = (process.env.FR_LESFMT || '0,1,2,3').split(',').map(Number), kinds = (process.env.FR_LESKIND || 'ontdekken,schrijven,aanwijzen,leren').split(',');
+    for (const [w, h, touch, label] of LES_FORMATS.filter((_, i) => fmts.includes(i))) {
+        const p = await lesOpen(w, h, touch), chapters = await p.evaluate(() => TopoCore.lands.fr.CHAPTERS.map(c => c.id)), rows = [];
+        if (kinds.includes('ontdekken')) for (const id of chapters) await lesRun(p, id, 'discover', null, rows, 'ontdekken');
+        if (kinds.includes('schrijven')) for (const id of chapters) await lesRun(p, id, 'write', 'goed', rows, 'schrijven-goed');
+        if (kinds.includes('schrijven')) for (const id of chapters) await lesRun(p, id, 'write', 'fout', rows, 'schrijven-fout');
+        if (kinds.includes('aanwijzen')) for (const id of chapters) await lesRun(p, id, 'point', 'goed', rows, 'aanwijzen');
+        // vrij Leren (Oefenen > Ontdekken): elke plek van een groep
+        if (kinds.includes('leren')) for (const id of chapters) {
+            await p.evaluate(g => { TOPO_V3.go('oefenen'); TOPO_V3.shell.practice('learn', g); }, id); await stable(p);
+            const ids = await p.evaluate(() => groupItems().map(i => i.id)), seen = new Set();
+            for (let n = 0; n < ids.length; n++) {
+                await stable(p); const r = await p.evaluate(FREE); Object.assign(r, {tag: 'leren', id, kind: 'learn', step: 'vraag', n_q: n}); r.expectOk = ids.includes(r.cur) && !seen.has(r.cur); seen.add(r.cur); rows.push(r);
+                await nextBtn(p, /Volgende|Bekeken/).click({timeout: 5000});
+            }
+        }
+        lesAll[label + w] = rows;
+        const tot = {ontdekken: 44, 'schrijven-goed': 88, 'schrijven-fout': 88, aanwijzen: 88, leren: 44};
+        for (const tag of Object.keys(tot).filter(t => kinds.includes(t.split('-')[0]))) {
+            const s = lesSummary(rows, tag), crit = tag === 'ontdekken' || tag === 'leren' ? 'crit 3' : tag.startsWith('schrijven') ? 'crit 4' : 'crit 5';
+            check(s.n === tot[tag] && s.bad.length === 0, `${crit}: ${tag} ${w}x${h} ${label}: ${s.n - s.bad.length}/${tot[tag]} metingen vrij (gemeten ${s.n}; ${s.vraag} vragen)${s.bad.length ? ' bv. ' + JSON.stringify(s.bad.slice(0, 4).map(r => [r.id, r.cur, r.step, r.why, r.expectOk, r.panels.length]) ) : ''}`);
+        }
+        // crit 5: balk op één plek, hoogte en schaal
+        for (const key of ['ontdekken', 'schrijven', 'aanwijzen', 'leren'].filter(k => kinds.includes(k))) {
+            const sel = rows.filter(r => r.tag.startsWith(key) && r.bar);
+            if (!touch) { check(true, `crit 5: ${key} ${label}${w}: muisindeling zonder balk (zijpaneel), niet gemeten`); continue; }
+            const maxH = key === 'schrijven' ? 132 : 104;
+            check(sel.length > 0 && range(sel.map(r => r.bar.t)) <= 1 && range(sel.map(r => r.bar.h)) <= 1 && range(sel.map(r => r.bar.l)) <= 1 && sel[0].bar.h <= maxH, `crit 5: ${key} ${w}x${h}: balk één plaats en hoogte (t ${sel.length ? [Math.min(...sel.map(r => r.bar.t)), Math.max(...sel.map(r => r.bar.t))] : '-'}, h ${sel.length ? [Math.min(...sel.map(r => r.bar.h)), Math.max(...sel.map(r => r.bar.h))] : '-'}, max ${maxH})`);
+            const groups = {}; for (const r of sel) (groups[key === 'ontdekken' || key === 'leren' ? r.id : 'alle'] ||= []).push(r.scale);
+            const worst = Math.max(0, ...Object.values(groups).map(a => (Math.max(...a) - Math.min(...a)) / Math.min(...a)));
+            check(worst <= .005, `crit 5: ${key} ${w}x${h}: kaartschaal gelijk per ${key === 'ontdekken' || key === 'leren' ? 'hoofdstuk' : 'lesvorm'} (max afwijking ${(worst * 100).toFixed(2)}%)`);
+        }
+        // crit 15: kaartaandeel
+        for (const key of ['ontdekken', 'schrijven', 'aanwijzen', 'leren'].filter(k => kinds.includes(k))) {
+            const sel = rows.filter(r => r.tag.startsWith(key) && r.step === 'vraag'); if (!sel.length) continue;
+            const mean = f => sel.reduce((s, r) => s + f(r), 0) / sel.length, fill = Math.min(...sel.map(r => Math.max(r.fillW, r.fillH)));
+            note(`crit 15: ${key} ${w}x${h} ${label}: kaart ${(mean(r => r.mapShare) * 100).toFixed(0)}% van het scherm, vult minstens ${(fill * 100).toFixed(0)}% van de vrije breedte of hoogte`);
+            check(fill >= .9, `crit 15: ${key} ${w}x${h} ${label}: kaart vult >= 90% van de vrije breedte of hoogte (${(fill * 100).toFixed(0)}%)`);
+        }
+        check(p.errs.length === 0, `crit 3-5: ${w}x${h} ${label} geen fouten ${JSON.stringify(p.errs.slice(0, 3))}`);
+        await p.context().close();
+    }
+}
+
+
+// ---- BL-083: conceptlabel snijdt niets af (crit. 6) ----
+// Elk zichtbaar knop- en tekstvak ligt helemaal in beeld of in een vak dat kan scrollen, en niets ligt eroverheen. Het label "Concept"
+// staat in de zijbalk (13 px, >= 4,5:1) en er is geen vaste balk onderaan meer.
+const CUT = () => {
+    const vw = innerWidth, vh = innerHeight, out = {n: 0, cut: [], covered: [], fixed: [], label: null};
+    const visible = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width >= 8 && r.height >= 8 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0.05; };
+    const scrolls = e => { for (let a = e.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) { const cs = getComputedStyle(a); if (/(auto|scroll)/.test(cs.overflowY + cs.overflowX) && (a.scrollHeight > a.clientHeight + 1 || a.scrollWidth > a.clientWidth + 1)) return true; } return false; };
+    const name = e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + ' "' + (e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24) + '"';
+    const dialogOpen = [...document.querySelectorAll('dialog[open]')];
+    for (const e of document.body.querySelectorAll('button,a,input,select,summary,h1,h2,h3,h4,p,span,strong,b,label,li,div')) {
+        if (!visible(e) || e.closest('svg') || e.closest('[aria-hidden=true]') || e.closest('[hidden]')) continue;
+        if (dialogOpen.length && !dialogOpen.some(d => d.contains(e))) continue;
+        const own = [...e.childNodes].some(c => c.nodeType === 3 && c.textContent.trim()), isBtn = /^(BUTTON|A|INPUT|SELECT|SUMMARY)$/.test(e.tagName);
+        if (!own && !isBtn) continue;
+        const r = e.getBoundingClientRect(); out.n++;
+        const inside = r.left >= -1 && r.top >= -1 && r.right <= vw + 1 && r.bottom <= vh + 1;
+        if (!inside && !scrolls(e)) out.cut.push(name(e) + ` [${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)}]`);
+        // Midden van het zichtbare deel (in beeld én, bij scrollen, binnen de scrollbox) mag niet door iets anders bedekt zijn.
+        const cx = Math.min(Math.max(r.left + r.width / 2, 0), vw - 1), cy = Math.min(Math.max(r.top + r.height / 2, 0), vh - 1);
+        if (inside) { const t = document.elementFromPoint(cx, cy); if (t && t !== e && !e.contains(t) && !t.contains(e)) out.covered.push(name(e) + ' onder ' + name(t)); }
+    }
+    for (const e of document.body.querySelectorAll('*')) {
+        const cs = getComputedStyle(e); if (!/^(fixed|sticky)$/.test(cs.position) || !visible(e)) continue;
+        const r = e.getBoundingClientRect();
+        if (r.bottom >= vh - 2 && r.width >= .6 * vw && r.height < 120 && !e.matches('#focusAnswerSheet,#focusLearnBar') && (e.textContent || '').trim()) out.fixed.push(name(e));
+    }
+    const l = document.querySelector('.v3Concept');
+    if (l) {
+        const cs = getComputedStyle(l), lum = c => { const q = c.match(/[\d.]+/g).map(Number).slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * q[0] + .7152 * q[1] + .0722 * q[2]; };
+        const bg = (() => { for (let a = l; a; a = a.parentElement) { const c = getComputedStyle(a).backgroundColor; const m = c.match(/[\d.]+/g); if (m && (m.length < 4 || +m[3] > .9)) return c; } return 'rgb(255,255,255)'; })();
+        const hi = Math.max(lum(cs.color), lum(bg)) + .05, lo = Math.min(lum(cs.color), lum(bg)) + .05, r = l.getBoundingClientRect();
+        out.label = {visible: visible(l) || (r.width > 0 && r.height > 0), size: parseFloat(cs.fontSize), contrast: hi / lo, text: l.textContent.trim(), title: l.title, aria: l.getAttribute('aria-label'), box: [r.left, r.top, r.right, r.bottom].map(Math.round)};
+    }
+    return out;
+};
+if (want('concept')) {
+    for (const [w, h] of SIZES) {
+        const p = await lesOpen(w, h, true), chapters = await p.evaluate(() => TopoCore.lands.fr.CHAPTERS.map(c => c.id));
+        const measure = async (name, setup, arg) => {
+            await p.evaluate(setup, arg); await stable(p); await dismiss(p); await p.waitForTimeout(300);
+            const r = await p.evaluate(CUT); r.name = name; return r;
+        };
+        const rows = [];
+        const hoofdstuk = n => { TOPO_V3.go('reis'); TOPO_V3.ui.selected = TopoCore.lands.fr.CHAPTERS[n].id; TOPO_V3.ui.page = 'hoofdstuk'; TOPO_V3.render(); };
+        rows.push(await measure('reis', () => { TOPO_V3.go('reis'); TOPO_V3.ui.page = 'overzicht'; TOPO_V3.render(); }));
+        for (const n of [0, 10]) rows.push(await measure('hoofdstuk' + (n + 1), hoofdstuk, n));
+        for (const id of [chapters[0], chapters[9]]) for (const kind of ['discover', 'point', 'write']) {
+            await lesBegin(p, id, kind); rows.push(await measure(`les-${id}-${kind}`, () => {}));
+            // resultaat: speel de les uit (goed beantwoord), meet het eindscherm
+            if (id === chapters[0]) {
+                const n = await p.evaluate(id => TopoCore.lands.fr.CHAPTERS.find(c => c.id === id).itemIds.length, id);
+                for (let k = 0; k < n + 6; k++) {
+                    const done = await p.evaluate(() => !!state.route.active && state.route.active.done); if (done) break;
+                    await dismiss(p);
+                    if (kind === 'discover') await nextBtn(p, /Bekeken/).click({timeout: 4000}).catch(() => {});
+                    else {
+                        const mode = await p.evaluate(() => state.questionMode);
+                        if (mode === 'write') { const nm = await p.evaluate(() => state.current.name); await p.locator('#answer:visible').fill(nm).catch(() => {}); await p.locator('#check:visible').click({timeout: 4000}).catch(() => {}); } else await p.evaluate(() => grade(true, state.current));
+                        await p.waitForTimeout(150); await dismiss(p); await nextBtn(p, NEXT).click({timeout: 4000}).catch(() => {});
+                    }
+                    await p.waitForTimeout(200);
+                }
+                await dismiss(p); rows.push(await measure(`resultaat-${kind}`, () => {}));
+            }
+        }
+        for (const t of ['oefenen', 'toets', 'rewards', 'voortgang']) rows.push(await measure(t, t => { TOPO_V3.go(t); }, t));
+        await p.evaluate(() => { TOPO_V3.go('oefenen'); TOPO_V3.shell.practice('point', 'city1'); }); await stable(p); rows.push(await measure('oefenen-les', () => {}));
+        const bad = rows.filter(r => r.cut.length || r.covered.length), meting = rows.reduce((s, r) => s + r.n, 0);
+        check(rows.every(r => r.n > 5) && rows.length >= 16, `crit 6: ${w}x${h} ${rows.length} schermen gemeten, ${meting} tekst- en knopvakken (elk scherm > 5)`);
+        for (const r of bad) console.log('   ', r.name, JSON.stringify([...r.cut.slice(0, 3), ...r.covered.slice(0, 3)]));
+        check(bad.length === 0, `crit 6: ${w}x${h} 0 afgesneden of bedekte knop- en tekstvakken (${bad.length} schermen met afwijking: ${bad.map(r => r.name).join(', ')})`);
+        check(rows.every(r => r.fixed.length === 0), `crit 6: ${w}x${h} 0 vaste balken onderaan (${JSON.stringify(rows.flatMap(r => r.fixed).slice(0, 2))})`);
+        const labelRows = rows.filter(r => ['reis', 'hoofdstuk1', 'oefenen', 'rewards', 'voortgang'].includes(r.name));
+        const lbl = labelRows.map(r => r.label);
+        check(lbl.every(Boolean) && lbl.every(l => l.visible && l.size >= 13 && l.contrast >= 4.5 && l.text === 'Concept' && /^Concept: /.test(l.title) && l.aria === l.title), `crit 6: ${w}x${h} label Concept zichtbaar, >= 13 px, >= 4,5:1, met title en toegankelijke tekst (${JSON.stringify(lbl.map(l => l && [l.size, +l.contrast.toFixed(1)]))})`);
+        const lesLabel = rows.filter(r => r.name.startsWith('les-')).map(r => r.label);
+        note(`crit 6: ${w}x${h} label in lesschermen: ${lesLabel.filter(Boolean).length}/${lesLabel.length}`);
+        await p.context().close();
+    }
 }
 
 // ---- crit. 12: laadtijd en bytes ----
