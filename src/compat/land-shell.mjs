@@ -294,8 +294,21 @@ ${discover}
  ${B}[data-focus-task=learn]{--lb-h:72px}
  ${B}[data-focus-task=learn] .mapArea.atlasViewport{margin-bottom:calc(var(--lb-h) - 16px)!important}
  ${B}[data-focus-task=learn] #focusLearnBar{box-sizing:border-box;height:var(--lb-h);min-height:var(--lb-h)}
+ /* Toets en Oefenen: een lange groepsnaam ('Eiland en gebergten') breekt af op een spatie in plaats van uit de knop te lopen. */
+ .v3Reis[data-menu="1"] :is(.v3OefPanel,.v3ToetsSetup) .v3Chip{white-space:normal!important;line-height:1.15;text-align:center}
  /* Goudronde bij Aanwijzen: kop (badge en teller) op een regel, vraag en antwoord in dezelfde cel; zo blijft de balk laag en vrij van plekken. */
- ${B}[data-focus-task=point] #focusAnswerSheet #quiz>#ninoGoldHead:not([hidden]){grid-column:1;grid-row:1;flex-wrap:nowrap;margin:0 0 4px;gap:8px;white-space:nowrap}
+ ${B}[data-focus-task=point] #focusAnswerSheet #quiz>#ninoGoldHead:not([hidden]){grid-column:1;grid-row:1;flex-wrap:nowrap;margin:0 0 4px;gap:8px}
+ ${B}[data-focus-task=point] #focusAnswerSheet #quiz>#ninoGoldHead:not([hidden]) .ninoGoldBadge{flex:0 0 auto;white-space:nowrap}
+ ${B}[data-focus-task=point] #focusAnswerSheet #quiz>#ninoGoldHead:not([hidden]) #ninoGoldCount{flex:1 1 0;min-width:0;white-space:normal}
+ /* Goudronde bij Namen schrijven: kop boven vraag en invoerveld (drie rijen in dezelfde balk van 132 px), niet eronder. */
+ ${B}.ninoGoldRound[data-focus-task=write] #focusAnswerSheet #quiz{grid-template-rows:28px 26px 48px;row-gap:4px}
+ ${B}.ninoGoldRound[data-focus-task=write] #focusAnswerSheet #quiz>#ninoGoldHead:not([hidden]){grid-column:1;grid-row:1;flex-wrap:nowrap;margin:0;gap:8px}
+ ${B}.ninoGoldRound[data-focus-task=write] #focusAnswerSheet #quiz>#ninoGoldHead:not([hidden]) .ninoGoldBadge{flex:0 0 auto;white-space:nowrap}
+ ${B}.ninoGoldRound[data-focus-task=write] #focusAnswerSheet #quiz>#ninoGoldHead:not([hidden]) #ninoGoldCount{flex:1 1 0;min-width:0;white-space:normal}
+ ${B}.ninoGoldRound[data-focus-task=write] #focusAnswerSheet #quiz>#prompt{grid-area:2/1}
+ ${B}.ninoGoldRound[data-focus-task=write] #focusAnswerSheet #quiz>#message{grid-area:2/1/4/2}
+ ${B}.ninoGoldRound[data-focus-task=write] #focusAnswerSheet #quiz>#inputWrap:not(.hidden){grid-area:3/1}
+ ${B}.ninoGoldRound[data-focus-task=write] #focusAnswerSheet #quiz>.buttons{grid-column:2;grid-row:1 / span 3}
  ${B}[data-focus-task=point] #focusAnswerSheet #quiz>#ninoGoldHead:not([hidden]) ~ #prompt{grid-row:2}
  ${B}[data-focus-task=point] #focusAnswerSheet #quiz>#ninoGoldHead:not([hidden]) ~ #message{grid-row:2;margin:0}
  ${B}[data-focus-task=point][data-focus-answered=true] #focusAnswerSheet #quiz>#ninoGoldHead:not([hidden]) ~ #prompt{visibility:hidden}

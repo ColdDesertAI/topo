@@ -370,12 +370,17 @@ async function lesRun(p, id, kind, answer, rows, tag, shot) {
     if (!await lesBegin(p, id, kind)) { rows.push({tag, id, kind, step: 'start', ok: false, why: ['les startte niet'], panels: []}); return; }
     await stable(p);
     const seen = new Set();
-    for (let n = 0; n < ch.length; n++) {
+    const total = kind === 'gold' ? ch.length * 2 : ch.length; // goud: elke plek twee keer, aanwijzen en schrijven
+    for (let n = 0; n < total; n++) {
+        // Na zes vragen (pizzameter) staat er een pauzescherm; 'Volgende ronde' zet dezelfde ronde voort.
+        for (let k = 0; k < 3; k++) { const pb = p.getByRole('button', {name: /Volgende ronde/}).first(); if (await pb.count() && await pb.isVisible()) { await pb.click({timeout: 4000}); await p.waitForTimeout(600); } else break; }
         await stable(p); const r = await p.evaluate(FREE); Object.assign(r, {tag, id, kind, step: 'vraag', n_q: n});
+        if (kind === 'gold') r.goldBad = (await p.evaluate(GOLDGEO)).bad;
         const name = r.cur && await p.evaluate(c => (ITEMS.find(i => i.id === c) || {}).name, r.cur);
         const prompt = kind === 'discover' ? await p.evaluate(() => (document.querySelector('#focusAnswerSheet #prompt, #focusLearnBar #learnPrompt, #prompt')?.textContent || '').trim()) : null;
-        r.expectOk = !!r.cur && ch.includes(r.cur) && !seen.has(r.cur) && (kind !== 'discover' || prompt === name);
-        if (r.cur) seen.add(r.cur); rows.push(r);
+        const mode0 = kind === 'gold' ? await p.evaluate(() => state.questionMode) : '', key = r.cur + ':' + mode0;
+        r.expectOk = !!r.cur && ch.includes(r.cur) && !seen.has(key) && (kind !== 'discover' || prompt === name);
+        if (r.cur) seen.add(key); rows.push(r);
         if (shot) await shot(r, n);
         if (kind === 'discover') { await nextBtn(p, /Bekeken/).click({timeout: 5000}); continue; }
         const mode = await p.evaluate(() => state.questionMode); r.mode = mode;
@@ -385,13 +390,31 @@ async function lesRun(p, id, kind, answer, rows, tag, shot) {
         } else await p.evaluate(a => grade(a === 'goed', a === 'goed' ? state.current : ITEMS.find(i => i.id !== state.current.id && mapFeatureClass(i) === 'point')), answer);
         await p.waitForTimeout(150); await dismiss(p);
         await stable(p); const r2 = await p.evaluate(FREE); Object.assign(r2, {tag, id, kind, step: answer, mode, n_q: n, expectOk: r2.cur === r.cur});
+        if (kind === 'gold') r2.goldBad = (await p.evaluate(GOLDGEO)).bad;
         rows.push(r2); if (shot) await shot(r2, n);
-        if (n < ch.length - 1) { await dismiss(p); await nextBtn(p, NEXT).click({timeout: 5000}); }
+        if (n < total - 1) { await dismiss(p); await nextBtn(p, NEXT).click({timeout: 5000}); }
     }
 }
 const lesSummary = (rows, tag, touch = true) => {
-    const sel = rows.filter(r => r.tag === tag), bad = sel.filter(r => !r.ok || !r.expectOk || !(r.bar || r.panels.length || !touch));
+    const sel = rows.filter(r => r.tag === tag), bad = sel.filter(r => !r.ok || !r.expectOk || !(r.bar || r.panels.length || !touch) || (r.goldBad && r.goldBad.length));
     return {n: sel.length, bad, vraag: sel.filter(r => r.step === 'vraag').length};
+};
+// Goudronde: de kop (badge en teller) mag niet onder of over het invoerveld, de vraag, de melding of de knoppen liggen en blijft in het antwoordblad.
+const GOLDGEO = () => {
+    const head = document.querySelector('#ninoGoldHead:not([hidden])'), sheet = head && (head.closest('#focusAnswerSheet') || head.closest('#quiz') || head.parentElement); // muisindeling: geen balk, het zijpaneel (#quiz) is het blad
+    if (!head || !sheet) return {head: false, bad: ['geen goudkop']};
+    const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 1 && r.height > 1 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+    const box = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+    const hit = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1;
+    const parts = [...head.children].filter(vis), others = ['#prompt', '#message', '#inputWrap:not(.hidden)', '.buttons'].map(q => [...sheet.querySelectorAll(q)]).flat().filter(vis);
+    const bad = [], sb = box(sheet);
+    for (const a of parts) {
+        const r = box(a), n = a.id || a.className;
+        if (r[0] < sb[0] - 1 || r[2] > sb[2] + 1 || r[1] < sb[1] - 1 || r[3] > sb[3] + 1) bad.push(n + ' buiten het blad');
+        for (const o of others) if (hit(r, box(o))) bad.push(n + ' over ' + (o.id || o.className));
+        if (a.scrollWidth > a.clientWidth + 1) bad.push(n + ' afgekapt');
+    }
+    return {head: true, bad, parts: parts.length};
 };
 const range = a => a.length ? Math.max(...a) - Math.min(...a) : NaN;
 if (want('les')) {
@@ -430,6 +453,12 @@ if (want('les')) {
         }
         lesAll[label + w] = rows;
         const tot = {ontdekken: 44, 'schrijven-goed': 88, 'schrijven-fout': 88, aanwijzen: 88, leren: 44};
+        // Goud meet beide vormen: 88 vragen (44 plekken x aanwijzen en schrijven), 44 van elk; ontbreekt een vorm of een vraag, dan is dit rood.
+        if (kinds.includes('goud')) {
+            const g = rows.filter(r => r.tag === 'goud' && r.step === 'vraag'), nw = g.filter(r => r.mode === 'write').length, np = g.filter(r => r.mode === 'point').length;
+            check(nw === 44 && np === 44, `crit 5: goud ${w}x${h} ${label}: schrijven en aanwijzen allebei gemeten (aanwijzen ${np}, schrijven ${nw}, verwacht 44 en 44)`);
+            check(g.length > 0 && g.every(r => r.goldBad && r.goldBad.length === 0), `crit 5: goud ${w}x${h} ${label}: badge en teller overlappen niets en blijven in het blad (${g.filter(r => !r.goldBad || r.goldBad.length).length} vragen fout${g.find(r => !r.goldBad || r.goldBad.length) ? ' bv. ' + JSON.stringify(g.find(r => !r.goldBad || r.goldBad.length).goldBad) : ''})`);
+        }
         for (const k of ['goud', 'toets']) if (kinds.includes(k)) { const s = lesSummary(rows, k, touch), q = s.vraag; check(q >= 12 && s.bad.length === 0, `crit 5: ${k} ${w}x${h} ${label}: ${s.n - s.bad.length}/${s.n} metingen vrij over ${q} vragen (aanwijzen en schrijven door elkaar: ${[...new Set(rows.filter(r => r.tag === k).map(r => r.mode))].join('+')})${s.bad.length ? ' bv. ' + JSON.stringify(s.bad.slice(0, 3).map(r => [r.id, r.cur, r.step, r.why, r.expectOk])) : ''}`); }
         for (const tag of Object.keys(tot).filter(t => kinds.includes(t.split('-')[0]))) {
             const s = lesSummary(rows, tag, touch), crit = tag === 'ontdekken' || tag === 'leren' ? 'crit 3' : tag.startsWith('schrijven') ? 'crit 4' : 'crit 5';
@@ -457,6 +486,19 @@ if (want('les')) {
     }
 }
 
+
+// ---- BL-083 F3: geen tekst die uit zijn knop loopt op Toets en Oefenen (3 formaten) ----
+if (want('knoppen')) {
+    for (const [w, h] of SIZES) {
+        const p = await open(frPath, w, h, true);
+        for (const scherm of ['toets', 'oefenen']) {
+            await p.evaluate(sc => { TOPO_V3.go(sc); }, scherm); await p.waitForTimeout(700);
+            const r = await p.evaluate(() => { const all = [...document.querySelectorAll('button,a,.v3Chip')].filter(e => e.offsetParent && e.getBoundingClientRect().width > 8); return {n: all.length, uit: all.filter(e => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map(e => (e.textContent || '').trim().slice(0, 30) + ' ' + e.scrollWidth + '>' + e.clientWidth), eiland: all.filter(e => /^Eiland en gebergten/.test((e.textContent || '').trim())).length}; });
+            check(r.n > 5 && r.uit.length === 0 && (scherm !== 'toets' || r.eiland === 1), `F3: ${scherm} ${w}x${h}: geen tekst buiten zijn knop (${r.n} knoppen; ${r.uit.length ? 'uit de knop: ' + JSON.stringify(r.uit) : 'alle binnen'}; Eiland en gebergten ${r.eiland}x)`);
+        }
+        await p.context().close();
+    }
+}
 
 // ---- BL-083: conceptlabel snijdt niets af (crit. 6) ----
 // Elk zichtbaar knop- en tekstvak ligt helemaal in beeld of in een vak dat kan scrollen, en niets ligt eroverheen. Het label "Concept"
