@@ -37,6 +37,40 @@ export function validateArt(art, {read = defaultRead, readRev = readArtRev} = {}
   return errors;
 }
 
+// R14: zie validateLand.
+function validateBase(m, pack, itemIds, chapters, {read, manifestPath}) {
+  const errors = [], err = message => errors.push({rule: 'R14', message});
+  const base = m.build.base;
+  if (!isStr(base) || base.startsWith('/') || base.split('/').includes('..') || !/^src\/lands\/[a-z0-9-]+\/manifest\.json$/.test(base)) return [{rule: 'R14', message: 'build.base moet het pad van een landmanifest zijn (src/lands/<id>/manifest.json)'}];
+  if (base === manifestPath) return [{rule: 'R14', message: 'build.base mag niet het manifest zelf zijn'}];
+  let bm;
+  try { bm = JSON.parse(String(read(base))); } catch { return [{rule: 'R14', message: `build.base bestaat niet of is geen JSON: ${base}`}]; }
+  if (bm && bm.build && Object.hasOwn(bm.build, 'base')) err('build.base mag niet naar een manifest wijzen dat zelf een build.base heeft');
+  const globals = x => (Array.isArray(x && x.data) ? x.data.map(d => d.global) : []).sort().join(',');
+  if (globals(bm) !== globals(m)) err(`build.base heeft andere data-globals (${globals(bm)}) dan dit manifest (${globals(m)})`);
+  const tekst = pack.TEKST;
+  const dir = (m.modules.find(p => p.endsWith('/tekst.js')) || '').replace(/tekst\.js$/, '');
+  if (!dir) { err('modules bevat geen tekst.js'); return errors; }
+  if (!isPlainObject(tekst)) { err('TEKST ontbreekt'); return errors; }
+  let boek;
+  try { boek = JSON.parse(String(read(dir + 'boek.json'))); } catch { err(`${dir}boek.json is niet leesbaar`); return errors; }
+  for (const k of Object.keys(boek)) if (!Object.hasOwn(tekst, k)) err(`TEKST mist het veld ${k} van boek.json`);
+  const kd = tekst.kaartdata;
+  if (!isPlainObject(kd)) { err('TEKST.kaartdata ontbreekt'); return errors; }
+  const items = new Set(itemIds), chapterIds = new Set((Array.isArray(chapters) ? chapters : []).map(h => h.id));
+  for (const k of ['punten', 'landlaag', 'eilanden']) {
+    if (!Array.isArray(kd[k])) { err(`TEKST.kaartdata.${k} moet een lijst zijn`); continue; }
+    for (const id of kd[k]) if (!items.has(id)) err(`TEKST.kaartdata.${k}: onbekend item ${id}`);
+  }
+  if (!Array.isArray(kd.omgeving)) err('TEKST.kaartdata.omgeving moet een lijst zijn');
+  else for (const id of kd.omgeving) if (!chapterIds.has(id)) err(`TEKST.kaartdata.omgeving: onbekend hoofdstuk ${id}`);
+  if (!isPlainObject(kd.iconen)) err('TEKST.kaartdata.iconen ontbreekt');
+  else for (const id of chapterIds) if (!isStr(kd.iconen[id])) err(`TEKST.kaartdata.iconen: hoofdstuk ${id} heeft geen icoon`);
+  if (isPlainObject(kd.iconen)) for (const id of Object.keys(kd.iconen)) if (!chapterIds.has(id)) err(`TEKST.kaartdata.iconen: onbekend hoofdstuk ${id}`);
+  if (isPlainObject(tekst.ontdekken)) for (const id of Object.keys(tekst.ontdekken)) if (!chapterIds.has(id)) err(`TEKST.ontdekken: onbekend hoofdstuk ${id}`);
+  return errors;
+}
+
 export function validateLand(manifestPath, {read = defaultRead, readRev = readArtRev} = {}) {
   const errors = [];
   const err = (rule, message) => errors.push({rule, message});
@@ -143,6 +177,9 @@ export function validateLand(manifestPath, {read = defaultRead, readRev = readAr
   }
   // R13 (BL-069): optioneel artwork; R1–R12 blijven ongewijzigd.
   if (Object.hasOwn(m, 'art')) errors.push(...validateArt(m.art, {read, readRev}));
+  // R14 (BL-080): is build.base aanwezig, dan bestaat dat manifest, heeft het dezelfde drie data-globals, en heeft TEKST alle velden van boek.json
+  // (BL-079) met alleen bestaande item- en hoofdstuk-id's.
+  if (Object.hasOwn(m.build, 'base')) errors.push(...validateBase(m, pack, ids, chapters, {read, manifestPath}));
   return errors;
 }
 

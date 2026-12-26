@@ -133,3 +133,32 @@ test('R12 STORAGE: bestaat, drie verschillende niet-lege sleutels, backup.app en
   assert.deepEqual(edit('backup: { app', 'backupx: { app'), ['R12']);
   assert.deepEqual(rules(run({manifest: m => { m.modules = m.modules.filter(p => p !== STORAGE); return m; }})), ['R12']);
 });
+
+// BL-080 R14: build.base. Eigen helper op het Franse manifest (het Italiaanse heeft geen build.base).
+const FR = 'src/lands/fr/manifest.json';
+const fr = JSON.parse(real(FR).toString('utf8'));
+function runFr({manifest = x => x, files = {}} = {}) {
+  const m = manifest(structuredClone(fr));
+  const read = path => {
+    if (path === 'm.json') return JSON.stringify(m);
+    if (path in files) { const v = typeof files[path] === 'function' ? files[path](real(path).toString('utf8')) : files[path]; if (v === null) throw new Error('ENOENT'); return v; }
+    return real(path);
+  };
+  return validateLand('m.json', {read});
+}
+test('R14 het echte Franse manifest met build.base is geldig; het Italiaanse heeft er geen', () => {
+  assert.deepEqual(runFr(), []);
+  assert.equal(base.build.base, undefined);
+});
+test('R14 negatieve gevallen: base ontbreekt, ander pad, twee niveaus, ander data-stel, TEKST mist een veld, onbekende id\'s', () => {
+  const r14 = errors => { assert.ok(errors.length > 0, 'verwacht een fout'); return rules(errors); };
+  assert.deepEqual(r14(runFr({manifest: m => { m.build.base = 'src/lands/xx/manifest.json'; return m; }})), ['R14'], 'base bestaat niet');
+  assert.deepEqual(r14(runFr({manifest: m => { m.build.base = '../it/manifest.json'; return m; }})), ['R14'], 'pad met ..');
+  assert.deepEqual(r14(runFr({manifest: m => { m.build.base = 5; return m; }})), ['R14'], 'geen string');
+  assert.deepEqual(r14(runFr({manifest: m => { m.build.base = 'm.json'; return m; }})), ['R14'], 'het manifest zelf of een pad buiten src/lands');
+  assert.deepEqual(r14(runFr({manifest: m => { m.build.base = FR; return m; }})), ['R14'], 'base met zelf een build.base');
+  assert.deepEqual(r14(runFr({files: {'src/lands/it/manifest.json': s => s.replace('"global": "CONTEXT_LAND"', '"global": "ANDERS"')}})), ['R14'], 'andere data-globals');
+  assert.deepEqual(r14(runFr({files: {'src/lands/fr/boek.json': s => s.replace('"bronregel"', '"bronregel": "x", "extraveld"')}})), ['R14'], 'TEKST mist een veld van boek.json');
+  assert.deepEqual(r14(runFr({files: {'src/lands/fr/tekst.js': s => s.replace('"area-monaco"', '"area-bestaatniet"')}})), ['R14'], 'onbekend item in kaartdata');
+  assert.deepEqual(r14(runFr({files: {'src/lands/fr/tekst.js': s => s.replace('"seas",\n                "volcanoes"', '"seas",\n                "bestaatniet"')}})), ['R14'], 'onbekend hoofdstuk in omgeving');
+});

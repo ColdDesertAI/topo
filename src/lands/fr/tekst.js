@@ -16,6 +16,25 @@
         "boekTitel": "Mijn reis door Frankrijk",
         "ritPagina": "Met de Vespa door Frankrijk",
         "postTitel": "Post uit Frankrijk",
+        "kaartOver": "Kies bij Leren een groep om alle bijbehorende namen op de kaart te zien. Het omringende land blijft zichtbaar. Gebergten en streken zijn schematische oefengebieden. Kaartdata: Natural Earth (publiek domein). Steden zijn stippen, landen en gebieden zijn vlakken, rivieren zijn lijnen. Tik bij dichtbije stippen voor een neutrale vergroting; je kunt ook met het toetsenbord kiezen.",
+        "bronregel": "Kaartdata: Natural Earth (publiek domein).",
+        "toets": {
+            "titel": "Toets Topografie Frankrijk",
+            "delen": "Ik heb de NINO-toets Topografie Frankrijk gemaakt."
+        },
+        "uitleg": {
+            "reis": "Je reist in 11 hoofdstukken door Frankrijk.",
+            "intro": "TOPO is een reis door Frankrijk. Je leert steden, bergen, rivieren en meer, op de kaart en met namen."
+        },
+        "achtergronden": {
+            "bg01": "Heuvels",
+            "bg02": "Meer",
+            "bg03": "Middellandse Zee",
+            "bg04": "Kust"
+        },
+        "boekKaft": "Mon voyage en France",
+        "boekBegroeting": "Bonjour",
+        "boekGoud": "Explorateur d’or",
         "postkaarten": [
             {
                 "sleutel": "sicilia",

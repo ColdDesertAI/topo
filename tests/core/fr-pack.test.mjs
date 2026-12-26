@@ -199,7 +199,8 @@ test('6 manifest geldig', () => {
     assert.ok(!('art' in manifest), 'geen art-sectie');
     assert.deepEqual(manifest.projection, {width: 1000, height: 796.4});
     const it = json('src/lands/it/manifest.json');
-    assert.deepEqual(manifest.build, it.build);
+    // BL-080: het Franse manifest wijst met build.base naar de Italiaanse shell; de rest van build is gelijk.
+    assert.deepEqual(manifest.build, {base: 'src/lands/it/manifest.json', ...it.build});
     assert.deepEqual(manifest.data.map(d => d.global), ['ITEMS', 'italy', 'CONTEXT_LAND']);
 });
 

@@ -4,8 +4,11 @@
     'use strict';
     const { rewards: w, learning: l, route: r, lands } = root.TopoCore;
     const sync = root.TopoCore.storage.landsSync;
-    const STOPS = lands.it.STOPS;
-    const cat = lands.it, g = l.grading, st = root.TopoCore.storage;
+    // BL-080: een artefact bevat precies één land; het land is de enige sleutel in TopoCore.lands (geen vaste 'it').
+    const ids = Object.keys(lands);
+    if (ids.length !== 1) throw new Error('TopoCore.lands moet precies één land bevatten, gevonden: ' + (ids.join(', ') || 'geen'));
+    const LAND = ids[0], cat = lands[LAND], STOPS = cat.STOPS;
+    const g = l.grading, st = root.TopoCore.storage;
     // Lui: de opslag wordt pas bij gebruik opgevraagd (ook een weigerende opslag valt dan binnen de try van de aanroeper).
     const store = {
         getItem: k => root.localStorage.getItem(k),
@@ -15,9 +18,9 @@
     const keys = () => cat.STORAGE;
     // BL-072: reconcile bij opstart, mirror na elke schrijfactie.
     const chapters = () => cat.CHAPTERS.map(h => ({ id: h.id, title: h.title, itemIds: [...h.itemIds] }));
-    const mirrored = ok => { if (ok) sync.mirror(store, 'it', keys()); return ok; };
+    const mirrored = ok => { if (ok) sync.mirror(store, LAND, keys()); return ok; };
     const load = ctx => {
-        const list = chapters(), s = ctx && sync.reconcile(store, 'it', keys(), { ...ctx, chapters: list, chapterIds: list.map(h => h.id), now: Date.now() });
+        const list = chapters(), s = ctx && sync.reconcile(store, LAND, keys(), { ...ctx, chapters: list, chapterIds: list.map(h => h.id), now: Date.now() });
         const loaded = st.load(store, keys());
         return s && s.progress ? { v3: s.progress, v2: loaded.v2 } : loaded;
     };
