@@ -103,3 +103,50 @@ Buiten scope opgemerkt (→ backlog-idee): de stempelmelding ligt over Controlee
 Niet getest: WebKit, iPad 9, echt schermtoetsenbord, crit. 14 (design-critic), `fr-browser --perf`. Van de mutaties alleen de vier van dit herstel opnieuw.
 
 Les: meet na een herstel elke toestand van het scherm (vraag, goed, fout) en alle delen onderling, niet alleen het deel dat fout was.
+
+---
+
+# Evaluatie BL-083 (r3), 26-12-2026
+
+VERDICT r3: PASS
+
+Getoetst: `local/BL-083`, HEAD `4fbeb1b`, tegen "Aanvulling regie 26-12 (2e herstelronde)" en de herhaling van de gates. Zelf gemeten in Chromium met eigen scripts buiten de repo: 2992 metingen op vier indelingen, goede en foute antwoorden. F4 is hersteld. F5 is naar BL-084 verschoven en telt hier niet mee. Eén nieuwe P2 (F6): bestond al vóór BL-083, geen FAIL-grond.
+
+| # | Criterium | Methode | Resultaat | Bewijs |
+|---|---|---|---|---|
+| F4 | Melding raakt niets bij goud schrijven | eigen script: melding, vraag, invoerveld, badge, teller en knoppen onderling, na goed en fout; zelf bekeken | PASS | 0 overlap bij 44/44 goed en 44/44 fout op 1080x810, 810x1080, 1440x900 aanraking en muis. Ook 0 bij een tikfout en een leeg antwoord |
+| F4 | Lange melding op 810x1080 | echte meldingen en een ingespoten melding van 2 regels | PASS | 13 van de 44 echte foutmeldingen zijn daar 2 regels: 36 px hoog, 2 px boven het veld, veld 48 px, niet afgekapt |
+| F4 | Balk ≤ 132 px | idem | PASS | 132 px in elke toestand, drie aanraakformaten |
+| F4 | `fr-browser` ziet de fout | oude `grid-area:2/1/4/2` teruggezet in een kopie van de HTML, 810x1080 | PASS | exit 1: "message over inputWrap", "message over answer", 44/44 fout bij goed én bij fout |
+| F1, F2 | Teller en badge vrij, goud volledig | eigen script | PASS | per indeling 44 aanwijzen en 44 schrijven; 0 overlap |
+| F3 | "Eiland en gebergten" past | eigen script, Toets en Oefenen, 3 formaten | PASS | 0 px buiten de knop |
+| 3 | Ontdekken vrij | eigen script | PASS | 44/44 op alle vier |
+| 4 | Namen schrijven vrij | eigen script | PASS | 88/88 (goed) en 88/88 (fout) op alle vier |
+| 5 | Aanwijzen en goud vrij | eigen script | PASS | Aanwijzen 88/88 na goed op alle vier. Goud 176/176 op de drie aanraakformaten. Uitzonderingen: F5 en F6 |
+| 1 | Italië onaangeroerd | sha256 na `build:land`, `-- fr`, `npm run build`; git diff verboden paden | PASS | `28669e7a…` en `c6e76e9a…` gelijk; git diff exit 0 |
+| 2 | Franse bouw herhaalbaar | 2x gebouwd, en na alle gates | PASS | steeds `8ff25787…` |
+| 17 | Toegestane bestanden, markers | git diff sinds `74a094b` en sinds r2 | PASS | alles op de lijst (contract door de regie); geen assert afgezwakt; markers goed; 12 screenshots onder 250 kB |
+| OPS | STATE en RUNLOG | gelezen | PASS | STATE 60 regels; RUNLOG "r1 FAIL, r2 FAIL, r3 volgt". Na dit oordeel bijwerken naar `r3 PASS` |
+
+**Gates (exit 0):** `npm test` (na `git fetch --tags`), `lint`, `test:artifact`, `test:fr`, `fr-spelen`, `land-shell` met `neutraal` en `fr-beeld`, `browser-smoke`, `les-browser` (44 paren), `fr-browser` volledig (301 OK, 0 FOUT), `npm run build`, `build:site`.
+
+## FAIL-redenen
+Geen.
+
+## P2 (→ BL-084)
+**F5, opnieuw gemeten, ongewijzigd.** Gewoon Aanwijzen wordt na een fout antwoord 104 → 118 px bij dezelfde 5 van de 44 (1080x810 en 1440x900); de Middellandse Zee is dan 94,7% vrij op 1080x810. Goud aanwijzen na fout: 112 px (1080x810, 1440x900) en 106 px (810x1080).
+
+**F6 (nieuw gevonden, bestond al): met de muis blijft de pagina bij goud geschoven staan na het scherm "Volgende ronde".** Op 1440x900 met muis staat de pagina daarna 79 px of meer naar beneden en valt de bovenkant van de kaart buiten beeld. Bij schrijven in hoofdstuk Buurlanden is Groot-Brittannië dan 72% en Duitsland 89% in beeld, in plaats van 95%. Overige 42 schrijfplekken en alle 44 aanwijsplekken: goed.
+- Geen FAIL-grond: crit. 5 eist "niet slechter". De bouw van vóór BL-083 geeft exact dezelfde 72% en 89%, plus twee plekken die BL-083 heeft opgelost. Ook de Italiaanse release schuift. Er ligt geen paneel over de plek, het land blijft herkenbaar en terugschuiven kan.
+- **Correctie op r2:** deze metingen stonden al in mijn r2-data, maar ik heb ze toen niet gemeld. `fr-browser` ziet het niet, want die telt alleen het zichtbare deel van een vlak (P2-1 uit r1). Daar noemde ik dat "onschadelijk"; bij muis en goud klopt dat niet.
+- Voorstel: na de pauze terug naar boven schuiven, en het deel buiten beeld meetellen in `fr-browser`.
+
+**Rapport van de bouwer klopt op één punt niet:** het zegt dat de echte meldingen op 810x1080 op één regel passen. 13 van de 44 nemen twee regels. De oplossing vangt dat goed op.
+
+**Grens van de oplossing:** een melding van drie regels wordt afgekapt (max. 36 px). Geen huidige melding is zo lang; let hierop bij nieuwe teksten of een ander land.
+
+Buiten scope opgemerkt (→ backlog-idee): "Margherita verdiend!" kan over de volgende vraag heen verschijnen, als het kind al doorgetikt heeft.
+
+Niet getest: WebKit, iPad 9, echt schermtoetsenbord, crit. 14 (design-critic), `fr-browser --perf`. Van de mutaties alleen die van F4 opnieuw.
+
+Les: lees bij een eigen meting alle foutsoorten, niet alleen de eerste twaalf; F6 stond al in de r2-data.
