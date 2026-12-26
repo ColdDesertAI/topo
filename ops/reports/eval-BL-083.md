@@ -57,3 +57,49 @@ Buiten scope opgemerkt (→ backlog-idee): kop "Mijn reisboekje" ligt over TOPO 
 Niet getest: WebKit, iPad 9, echt toetsenbord, uitslagscherm van de toets op beeld (wel alle beelden in de HTML bekeken).
 
 Les: een meting die een mix eist, moet rood zijn als een van de vormen ontbreekt. Alleen de gevonden vormen in de regel zetten is niet genoeg.
+
+---
+
+# Evaluatie BL-083 (r2), 26-12-2026
+
+VERDICT r2: FAIL
+
+Getoetst: `local/BL-083`, HEAD `c3b99f5`, tegen de aanvulling van de regie (F1-F3) en de herhaling van de gates. Zelf gemeten in Chromium met eigen scripts buiten de repo: 2992 metingen op vier indelingen, met ook foute antwoorden in elke lesvorm. F1, F2 en F3 zijn zoals gevraagd hersteld. Het herstel van F2 geeft wel een nieuwe fout: bij goud schrijven ligt de melding over het antwoord van het kind (F4).
+
+| # | Criterium | Methode | Resultaat | Bewijs |
+|---|---|---|---|---|
+| F1 | Teller niet onder "Volgende" | eigen script: tekst tegen knoppen, alle goudvragen, goed en fout; zelf bekeken | PASS | 0 overlap op 1080x810, 810x1080 en 1440x900 (aanraking). Zelfde script op de r1-bouw is rood op 88 van de 176 metingen (1080x810) |
+| F2a | Goud schrijven wordt gemeten | `fr-browser`; mutatie | PASS | 44 aanwijzen en 44 schrijven op vier indelingen; goudhelft overslaan geeft exit 1 ("schrijven 0, verwacht 44") |
+| F2b | Badge niet onder invoerveld of rand | eigen script; mutatie | PASS | 0 overlap, binnen de balk; badge terug naar rij 3 geeft exit 1 |
+| F3 | "Eiland en gebergten" past op Toets | eigen script (tekst tegen knoprand), 3 formaten; zelf bekeken op 1080x810 en 810x1080 | PASS | 0 px buiten de knop, ook op Oefenen; mutatie `nowrap` geeft exit 1 (145>143) |
+| UI | Geen overlappende tekst | eigen script; tweede script; zelf bekeken | **FAIL** | F4: 44/44 schrijfvragen in goud, op alle drie de aanraakformaten |
+| 3 | Ontdekken vrij | eigen script | PASS | 44/44 op alle vier de indelingen |
+| 4 | Namen schrijven vrij | idem, vraag, goed en fout | PASS | 44 plekken, 88/88 (goed) en 88/88 (fout) op alle vier; geen overlap |
+| 5 | Aanwijzen vrij, balk vast | idem | **FAIL** | goed antwoord 88/88 op alle vier. Na een fout antwoord: F5 |
+| 1 | Italië onaangeroerd | sha256 na `build:land`, `-- fr`, `npm run build`; git diff verboden paden | PASS | `28669e7a…` en `c6e76e9a…` gelijk; git diff exit 0 |
+| 2 | Franse bouw herhaalbaar | 2x gebouwd | PASS | 2x `0fe51c5f…` (11.422.012 B) |
+| 17 | Toegestane bestanden, marker | git diff sinds `b73db98` | PASS | 12 bestanden, alle toegestaan (contract door de regie); geen assert afgezwakt; beide markers goed; 12 screenshots onder 250 kB |
+| OPS | STATE en RUNLOG | gelezen | PASS | STATE 60 regels; RUNLOG "r1 FAIL, r2 volgt", zoals de regie vroeg. Na dit oordeel bijwerken |
+
+**Gates (exit 0):** `npm test` (na `git fetch --tags`), `lint`, `test:fr`, `test:artifact`, `fr-spelen` met `fr-beeld`, `land-shell` met `neutraal` (25), `fr-browser` volledig (293 OK), `browser-smoke`, `les-browser`, `npm run build`, `build:site`.
+
+## FAIL-redenen
+**F4 (P1, UI-rij, nieuw door het herstel van F2): bij goud schrijven ligt de melding over het ingevulde antwoord.** Na Controleer valt de melding ("Goed geschreven!" of "De juiste naam is Lille. Deze proef is nog niet foutloos.") 22 px over het invoerveld van 48 px. De bovenste helft van het getypte antwoord is weg, en erboven staat een lege rij. Bij alle 44 schrijfvragen, goed en fout, op 1080x810, 810x1080 en 1440x900 met aanraking. Muis: niet.
+- Gemeten op 1080x810: melding y 735-761, invoerveld y 739-787. In de r1-bouw 17 px ruimte (8 px bij een melding van twee regels). In gewoon Namen schrijven ook nu 17 px.
+- Oorzaak: `.ninoGoldRound[data-focus-task=write] … #message{grid-area:2/1/4/2}` in `src/compat/land-shell.mjs`. De melding loopt over rij 2 en 3 en komt in het midden te staan, terwijl het invoerveld in rij 3 blijft.
+- Let op bij het herstel: rij 2 is 26 px, maar op 810x1080 was een lange melding in r1 44 px hoog (twee regels).
+- Reproductie: hoofdstuk 1 op stage 3, `startRouteLesson('city1','gold')`, vijf keer aanwijzen, daarna een naam typen en Controleer.
+- Waarom `fr-browser` groen bleef: `GOLDGEO` vergelijkt alleen badge en teller met de rest, niet de melding met het invoerveld. De screenshot van de bouwer toont alleen de stand vóór het antwoord. Nodig: alle zichtbare delen van het blad onderling vergelijken, ook na goed en fout, met een mutatie als bewijs.
+
+**F5 (P2, crit. 5 letterlijk): de balk wordt hoger na een fout antwoord bij Aanwijzen.** Crit. 5 vraagt één hoogte (± 1 px), vóór en na het antwoord.
+- Gewoon Aanwijzen: 104 wordt 118 px bij 5 van de 44 (Groot-Brittannië, Middellandse Zee, Atlantische Oceaan, Golf van Biskaje, Nauw van Calais) op 1080x810 en 1440x900. Op 1080x810 is de Middellandse Zee dan 94,7% vrij in plaats van 95%. **Dit zat ook in de r1-bouw en heb ik in r1 gemist.**
+- Goud aanwijzen, na elk fout antwoord: 104 wordt 112 px op 1080x810 en 1440x900 (r1-bouw op 1080x810: 106) en 106 px op 810x1080. Na een goed antwoord 1 of 2 keer. De teller op twee regels maakt dit iets groter.
+- De kaartschaal verandert niet. `fr-browser` ziet het niet: Aanwijzen en goud worden daar alleen met goede antwoorden gemeten, en bij goud wordt de balkhoogte niet getoetst.
+
+Voor de regie: F4 moet hersteld worden. F5 is klein en bestond al; herstellen of uitdrukkelijk doorschuiven naar BL-084 is een besluit van de regie.
+
+Buiten scope opgemerkt (→ backlog-idee): de stempelmelding ligt over Controleer en Volgende tot het kind op "Later" tikt (ook in de r1-bouw).
+
+Niet getest: WebKit, iPad 9, echt schermtoetsenbord, crit. 14 (design-critic), `fr-browser --perf`. Van de mutaties alleen de vier van dit herstel opnieuw.
+
+Les: meet na een herstel elke toestand van het scherm (vraag, goed, fout) en alle delen onderling, niet alleen het deel dat fout was.
