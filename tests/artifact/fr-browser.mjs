@@ -356,15 +356,17 @@ const TXT = () => {
         for (const c of layers.reverse()) bg = bg.map((v, i) => c[i] * c[3] + v * (1 - c[3]));
         const a = lum(fg.slice(0, 3)), b = lum(bg), hi = Math.max(a, b), lo = Math.min(a, b); return (hi + .05) / (lo + .05);
     };
-    const info = e => e && {fs: parseFloat(getComputedStyle(e).fontSize), txt: e.textContent.trim().slice(0, 140), cut: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1, cr: contrast(e), box: (r => [r.left, r.top, r.right, r.bottom].map(Math.round))(e.getBoundingClientRect())};
-    const disc = !!(window.state && state.route && state.route.active && state.route.active.kind === 'discover'), pr = info(pick(['#focusAnswerSheet #prompt', '#quiz #prompt'])); // Ontdekken: het woord in de balk is het leerwoord
+    // afgekapt = de inhoud is groter dan het vak EN het vak knipt (overflow niet visible); een lettertype dat iets hoger is dan zijn regelhoogte telt niet
+    const clipped = e => { const cs = getComputedStyle(e); return (e.scrollWidth > e.clientWidth + 1 && cs.overflowX !== 'visible') || (e.scrollHeight > e.clientHeight + 1 && cs.overflowY !== 'visible'); };
+    const info = e => e && {fs: parseFloat(getComputedStyle(e).fontSize), txt: e.textContent.trim().slice(0, 140), cut: clipped(e), cr: contrast(e), box: (r => [r.left, r.top, r.right, r.bottom].map(Math.round))(e.getBoundingClientRect())};
+    const disc = typeof state !== 'undefined' && !!(state.route && state.route.active && state.route.active.kind === 'discover'), pr = info(pick(['#focusAnswerSheet #prompt', '#quiz #prompt'])); // Ontdekken: het woord in de balk is het leerwoord
     const out = {learn: info(pick(['#focusLearnBar #learnPrompt', '#learnPrompt'])) || (disc ? pr : null), prompt: disc ? null : pr, message: info(pick(['#focusAnswerSheet #message', '#quiz #message'])), ui: []};
     const sheet = document.querySelector('#focusAnswerSheet:not([hidden])') || document.querySelector('#focusLearnBar:not([hidden])') || document.querySelector('#quiz');
     if (sheet) {
         const sb = sheet.getBoundingClientRect(), parts = ['#prompt', '#message', '#inputWrap:not(.hidden) #answer', '#check', '.buttons .button', '#learnPrompt', '#learnNext', '#ninoGoldHead .ninoGoldBadge', '#ninoGoldCount'].map(q => [...sheet.querySelectorAll(q)]).flat().filter(vis);
         const box = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, nm = e => e.id || e.className || e.tagName;
         if (sheet.scrollHeight > sheet.clientHeight + 1 || sheet.scrollWidth > sheet.clientWidth + 1) out.ui.push('blad loopt over (' + sheet.scrollWidth + 'x' + sheet.scrollHeight + ' in ' + sheet.clientWidth + 'x' + sheet.clientHeight + ')');
-        for (const a of parts) { const r = box(a); if (r[0] < sb.left - 1 || r[2] > sb.right + 1 || r[1] < sb.top - 1 || r[3] > sb.bottom + 1) out.ui.push(nm(a) + ' buiten het blad'); if (/^(prompt|message|learnPrompt|ninoGoldCount)$/.test(a.id) && (a.scrollWidth > a.clientWidth + 1 || a.scrollHeight > a.clientHeight + 1)) out.ui.push(nm(a) + ' afgekapt'); }
+        for (const a of parts) { const r = box(a); if (r[0] < sb.left - 1 || r[2] > sb.right + 1 || r[1] < sb.top - 1 || r[3] > sb.bottom + 1) out.ui.push(nm(a) + ' buiten het blad'); if (/^(prompt|message|learnPrompt|ninoGoldCount)$/.test(a.id)) { if (clipped(a)) out.ui.push(nm(a) + ' afgekapt'); const rg = document.createRange(); rg.selectNodeContents(a); const t = rg.getBoundingClientRect(); if (t.width > 0 && (t.left < sb.left - 1 || t.right > sb.right + 1 || t.top < sb.top - 1 || t.bottom > sb.bottom + 1)) out.ui.push(nm(a) + ' tekst buiten het blad'); } }
         for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) { const a = box(parts[i]), b = box(parts[j]); if (!parts[i].contains(parts[j]) && !parts[j].contains(parts[i]) && Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1) out.ui.push(nm(parts[i]) + ' over ' + nm(parts[j])); }
     }
     out.pageW = document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1;
@@ -479,11 +481,11 @@ if (want('les')) {
             await p.locator('button.v3Start').first().click({timeout: 5000}); await p.waitForTimeout(800);
             for (let n = 0; n < 20; n++) {
                 await stable(p); const r = await p.evaluate(FREE); Object.assign(r, {tag: 'toets', id: 'toets', kind: 'exam', step: 'vraag', n_q: n, mode: await p.evaluate(() => state.questionMode)});
-                r.expectOk = !!r.cur && await p.evaluate(() => state.mode === 'exam'); rows.push(r);
+                r.expectOk = !!r.cur && await p.evaluate(() => state.mode === 'exam'); r.txt = await p.evaluate(TXT); rows.push(r);
                 if (r.mode === 'write') { const nm = await p.evaluate(c => (ITEMS.find(i => i.id === c) || {}).name, r.cur); await p.locator('#answer:visible').fill(nm); await p.locator('#check:visible').click({timeout: 5000}); }
                 else await p.evaluate(() => grade(true, state.current));
                 await p.waitForTimeout(150); await dismiss(p);
-                if (n < 19) { await stable(p); const r2 = await p.evaluate(FREE); Object.assign(r2, {tag: 'toets', id: 'toets', kind: 'exam', step: 'goed', n_q: n, expectOk: r2.cur === r.cur}); rows.push(r2); await nextBtn(p, NEXT).click({timeout: 5000}); }
+                if (n < 19) { await stable(p); const r2 = await p.evaluate(FREE); Object.assign(r2, {tag: 'toets', id: 'toets', kind: 'exam', step: 'goed', n_q: n, expectOk: r2.cur === r.cur}); r2.txt = await p.evaluate(TXT); rows.push(r2); await nextBtn(p, NEXT).click({timeout: 5000}); }
             }
         }
         // vrij Leren (Oefenen > Ontdekken): elke plek van een groep
@@ -491,7 +493,7 @@ if (want('les')) {
             await dismiss(p); await p.evaluate(g => { state.route.active = null; TOPO_V3.go('oefenen'); TOPO_V3.shell.practice('learn', g); }, id); await stable(p);
             const ids = await p.evaluate(() => groupItems().map(i => i.id)), seen = new Set();
             for (let n = 0; n < ids.length; n++) {
-                await stable(p); const r = await p.evaluate(FREE); Object.assign(r, {tag: 'leren', id, kind: 'learn', step: 'vraag', n_q: n}); r.expectOk = ids.includes(r.cur) && !seen.has(r.cur); seen.add(r.cur); rows.push(r);
+                await stable(p); const r = await p.evaluate(FREE); Object.assign(r, {tag: 'leren', id, kind: 'learn', step: 'vraag', n_q: n}); r.txt = await p.evaluate(TXT); r.expectOk = ids.includes(r.cur) && !seen.has(r.cur); seen.add(r.cur); rows.push(r);
                 await nextBtn(p, /Volgende|Bekeken/).click({timeout: 5000});
             }
         }

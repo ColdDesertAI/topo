@@ -293,6 +293,7 @@ ${discover}
  ${WS} .buttons .button{width:100%;min-height:48px}
  ${B}[data-focus-task=learn]{--lb-h:72px}
  ${B}[data-focus-task=learn] .mapArea.atlasViewport{margin-bottom:calc(var(--lb-h) - 16px)!important}
+ ${B}[data-focus-task=learn] #focusLearnBar{box-sizing:border-box;height:var(--lb-h);min-height:var(--lb-h)}
  /* Toets en Oefenen: een lange groepsnaam ('Eiland en gebergten') breekt af op een spatie in plaats van uit de knop te lopen. */
  .v3Reis[data-menu="1"] :is(.v3OefPanel,.v3ToetsSetup) .v3Chip{white-space:normal!important;line-height:1.15;text-align:center}
  /* Goudronde bij Aanwijzen: kop (badge en teller) op een regel, vraag en antwoord in dezelfde cel; zo blijft de balk laag en vrij van plekken. */
@@ -321,13 +322,28 @@ ${discover}
   // direct boven het toetsenbord. Kop en kaartknoppen zijn dan weg. Geen verschuiving of zoom naar de plek. Sluit het toetsenbord, dan geldt BL-083 weer.
   // B: Aanwijzen heeft een vaste balk (104 px, ook goud en na een fout antwoord); de melding staat op de plaats van de vraag.
   // L: leerwoord (Ontdekken, Leren) 28 px, vraag 22 px, melding 16 px (goud schrijven 14 px in drie rijen).
-  const KB = `${B}[data-fr-kb=true]`;
+  const KB = `${B}[data-fr-kb=true]`, PS = `${B}[data-focus-task=point] #focusAnswerSheet`, DS = `${B}[data-focus-task=discover] #focusAnswerSheet`;
   const FR_BL84_CSS = `/* BL-084 T, B en L */
 @media (min-width:0px){
  ${KB} :is(.v3LesBar,.mapTools,#focusMenu,#focusLessonStatus){display:none!important}
  ${KB} .mapCard{top:calc(var(--focus-vv-top,0px) + 8px)!important;height:calc(var(--focus-vv-height,100svh) - var(--aw-h) - 24px)!important}
  ${KB} .mapArea.atlasViewport{margin-bottom:0!important}
  ${KB} #focusAnswerSheet{top:calc(var(--focus-vv-top,0px) + var(--focus-vv-height,100svh) - var(--aw-h) - 8px)!important;bottom:auto!important}
+ ${PS}{box-sizing:border-box;height:var(--aw-h);min-height:var(--aw-h);width:min(720px,calc(var(--focus-vv-width,100vw) - 24px))}
+ ${PS} #quiz{grid-template-rows:minmax(0,1fr)}
+ ${B}.ninoGoldRound[data-focus-task=point] #focusAnswerSheet #quiz{grid-template-rows:24px minmax(0,1fr);row-gap:4px}
+ ${PS} #prompt{grid-area:1/1;font-size:22px;line-height:28px;padding:0;margin:0;align-self:center}
+ ${PS} #message{grid-area:1/1;margin:0;padding:4px 10px;font-size:16px;line-height:20px;max-height:80px;overflow:hidden;align-self:center}
+ ${PS} .buttons{grid-row:1;grid-column:2}
+ ${B}[data-focus-task=point][data-focus-answered=true] #focusAnswerSheet #prompt{visibility:hidden}
+ ${WS} #prompt{font-size:22px;line-height:28px}
+ ${WS} #message{font-size:16px;line-height:20px}
+ ${B}.ninoGoldRound[data-focus-task=write] #focusAnswerSheet #quiz>#message{font-size:14px;line-height:17px;max-height:38px}
+ ${DS}{width:min(720px,calc(var(--focus-vv-width,100vw) - 24px))}
+ ${DS} #prompt{font-size:28px;line-height:38px}
+ ${B}[data-focus-task=learn] #focusLearnBar{width:min(720px,calc(var(--focus-vv-width,100vw) - 24px))}
+ ${B}[data-focus-task=learn] #focusLearnBar #learnPrompt{font-size:28px;line-height:38px}
+ body.v3Les:not([data-focus-shell=true]) #learnPrompt{font-size:28px}
 }`;
   // BL-083 W (rivierdikte) en R (Reis-stijl): CSS. De dikte volgt data-rivieren (zie W-rivierdikte), het Reis-beeld data-omgeving.
   const FR_REIS_CSS = `/* BL-083 W: rivieren in verhouding tot de kaart (kaarteenheden); het tikvlak [data-hit-id] blijft 44 */
@@ -353,6 +369,8 @@ svg[data-rivieren] path.lineTarget.activeTarget{stroke-width:9px!important}
   // BL-084 T: data-fr-kb = de zichtbare hoogte is klein (toetsenbord open) bij een schrijfvraag, ook als het veld na Controleer de focus kwijt is.
   sub('T-kb-attribuut', FOCUS, 'document.body.dataset.focusKeyboard=String(keyboard);',
     "document.body.dataset['focusKeyboard']=String(keyboard);document.body.dataset.frKb=String(v.height<layoutHeight*.78&&v.scale<=1.1&&state.questionMode==='write'&&state.mode!=='learn');/* BL-084 T */");
+  // BL-084 S: na 'Volgende ronde' staat de pagina weer bovenaan (het pauzescherm schuift zichzelf in beeld).
+  sub('S-pauze-bovenaan', KERN, 'if(pause){roundPaused=false;renderRouteTask()}', 'if(pause){roundPaused=false;renderRouteTask();window.scrollTo(0,0)/* BL-084 S */}');
   // BL-083 P: staat het hoofdstuk-zoom (Ontdekken) aan en verandert de kaartruimte (de lage balk komt pas na de eerste passing), dan
   // past de camera het hoofdstuk opnieuw in de nieuwe ruimte. Met toetsenbord open blijft het bestaande gedrag (niet opnieuw passen).
   sub('P-camera-herpas', CAMERA, '   // Keyboard/VisualViewport resize must not refit a chapter or reveal an answer.',

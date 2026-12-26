@@ -156,3 +156,17 @@ test('BL-084 T: de toetsenbord-patches staan erin, alleen in de Franse shell', (
   assert.ok(css.includes('[data-fr-kb=true] .mapCard{top:calc(var(--focus-vv-top,0px) + 8px)!important'), 'kaartruimte krimpt tot het zichtbare vak');
   assert.ok(css.includes('[data-fr-kb=true] #focusAnswerSheet{top:calc(var(--focus-vv-top,0px) + var(--focus-vv-height,100svh) - var(--aw-h) - 8px)!important'), 'de balk staat boven het toetsenbord');
 });
+
+test('BL-084 B, S en L: vaste balk bij Aanwijzen, pagina bovenaan na Volgende ronde, grotere leerlingtekst', () => {
+  const names = record.map(r => r.name);
+  assert.ok(names.includes('S-pauze-bovenaan'));
+  const s = record.find(r => r.name === 'S-pauze-bovenaan');
+  assert.ok(s.to.includes('renderRouteTask();window.scrollTo(0,0)'));
+  assert.ok(!candidate.includes('BL-084 S'), 'de Italiaanse bron krijgt de terugschuif niet');
+  const css = record.find(r => r.name === 'P-reis-paneel').to;
+  assert.ok(css.includes('[data-focus-task=point] #focusAnswerSheet{box-sizing:border-box;height:var(--aw-h);min-height:var(--aw-h)'), 'B: Aanwijzen heeft een vaste hoogte');
+  assert.ok(css.includes('[data-focus-task=point] #focusAnswerSheet #message{grid-area:1/1;'), 'B: de melding staat op de plaats van de vraag');
+  assert.ok(css.includes('[data-focus-task=point] #focusAnswerSheet #prompt{grid-area:1/1;font-size:22px'), 'L: vraag 22 px');
+  assert.ok(css.includes('#message{grid-area:1/1;margin:0;padding:4px 10px;font-size:16px'), 'L: melding 16 px');
+  assert.ok(css.includes('[data-focus-task=discover] #focusAnswerSheet #prompt{font-size:28px') && css.includes('#focusLearnBar #learnPrompt{font-size:28px'), 'L: leerwoord 28 px');
+});
