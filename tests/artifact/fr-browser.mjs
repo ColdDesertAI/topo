@@ -21,8 +21,11 @@ const note = m => { notes.push(m); console.log('INFO  ' + m); };
 
 const PROFILE = JSON.stringify({schema: 1, name: 'Ada', coverColor: 'riviera', favoritePizza: 'margherita'});
 const browser = await chromium.launch();
-async function open(path, w, h, touch = true) {
+// BL-084: een nagebootste visualViewport (eigen height en offsetTop, resize- en scroll-events); innerHeight blijft gelijk, zoals in iPadOS Safari.
+const FAKE_VV = `const fake=new EventTarget();Object.defineProperties(fake,{width:{get:()=>innerWidth},height:{value:innerHeight,writable:true},offsetTop:{value:0,writable:true},offsetLeft:{value:0,writable:true},pageTop:{get(){return this.offsetTop}},pageLeft:{value:0},scale:{value:1}});Object.defineProperty(window,'visualViewport',{value:fake,configurable:true});window.__vv=(hh,t)=>{fake.height=hh==null?innerHeight:hh;fake.offsetTop=t||0;fake.dispatchEvent(new Event('resize'));fake.dispatchEvent(new Event('scroll'));};`;
+async function open(path, w, h, touch = true, fakeVV = false) {
     const ctx = await browser.newContext({viewport: {width: w, height: h}, hasTouch: touch});
+    if (fakeVV) await ctx.addInitScript(FAKE_VV);
     await ctx.addInitScript(`try{localStorage.setItem('topo-nino-profile-v1',${JSON.stringify(PROFILE)});localStorage.setItem('topo-nino-intro-v1','done');}catch(e){}`);
     const p = await ctx.newPage(); p.errs = [];
     p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') p.errs.push(m.text()); });
@@ -261,13 +264,16 @@ for (const [w, h] of [[1080, 810], [810, 1080]]) {
 // Vindt de meting geen paneel, geen kaart of niet de verwachte vraag, dan is ze rood.
 const FREE = () => {
     const vw = innerWidth, vh = innerHeight;
+    // BL-084: het zichtbare scherm is het vak van de visualViewport (met een nagebootst toetsenbord kleiner dan innerHeight); punten erbuiten zijn niet vrij.
+    const vv = window.visualViewport, scr = {l: vv ? vv.offsetLeft : 0, t: vv ? vv.offsetTop : 0, r: (vv ? vv.offsetLeft + vv.width : vw), b: (vv ? vv.offsetTop + vv.height : vh)};
     const visible = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0.05; };
     const alpha = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return 0; const q = m[1].split(',').map(Number); return q.length > 3 ? q[3] : 1; };
     const out = {cur: state.mode === 'learn' ? (groupItems()[state.lessonIndex] || {}).id : state.current && state.current.id, panels: [], n: 0, free: 0, why: [], ok: false};
     const svg = document.querySelector('svg#map'), area = svg && svg.closest('.mapArea');
     if (!svg || !area || !visible(area)) { out.why.push('geen kaart'); return out; }
     const ar = area.getBoundingClientRect(), view = {l: Math.max(0, ar.left), t: Math.max(0, ar.top), r: Math.min(vw, ar.right), b: Math.min(vh, ar.bottom)};
-    out.view = [view.l, view.t, view.r, view.b].map(Math.round);
+    const sview = {l: Math.max(scr.l, ar.left), t: Math.max(scr.t, ar.top), r: Math.min(scr.r, ar.right), b: Math.min(scr.b, ar.bottom)}; // kaartruimte binnen het zichtbare scherm
+    out.view = [sview.l, sview.t, sview.r, sview.b].map(Math.round); out.scr = [scr.l, scr.t, scr.r, scr.b].map(Math.round);
     const panels = [];
     for (const e of document.body.querySelectorAll('*')) {
         if (svg.contains(e) || e.contains(svg) || e.closest('svg') || !visible(e)) continue;
@@ -286,6 +292,7 @@ const FREE = () => {
         }
     }
     const hit = (x, y) => {
+        if (x < scr.l || x >= scr.r - 1 || y < scr.t || y >= scr.b - 1) return 'buiten het zichtbare scherm';
         if (x < view.l || x >= view.r - 1 || y < view.t || y >= view.b - 1) return 'buiten de kaartruimte';
         const q = panels.find(q => x >= q.l && x <= q.r && y >= q.t && y <= q.b); if (q) return 'onder ' + q.n;
         const t = document.elementsFromPoint(x, y)[0];
@@ -313,7 +320,7 @@ const FREE = () => {
                 const p = new DOMPoint(b.x + b.width * i / g, b.y + b.height * j / g);
                 if (p.x < 0 || p.y < 0 || p.x > vb.width || p.y > vb.height) continue;
                 let inside = false; try { inside = el.isPointInFill(p); } catch (e) {}
-                if (inside) { const q = p.matrixTransform(m); if (q.x >= view.l && q.x < view.r - 1 && q.y >= view.t && q.y < view.b - 1) pts.push([q.x, q.y]); } // een vorm die de kaartlijst voorbij loopt (Italië, Middellandse Zee, muisindeling) telt alleen met het zichtbare deel
+                if (inside) { const q = p.matrixTransform(m); if (q.x >= view.l && q.x < view.r - 1 && q.y >= view.t && q.y < view.b - 1) pts.push([q.x, q.y]); } // BL-084: alleen het deel buiten de kaartruimte (zoom) valt af; het deel buiten het scherm telt als niet vrij
             }
             if (pts.length >= 30) break;
         }
@@ -322,9 +329,9 @@ const FREE = () => {
     for (const [x, y] of pts) { const w = hit(x, y); if (!w) out.free++; else if (out.why.length < 3 && !out.why.includes(w)) out.why.push(w); }
     out.ok = cls === 'point' ? out.n === 9 && out.free === 9 : out.n >= 30 && out.free / out.n >= .95;
     // Kaartaandeel (crit. 15): zichtbaar kaartoppervlak / scherm, en het deel van de vrije ruimte tussen de lesbalk en de kop dat de kaart vult.
-    const sr = svg.getBoundingClientRect(), vis = Math.max(0, Math.min(sr.right, view.r) - Math.max(sr.left, view.l)) * Math.max(0, Math.min(sr.bottom, view.b) - Math.max(sr.top, view.t));
+    const sr = svg.getBoundingClientRect(), vis = Math.max(0, Math.min(sr.right, sview.r) - Math.max(sr.left, sview.l)) * Math.max(0, Math.min(sr.bottom, sview.b) - Math.max(sr.top, sview.t));
     out.mapShare = vis / (vw * vh);
-    out.fillW = Math.min(sr.width, view.r - view.l) / (view.r - view.l); out.fillH = Math.min(sr.height, view.b - view.t) / (view.b - view.t);
+    out.fillW = Math.min(sr.width, sview.r - sview.l) / (sview.r - sview.l); out.fillH = Math.min(sr.height, sview.b - sview.t) / (sview.b - sview.t);
     out.areaRect = [ar.left, ar.top, ar.width, ar.height].map(Math.round);
     return out;
 };
@@ -337,11 +344,37 @@ const stable = async (p, ms = 140, max = 4000) => {
     }
     return false;
 };
+// BL-084 crit 6 en UI: lettergrootte, afkapping, overlap en contrast van de leerlingtekst (leerwoord, vraag, melding) en de delen van het antwoordblad.
+const TXT = () => {
+    const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 1 && r.height > 1 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > .05; };
+    const pick = sels => { for (const s of sels) for (const e of document.querySelectorAll(s)) if (vis(e) && (e.textContent || '').trim()) return e; return null; };
+    const lum = c => { const q = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * q[0] + .7152 * q[1] + .0722 * q[2]; };
+    const rgba = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return [255, 255, 255, 0]; const q = m[1].split(',').map(Number); return [q[0], q[1], q[2], q.length > 3 ? q[3] : 1]; };
+    const contrast = e => { // achtergrond: de lagen van binnen naar buiten over wit samengesteld (benadering; kaart of foto eronder telt niet mee)
+        const fg = rgba(getComputedStyle(e).color); let bg = [255, 255, 255];
+        const layers = []; for (let n = e; n; n = n.parentElement) { const c = rgba(getComputedStyle(n).backgroundColor); if (c[3] > 0) layers.push(c); }
+        for (const c of layers.reverse()) bg = bg.map((v, i) => c[i] * c[3] + v * (1 - c[3]));
+        const a = lum(fg.slice(0, 3)), b = lum(bg), hi = Math.max(a, b), lo = Math.min(a, b); return (hi + .05) / (lo + .05);
+    };
+    const info = e => e && {fs: parseFloat(getComputedStyle(e).fontSize), txt: e.textContent.trim().slice(0, 140), cut: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1, cr: contrast(e), box: (r => [r.left, r.top, r.right, r.bottom].map(Math.round))(e.getBoundingClientRect())};
+    const disc = !!(window.state && state.route && state.route.active && state.route.active.kind === 'discover'), pr = info(pick(['#focusAnswerSheet #prompt', '#quiz #prompt'])); // Ontdekken: het woord in de balk is het leerwoord
+    const out = {learn: info(pick(['#focusLearnBar #learnPrompt', '#learnPrompt'])) || (disc ? pr : null), prompt: disc ? null : pr, message: info(pick(['#focusAnswerSheet #message', '#quiz #message'])), ui: []};
+    const sheet = document.querySelector('#focusAnswerSheet:not([hidden])') || document.querySelector('#focusLearnBar:not([hidden])') || document.querySelector('#quiz');
+    if (sheet) {
+        const sb = sheet.getBoundingClientRect(), parts = ['#prompt', '#message', '#inputWrap:not(.hidden) #answer', '#check', '.buttons .button', '#learnPrompt', '#learnNext', '#ninoGoldHead .ninoGoldBadge', '#ninoGoldCount'].map(q => [...sheet.querySelectorAll(q)]).flat().filter(vis);
+        const box = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, nm = e => e.id || e.className || e.tagName;
+        if (sheet.scrollHeight > sheet.clientHeight + 1 || sheet.scrollWidth > sheet.clientWidth + 1) out.ui.push('blad loopt over (' + sheet.scrollWidth + 'x' + sheet.scrollHeight + ' in ' + sheet.clientWidth + 'x' + sheet.clientHeight + ')');
+        for (const a of parts) { const r = box(a); if (r[0] < sb.left - 1 || r[2] > sb.right + 1 || r[1] < sb.top - 1 || r[3] > sb.bottom + 1) out.ui.push(nm(a) + ' buiten het blad'); if (/^(prompt|message|learnPrompt|ninoGoldCount)$/.test(a.id) && (a.scrollWidth > a.clientWidth + 1 || a.scrollHeight > a.clientHeight + 1)) out.ui.push(nm(a) + ' afgekapt'); }
+        for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) { const a = box(parts[i]), b = box(parts[j]); if (!parts[i].contains(parts[j]) && !parts[j].contains(parts[i]) && Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1) out.ui.push(nm(parts[i]) + ' over ' + nm(parts[j])); }
+    }
+    out.pageW = document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1;
+    return out;
+};
 const LES_FORMATS = [[1080, 810, true, 'aanraking'], [810, 1080, true, 'aanraking'], [1440, 900, true, 'aanraking'], [1440, 900, false, 'muis']];
 // Alle hoofdstukken behaald. De stempelmeldingen die daardoor komen (een voor een) worden eerst weggeklikt, zodat ze niet midden in een les
 // over de kaart vallen. (Opnieuw laden helpt niet: de bewaarde voortgang wordt bij het laden gecontroleerd en valt dan terug.)
-const lesOpen = async (w, h, touch, path = frPath) => {
-    const p = await open(path, w, h, touch);
+const lesOpen = async (w, h, touch, path = frPath, fakeVV = false) => {
+    const p = await open(path, w, h, touch, fakeVV);
     await p.evaluate(() => { for (const c of TopoCore.lands.fr.CHAPTERS) TopoRoute.record(state.route, c.id).stage = 3; persist(); });
     for (let k = 0, idle = 0; k < 40 && idle < 3; k++) { await p.waitForTimeout(350); if (await dismiss(p)) idle = 0; else idle++; }
     return p;
@@ -373,8 +406,9 @@ async function lesRun(p, id, kind, answer, rows, tag, shot) {
     const total = kind === 'gold' ? ch.length * 2 : ch.length; // goud: elke plek twee keer, aanwijzen en schrijven
     for (let n = 0; n < total; n++) {
         // Na zes vragen (pizzameter) staat er een pauzescherm; 'Volgende ronde' zet dezelfde ronde voort.
-        for (let k = 0; k < 3; k++) { const pb = p.getByRole('button', {name: /Volgende ronde/}).first(); if (await pb.count() && await pb.isVisible()) { await pb.click({timeout: 4000}); await p.waitForTimeout(600); } else break; }
-        await stable(p); const r = await p.evaluate(FREE); Object.assign(r, {tag, id, kind, step: 'vraag', n_q: n});
+        let pauseY = null; // BL-084 crit 5: staat de pagina na een echte klik op 'Volgende ronde' weer bovenaan?
+        for (let k = 0; k < 3; k++) { const pb = p.getByRole('button', {name: /Volgende ronde/}).first(); if (await pb.count() && await pb.isVisible()) { await pb.click({timeout: 4000}); await p.waitForTimeout(600); pauseY = await p.evaluate(() => Math.max(window.scrollY, document.scrollingElement.scrollTop)); } else break; }
+        await stable(p); const r = await p.evaluate(FREE); Object.assign(r, {tag, id, kind, step: 'vraag', n_q: n, pauseY}); r.txt = await p.evaluate(TXT);
         if (kind === 'gold') r.goldBad = (await p.evaluate(GOLDGEO)).bad;
         const name = r.cur && await p.evaluate(c => (ITEMS.find(i => i.id === c) || {}).name, r.cur);
         const prompt = kind === 'discover' ? await p.evaluate(() => (document.querySelector('#focusAnswerSheet #prompt, #focusLearnBar #learnPrompt, #prompt')?.textContent || '').trim()) : null;
@@ -389,7 +423,7 @@ async function lesRun(p, id, kind, answer, rows, tag, shot) {
             await p.locator('#answer:visible').fill(typed); await p.locator('#check:visible').click({timeout: 5000});
         } else await p.evaluate(a => grade(a === 'goed', a === 'goed' ? state.current : ITEMS.find(i => i.id !== state.current.id && mapFeatureClass(i) === 'point')), answer);
         await p.waitForTimeout(150); await dismiss(p);
-        await stable(p); const r2 = await p.evaluate(FREE); Object.assign(r2, {tag, id, kind, step: answer, mode, n_q: n, expectOk: r2.cur === r.cur});
+        await stable(p); const r2 = await p.evaluate(FREE); Object.assign(r2, {tag, id, kind, step: answer, mode, n_q: n, expectOk: r2.cur === r.cur}); r2.txt = await p.evaluate(TXT); r2.name = name;
         if (kind === 'gold') r2.goldBad = (await p.evaluate(GOLDGEO)).bad;
         rows.push(r2); if (shot) await shot(r2, n);
         if (n < total - 1) { await dismiss(p); await nextBtn(p, NEXT).click({timeout: 5000}); }
@@ -435,6 +469,7 @@ if (want('les')) {
         if (kinds.includes('schrijven')) for (const id of chapters) await lesRun(p, id, 'write', 'goed', rows, 'schrijven-goed');
         if (kinds.includes('schrijven')) for (const id of chapters) await lesRun(p, id, 'write', 'fout', rows, 'schrijven-fout');
         if (kinds.includes('aanwijzen')) for (const id of chapters) await lesRun(p, id, 'point', 'goed', rows, 'aanwijzen');
+        if (kinds.includes('aanwijzen')) for (const id of chapters) await lesRun(p, id, 'point', 'fout', rows, 'aanwijzen-fout'); // BL-084 crit 4: ook na een fout antwoord
         // Gouden proef (alle hoofdstukken, aanwijzen en schrijven door elkaar) en toets (Alles, Beide, 20 vragen): vrij op elke vraag.
         if (kinds.includes('goud')) for (const id of chapters) await lesRun(p, id, 'gold', 'goed', rows, 'goud');
         if (kinds.includes('goud')) for (const id of chapters) await lesRun(p, id, 'gold', 'fout', rows, 'goud-fout');
@@ -461,7 +496,7 @@ if (want('les')) {
             }
         }
         lesAll[label + w] = rows;
-        const tot = {ontdekken: 44, 'schrijven-goed': 88, 'schrijven-fout': 88, aanwijzen: 88, leren: 44};
+        const tot = {ontdekken: 44, 'schrijven-goed': 88, 'schrijven-fout': 88, aanwijzen: 88, 'aanwijzen-fout': 88, leren: 44};
         // Goud meet beide vormen: 88 vragen (44 plekken x aanwijzen en schrijven), 44 van elk; ontbreekt een vorm of een vraag, dan is dit rood.
         if (kinds.includes('goud')) {
             const g = rows.filter(r => r.tag === 'goud' && r.step === 'vraag'), nw = g.filter(r => r.mode === 'write').length, np = g.filter(r => r.mode === 'point').length;
@@ -484,8 +519,8 @@ if (want('les')) {
         for (const key of ['ontdekken', 'schrijven', 'aanwijzen', 'leren'].filter(k => kinds.includes(k))) {
             const sel = rows.filter(r => r.tag.startsWith(key) && r.bar);
             if (!touch) { check(true, `crit 5: ${key} ${label}${w}: muisindeling zonder balk (zijpaneel), niet gemeten`); continue; }
-            const maxH = key === 'schrijven' ? 132 : 104;
-            check(sel.length > 0 && range(sel.map(r => r.bar.t)) <= 1 && range(sel.map(r => r.bar.h)) <= 1 && range(sel.map(r => r.bar.l)) <= 1 && sel[0].bar.h <= maxH, `crit 5: ${key} ${w}x${h}: balk één plaats en hoogte (t ${sel.length ? [Math.min(...sel.map(r => r.bar.t)), Math.max(...sel.map(r => r.bar.t))] : '-'}, h ${sel.length ? [Math.min(...sel.map(r => r.bar.h)), Math.max(...sel.map(r => r.bar.h))] : '-'}, max ${maxH})`);
+            const maxH = {schrijven: 132, aanwijzen: 104, ontdekken: 104, leren: 72}[key]; // BL-084 B: de balk heeft precies deze hoogte (104 / 132 / 72)
+            check(sel.length > 0 && range(sel.map(r => r.bar.t)) <= 1 && range(sel.map(r => r.bar.h)) <= 1 && range(sel.map(r => r.bar.l)) <= 1 && Math.abs(sel[0].bar.h - maxH) <= 1, `crit 5: ${key} ${w}x${h}: balk één plaats en hoogte (t ${sel.length ? [Math.min(...sel.map(r => r.bar.t)), Math.max(...sel.map(r => r.bar.t))] : '-'}, h ${sel.length ? [Math.min(...sel.map(r => r.bar.h)), Math.max(...sel.map(r => r.bar.h))] : '-'}, hoogte ${maxH})`);
             const groups = {}; for (const r of sel) (groups[key === 'ontdekken' || key === 'leren' ? r.id : 'alle'] ||= []).push(r.scale);
             const worst = Math.max(0, ...Object.values(groups).map(a => (Math.max(...a) - Math.min(...a)) / Math.min(...a)));
             check(worst <= .005, `crit 5: ${key} ${w}x${h}: kaartschaal gelijk per ${key === 'ontdekken' || key === 'leren' ? 'hoofdstuk' : 'lesvorm'} (max afwijking ${(worst * 100).toFixed(2)}%)`);
@@ -497,11 +532,140 @@ if (want('les')) {
             note(`crit 15: ${key} ${w}x${h} ${label}: kaart ${(mean(r => r.mapShare) * 100).toFixed(0)}% van het scherm, vult minstens ${(fill * 100).toFixed(0)}% van de vrije breedte of hoogte`);
             check(fill >= .9, `crit 15: ${key} ${w}x${h} ${label}: kaart vult >= 90% van de vrije breedte of hoogte (${(fill * 100).toFixed(0)}%)`);
         }
+        // ---- BL-084 crit 4-7 en UI ----
+        {
+            const T = `BL-084 ${w}x${h} ${label}`, sh = rows.filter(r => r.txt);
+            if (touch && kinds.includes('goud')) { // goud: de balk is 104 px bij aanwijzen en 132 px bij schrijven, op één plaats
+                for (const [mode, hh] of [['point', 104], ['write', 132]]) {
+                    const g = rows.filter(r => r.tag.startsWith('goud') && r.bar && r.mode === mode);
+                    check(g.length > 0 && range(g.map(r => r.bar.t)) <= 1 && range(g.map(r => r.bar.h)) <= 1 && g.every(r => Math.abs(r.bar.h - hh) <= 1), `crit 4: ${T}: goud ${mode === 'point' ? 'aanwijzen' : 'schrijven'}: balk ${hh} px op één plaats (${g.length} metingen, h ${g.length ? [Math.min(...g.map(r => r.bar.h)), Math.max(...g.map(r => r.bar.h))] : '-'}, t ${g.length ? [Math.min(...g.map(r => r.bar.t)), Math.max(...g.map(r => r.bar.t))] : '-'})`);
+                }
+            }
+            if (touch && kinds.includes('aanwijzen')) { // de naam van de gevraagde plek blijft na een fout antwoord leesbaar
+                const f = rows.filter(r => r.tag === 'aanwijzen-fout' && r.step === 'fout'), bad = f.filter(r => !(r.txt.message && r.txt.message.txt.includes(r.name) && !r.txt.message.cut));
+                check(f.length === 44 && bad.length === 0, `crit 4: ${T}: na een fout antwoord staat de naam van de gevraagde plek leesbaar in de melding (${f.length - bad.length}/${f.length}${bad[0] ? ', bv. ' + bad[0].name + ': ' + JSON.stringify(bad[0].txt.message) : ''})`);
+            }
+            if (kinds.includes('goud')) { // crit 5: de pagina staat na 'Volgende ronde' weer bovenaan
+                const pz = rows.filter(r => r.pauseY != null);
+                check(pz.length >= 1 && pz.every(r => r.pauseY === 0), `crit 5: ${T}: na elke pauze staat de pagina bovenaan (${pz.length} pauzes, scrollY ${pz.length ? [Math.min(...pz.map(r => r.pauseY)), Math.max(...pz.map(r => r.pauseY))] : '-'})`);
+            }
+            // crit 6: leerlingtekst groter. leerwoord >= 28, vraag >= 22, melding >= 16 (goud schrijven >= 14)
+            const fsBad = [], cnt = {learn: 0, prompt: 0, message: 0};
+            for (const r of sh) {
+                const goudW = r.tag.startsWith('goud') && r.mode === 'write';
+                for (const [k, min] of [['learn', 28], ['prompt', 22], ['message', goudW ? 14 : 16]]) { const e = r.txt[k]; if (!e) continue; cnt[k]++; if (e.fs < min) fsBad.push([r.tag, r.cur, r.step, k, e.fs, e.txt.slice(0, 30)]); }
+            }
+            const wantK = {learn: kinds.includes('ontdekken') || kinds.includes('leren'), prompt: kinds.includes('schrijven') || kinds.includes('aanwijzen'), message: kinds.includes('schrijven') || kinds.includes('aanwijzen')};
+            check(fsBad.length === 0 && Object.entries(cnt).every(([k, n]) => !wantK[k] || n > 0), `crit 6: ${T}: leerwoord >= 28, vraag >= 22, melding >= 16 px (gemeten ${JSON.stringify(cnt)}; te klein: ${fsBad.length}${fsBad[0] ? ' bv. ' + JSON.stringify(fsBad[0]) : ''})`);
+            const uiBad = sh.filter(r => (r.txt.ui && r.txt.ui.length) || !r.txt.pageW || ['learn', 'prompt', 'message'].some(k => r.txt[k] && (r.txt[k].cut || r.txt[k].fs < 13 || r.txt[k].cr < 4.5)));
+            check(uiBad.length === 0, `UI: ${T}: geen afgekapte of overlappende tekst, contrast >= 4,5, niets onder 13 px (${sh.length} schermen, ${uiBad.length} fout${uiBad[0] ? ' bv. ' + JSON.stringify([uiBad[0].tag, uiBad[0].cur, uiBad[0].step, uiBad[0].txt.ui, ['learn', 'prompt', 'message'].map(k => uiBad[0].txt[k] && [uiBad[0].txt[k].fs, uiBad[0].txt[k].cut, +uiBad[0].txt[k].cr.toFixed(1)])]) : ''})`);
+            // crit 7: kaartregel K1 (Aanwijzen: kaart >= 35% van het scherm op de aanraakformaten; muis >= 24% als open punt)
+            if (kinds.includes('aanwijzen')) {
+                const a = rows.filter(r => r.tag.startsWith('aanwijzen') && r.mapShare != null), minShare = Math.min(...a.map(r => r.mapShare)), minFill = Math.min(...a.map(r => Math.max(r.fillW, r.fillH)));
+                const need = touch ? .35 : .24;
+                check(a.length > 0 && minShare >= need - 1e-9 && minFill >= .9, `crit 7: ${T}: Aanwijzen: kaart >= ${(need * 100).toFixed(0)}% van het scherm (laagste ${(minShare * 100).toFixed(1)}%) en >= 90% van de vrije breedte of hoogte (laagste ${(minFill * 100).toFixed(0)}%)${touch ? '' : ' [muis: open punt, geen 35%]'}`);
+            }
+        }
         check(p.errs.length === 0, `crit 3-5: ${w}x${h} ${label} geen fouten ${JSON.stringify(p.errs.slice(0, 3))}`);
         await p.context().close();
     }
 }
 
+
+// ---- BL-084 crit 2 en 3: Namen schrijven met het schermtoetsenbord open (nagebootst) ----
+// De zichtbare hoogte is die van de nagebootste visualViewport: 410 px op 1080x810 en 760 px op 810x1080 (toetsenbord 400 en 320 px, aanname A1),
+// elk met offsetTop 0 en 100. Per plek: vraag, na het antwoord (toetsenbord nog open, het veld heeft dan vaak geen focus meer) en gesloten.
+const KBGEO = () => {
+    const vv = window.visualViewport, scr = {l: vv.offsetLeft, t: vv.offsetTop, r: vv.offsetLeft + vv.width, b: vv.offsetTop + vv.height};
+    const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 1 && r.height > 1 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+    const box = sel => { const e = [...document.querySelectorAll(sel)].find(vis); if (!e) return null; const q = e.getBoundingClientRect(); return {l: q.left, t: q.top, r: q.right, b: q.bottom, w: q.width, h: q.height}; };
+    const out = {scr: [scr.l, scr.t, scr.r, scr.b], bad: []};
+    const sheet = box('#focusAnswerSheet'), area = box('.mapArea'), svg = box('svg#map'), field = box('#focusAnswerSheet #answer'), check = box('#focusAnswerSheet #check');
+    const text = box('#focusAnswerSheet #message') || box('#focusAnswerSheet #prompt');
+    out.sheet = sheet; out.area = area; out.field = field; out.check = check; out.text = text;
+    out.mapH = svg ? svg.h : 0; out.areaH = area ? area.h : 0;
+    const inside = (b, n) => { if (b && (b.t < scr.t - 1 || b.b > scr.b + 1 || b.l < scr.l - 1 || b.r > scr.r + 1)) out.bad.push(n + ' buiten het zichtbare vak'); };
+    for (const [b, n] of [[sheet, 'balk'], [text, 'vraag of melding'], [field, 'veld'], [check, 'Controleer'], [svg, 'kaart']]) inside(b, n);
+    const hit = (a, b) => a && b && Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1;
+    for (const [a, an, b, bn] of [[text, 'tekst', field, 'veld'], [text, 'tekst', check, 'Controleer'], [field, 'veld', check, 'Controleer'], [area, 'kaart', sheet, 'balk']]) if (hit(a, b)) out.bad.push(an + ' over ' + bn);
+    const m = document.querySelector('svg#map').getScreenCTM(); out.scale = m.a;
+    out.focus = document.activeElement && document.activeElement.id; out.val = (document.querySelector('#focusAnswerSheet #answer') || {}).value;
+    out.kb = document.body.dataset.focusKeyboard; out.frKb = document.body.dataset.frKb;
+    return out;
+};
+const KBH = {1080: 410, 810: 760}, KBMIN = {1080: 240, 810: 400};
+async function kbRun(w, h, top, answer, {gold = false, exam = false} = {}) {
+    const p = await lesOpen(w, h, true, frPath, true), rows = [], kbh = KBH[w], tagBase = `${w}x${h}@${top}`;
+    const chapters = await p.evaluate(() => TopoCore.lands.fr.CHAPTERS.map(c => c.id));
+    const close = async () => { await p.evaluate(() => { window.__vv(null, 0); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }); await stable(p); };
+    const open_ = async () => { await p.locator('#answer:visible').focus(); await p.evaluate(([a, b]) => window.__vv(a, b), [kbh, top]); await stable(p); };
+    const measure = async (stand, extra) => { const r = await p.evaluate(FREE), g = await p.evaluate(KBGEO); Object.assign(r, {tag: tagBase, answer, stand, geo: g}, extra); rows.push(r); return r; };
+    const place = async (seen, ch, key) => { // een schrijfvraag (de huidige) met toetsenbord
+        const cur = await p.evaluate(() => state.current && state.current.id), name = await p.evaluate(c => (ITEMS.find(i => i.id === c) || {}).name, cur);
+        const exp = !!cur && ch.includes(cur) && !seen.has(cur + key); seen.add(cur + key);
+        await stable(p); const dicht = await p.evaluate(() => document.querySelector('svg#map').getScreenCTM().a); const bar0 = await p.evaluate(() => Math.round(document.querySelector('#focusAnswerSheet').getBoundingClientRect().height));
+        await open_();
+        const typed = answer === 'goed' ? name : (name === 'Atlantische Oceaan' ? 'Golf van Biskaje' : 'xx');
+        const a = await measure('vraag', {expectOk: exp, cur0: cur, dicht, bar0, kbOpen: true});
+        a.focusOk = a.geo.focus === 'answer';
+        await p.locator('#answer:visible').fill(typed);
+        a.typedOk = await p.evaluate(t => document.querySelector('#answer').value === t && document.activeElement.id === 'answer', typed);
+        await p.locator('#check:visible').click({timeout: 5000}); await p.waitForTimeout(150); await dismiss(p); await stable(p);
+        await measure('antwoord', {expectOk: await p.evaluate(c => state.current && state.current.id === c, cur), cur0: cur, kbOpen: true});
+        await close();
+        const c = await measure('gesloten', {expectOk: await p.evaluate(c => state.current && state.current.id === c, cur), cur0: cur, dicht});
+        return c;
+    };
+    const nextQ = async () => { await dismiss(p); await nextBtn(p, NEXT).click({timeout: 5000}); };
+    const pause = async () => { for (let k = 0; k < 3; k++) { const pb = p.getByRole('button', {name: /Volgende ronde/}).first(); if (await pb.count() && await pb.isVisible()) { await pb.click({timeout: 4000}); await p.waitForTimeout(600); } else break; } };
+    if (!exam) for (const id of chapters) {
+        const ch = await p.evaluate(id => TopoCore.lands.fr.CHAPTERS.find(c => c.id === id).itemIds, id), kind = gold ? 'gold' : 'write';
+        if (!await lesBegin(p, id, kind)) { rows.push({tag: tagBase, ok: false, why: ['les startte niet'], stand: 'start', answer, panels: [], geo: {bad: []}}); continue; }
+        await stable(p); const seen = new Set(), total = gold ? ch.length * 2 : ch.length;
+        for (let n = 0; n < total; n++) {
+            await pause(); await stable(p);
+            const mode = await p.evaluate(() => state.questionMode);
+            if (mode === 'write') await place(seen, ch, ':w');
+            else { await p.evaluate(() => grade(true, state.current)); await p.waitForTimeout(150); }
+            if (n < total - 1) await nextQ();
+        }
+    } else {
+        await p.evaluate(() => { state.route.active = null; TOPO_V3.go('toets'); }); await p.waitForTimeout(600);
+        for (const name of ['Beide', '20']) await p.locator('button', {hasText: new RegExp('^' + name + '$')}).first().click({timeout: 4000}).catch(() => {});
+        await p.locator('button.v3Start').first().click({timeout: 5000}); await p.waitForTimeout(800);
+        const all = await p.evaluate(() => ITEMS.map(i => i.id)), seen = new Set();
+        for (let n = 0; n < 20; n++) {
+            await stable(p); const mode = await p.evaluate(() => state.questionMode);
+            if (mode === 'write') await place(seen, all, ':t'); else { await p.evaluate(() => grade(true, state.current)); await p.waitForTimeout(150); }
+            if (n < 19) await nextQ();
+        }
+    }
+    rows.errs = p.errs; await p.context().close(); return rows;
+}
+if (want('toetsenbord')) {
+    const combos = []; for (const [w, h] of [[1080, 810], [810, 1080]].slice(0, +process.env.FR_SIZES || 2)) for (const top of [0, 100]) combos.push([w, h, top]);
+    const jobs = [];
+    for (const [w, h, top] of combos) for (const answer of (process.env.FR_KBANSWER || 'goed,fout').split(',')) jobs.push([w, h, top, answer, {}]);
+    if (!process.env.FR_KBNOGOLD) for (const [w, h, top] of combos) { jobs.push([w, h, top, 'goed', {gold: true}]); jobs.push([w, h, top, 'goed', {exam: true}]); }
+    const results = new Array(jobs.length), PAR = +process.env.FR_KBPAR || 4; let next = 0;
+    await Promise.all(Array.from({length: PAR}, async () => { while (next < jobs.length) { const i = next++; const [w, h, top, answer, opt] = jobs[i]; results[i] = await kbRun(w, h, top, answer, opt); } }));
+    jobs.forEach(([w, h, top, answer, opt], i) => {
+        const rows = results[i], T = `${w}x${h}@${top} ${answer}${opt.gold ? ' goud' : opt.exam ? ' toets' : ''}`, kind = opt.gold ? 'goud' : opt.exam ? 'toets' : 'schrijven';
+        const places = rows.filter(r => r.stand === 'vraag'), hidden = rows.filter(r => !r.ok || !r.expectOk || !r.bar || r.why && r.why.length && !r.ok);
+        const want_ = kind === 'schrijven' ? 44 : kind === 'goud' ? 44 : 5; // schrijfvragen: 44 plekken; goud: 44 schrijfvragen (de helft van 88); toets: minstens 5
+        check((kind === 'toets' ? places.length >= want_ : places.length === want_) && hidden.length === 0, `BL-084 crit 2: ${T}: elke leerplek zichtbaar in vraag, na antwoord en gesloten (${rows.length - hidden.length}/${rows.length} metingen vrij, ${places.length} vragen${hidden[0] ? '; verborgen bv. ' + JSON.stringify([hidden[0].cur, hidden[0].stand, hidden[0].why]) : ''})`);
+        const open_ = rows.filter(r => r.kbOpen), geoBad = open_.filter(r => r.geo.bad.length), minMap = Math.min(...open_.map(r => r.geo.areaH));
+        const mapMin = KBMIN[w], fieldBad = places.filter(r => !r.geo.field || !r.geo.check || r.geo.field.h < 44 || r.geo.check.h < 44);
+        check(open_.length > 0 && geoBad.length === 0 && fieldBad.length === 0, `BL-084 crit 3: ${T}: balk, tekst, veld en Controleer in het zichtbare vak zonder overlap, veld en Controleer >= 44 px (${open_.length} metingen; ${geoBad.length} fout${geoBad[0] ? ' bv. ' + JSON.stringify([geoBad[0].cur, geoBad[0].stand, geoBad[0].geo.bad]) : ''}; ${fieldBad.length} zonder veld of te klein)`);
+        check(open_.length > 0 && minMap >= mapMin, `BL-084 crit 3: ${T}: kaart minstens ${mapMin} px hoog (laagste ${Math.round(minMap)} px)`);
+        const sc = open_.map(r => r.geo.scale), dev = (Math.max(...sc) - Math.min(...sc)) / Math.min(...sc);
+        check(open_.length > 0 && dev <= .005, `BL-084 crit 3: ${T}: kaartschaal gelijk voor alle vragen met toetsenbord open (afwijking ${(dev * 100).toFixed(2)}%)`);
+        check(places.length > 0 && places.every(r => r.focusOk && r.typedOk), `BL-084 crit 3: ${T}: focus en getypte tekst blijven behouden na het openen (${places.filter(r => !r.focusOk || !r.typedOk).length} vragen fout)`);
+        const closed = rows.filter(r => r.stand === 'gesloten'), cBad = closed.filter(r => Math.abs(r.bar.h - 132) > 1 || Math.abs(r.geo.scale - r.dicht) / r.dicht > .005);
+        check(closed.length > 0 && cBad.length === 0, `BL-084 crit 3: ${T}: na sluiten balk 132 px en kaartschaal als vóór openen (${closed.length - cBad.length}/${closed.length}${cBad[0] ? '; bv. ' + JSON.stringify([cBad[0].cur, cBad[0].bar, cBad[0].geo.scale, cBad[0].dicht]) : ''})`);
+        check(!rows.errs || rows.errs.length === 0, `BL-084: ${T}: geen paginafouten ${JSON.stringify((rows.errs || []).slice(0, 2))}`);
+    });
+}
 
 // ---- BL-083 F3: geen tekst die uit zijn knop loopt op Toets en Oefenen (3 formaten) ----
 if (want('knoppen')) {
