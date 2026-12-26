@@ -9,6 +9,12 @@ const ROOT = new URL('../../', import.meta.url);
 const defaultRead = p => readFileSync(new URL(p, ROOT));
 export const sha = b => createHash('sha256').update(b).digest('hex');
 const image = v => typeof v === 'string' && v.startsWith('data:image/');
+// BL-083 A: de 31 uploadnamen van het reisboek (stempels, hoofdstukplaten, postkaarten, omslag, medaille, aankomst, panorama). Ze horen niet
+// bij de 67 slots van de shell: `art:sync` neemt ze aan, `art:status` telt ze op een eigen regel, het Franse manifest keurt ze goed via build.beelden.
+export const BOEK_SLOTS = Object.freeze([
+  ...Array.from({length: 11}, (_, n) => `art.boek.stamp${n}`), ...Array.from({length: 11}, (_, n) => `art.boek.chapter${n}`),
+  ...[1, 2, 3, 4].map(n => `art.boek.post${n}`), 'art.boek.omslag', 'art.boek.medaille', 'art.boek.aankomst', 'art.boek.aankomstscene', 'art.boek.panorama'
+]);
 const MARKS = ['\nwindow.TOPO_V3_SCENES=', ';window.TOPO_V3_RELIEF=', ';window.TOPO_V3_ART='];
 function parse(html) {
   const at = MARKS.map(m => {
@@ -166,8 +172,9 @@ export function packageReader(pack, id, read = defaultRead, readRev = readArtRev
   return {read: p => p.startsWith(prefix) ? local(p) : read(p), readRev};
 }
 export function previewArt(base, pack, id, {read = defaultRead, readRev = readArtRev} = {}) {
-  const io = packageReader(pack, id, read, readRev), slots = {}, errors = {...pack.errors};
-  for (const key of Object.keys(pack.slots)) if (!Object.hasOwn(base.slots, key)) throw Error('onbekende uploadslot: ' + key);
+  const io = packageReader(pack, id, read, readRev), slots = {}, errors = Object.fromEntries(Object.entries(pack.errors || {}).filter(([k]) => !BOEK_SLOTS.includes(k)));
+  // BL-083: de reisboekslots (BOEK_SLOTS) horen bij het pakket maar niet bij de 67 shellslots: ze tellen hier niet mee.
+  for (const key of Object.keys(pack.slots)) if (!Object.hasOwn(base.slots, key) && !BOEK_SLOTS.includes(key)) throw Error('onbekende uploadslot: ' + key);
   for (const [key, fallback] of Object.entries(base.slots)) {
     const e = pack.slots[key];
     if (e) {
@@ -182,6 +189,19 @@ export function previewArt(base, pack, id, {read = defaultRead, readRev = readAr
     slots[key] = {...fallback, fallback: true};
   }
   return {art: {note: `Voorbeeldbuild ${id}: oorspronkelijke kaart en vragen; ontbrekend artwork gebruikt de standaardbeelden.`, slots}, errors, ...io};
+}
+// BL-083 A: de namen die `art:sync` aanneemt (67 shellslots + 31 reisboekslots) en de telling van de reisboekslots (eigen regel in `art:status`).
+export const syncKeys = keys => [...keys, ...BOEK_SLOTS];
+export function boekStatus(pack, id, {read = defaultRead, readRev = readArtRev} = {}) {
+  const io = packageReader(pack, id, read, readRev), errors = {};
+  let filled = 0;
+  for (const key of BOEK_SLOTS) {
+    const e = pack.slots[key]; if (!e) continue;
+    const candidate = {...e, ...(pack.rev ? {rev: pack.rev} : {})}, failures = validateArt({slots: {[key]: candidate}}, io);
+    if (failures.length) { errors[key] = failures.map(f => f.message).join('; '); continue; }
+    try { imageInfo(candidate.rev ? readRev(candidate.rev, candidate.path) : io.read(candidate.path), extname(candidate.path)); filled++; } catch (err) { errors[key] = err.message; }
+  }
+  return {filled, total: BOEK_SLOTS.length, errors};
 }
 export function catalog(html, base, read = defaultRead) {
   const r = landSlots(html);
@@ -235,7 +255,7 @@ function uploadCLI(mode, id, args) {
       read = p => readArtRev(rev, prefix + p);
     }
     if (files.includes('slots.map.json')) map = JSON.parse(String(read('slots.map.json')));
-    pack = syncArt(keys, {id, files, read, map, rev});
+    pack = syncArt(syncKeys(keys), {id, files, read, map, rev});
     if (options.dir) pack.dir = relative(fileURLToPath(ROOT), realpathSync(resolve(options.dir)));
     const file = new URL(path, ROOT); mkdirSync(dirname(fileURLToPath(file)), {recursive: true}); writeFileSync(file, JSON.stringify(pack, null, 2) + '\n');
     for (const w of pack.warnings) console.warn(w);
@@ -251,7 +271,10 @@ function uploadCLI(mode, id, args) {
   for (const [key, reason] of Object.entries(preview.errors)) console.log(`fout ${key}: ${reason}`);
   const filled = Object.values(preview.art.slots).filter(e => !e.fallback).length;
   console.log(`art: ${filled}/${keys.length} eigen, ${keys.length - filled} fallback (${(100 * filled / keys.length).toFixed(1)}%)`);
-  if (options.strict && filled !== keys.length) process.exitCode = 1;
+  const boek = boekStatus(pack, id);
+  for (const [key, reason] of Object.entries(boek.errors)) console.log(`fout ${key}: ${reason}`);
+  console.log(`boek: ${boek.filled}/${boek.total} eigen`);
+  if (options.strict && (filled !== keys.length || boek.filled !== boek.total)) process.exitCode = 1;
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {

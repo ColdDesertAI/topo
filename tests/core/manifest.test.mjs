@@ -162,3 +162,17 @@ test('R14 negatieve gevallen: base ontbreekt, ander pad, twee niveaus, ander dat
   assert.deepEqual(r14(runFr({files: {'src/lands/fr/tekst.js': s => s.replace('"area-monaco"', '"area-bestaatniet"')}})), ['R14'], 'onbekend item in kaartdata');
   assert.deepEqual(r14(runFr({files: {'src/lands/fr/tekst.js': s => s.replace('"seas",\n                "volcanoes"', '"seas",\n                "bestaatniet"')}})), ['R14'], 'onbekend hoofdstuk in omgeving');
 });
+
+// BL-083 R14: build.beelden is de lijst van goedgekeurde beeldslots of groepen; verplicht bij build.base, mag leeg zijn.
+test('R14 build.beelden: lege lijst en geldige slots of groepen zijn goed', () => {
+  assert.deepEqual(runFr({manifest: m => { m.build.beelden = []; return m; }}), []);
+  assert.deepEqual(runFr({manifest: m => { m.build.beelden = ['scenes.city1.kop', 'art.boek.stamp1', 'art.bg.']; return m; }}), []);
+});
+test('R14 build.beelden: ontbrekend, geen lijst, ongeldige of dubbele regels zijn een fout', () => {
+  const r14 = errors => { assert.ok(errors.length > 0, 'verwacht een fout'); return rules(errors); };
+  assert.deepEqual(r14(runFr({manifest: m => { delete m.build.beelden; return m; }})), ['R14'], 'ontbreekt');
+  assert.deepEqual(r14(runFr({manifest: m => { m.build.beelden = 'art.bg.'; return m; }})), ['R14'], 'geen lijst');
+  for (const slecht of ['', 5, '../art.bg.bg01', 'assets/x.png', 'art', 'art.bg.bg01.extra.meer.nog', '__proto__.x.y', 'art.bg..bg01'])
+    assert.deepEqual(r14(runFr({manifest: m => { m.build.beelden = [slecht]; return m; }})), ['R14'], `ongeldige regel ${JSON.stringify(slecht)}`);
+  assert.deepEqual(r14(runFr({manifest: m => { m.build.beelden = ['art.bg.bg01', 'art.bg.bg01']; return m; }})), ['R14'], 'dubbel');
+});

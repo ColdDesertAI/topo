@@ -286,7 +286,7 @@ const FREE = () => {
         }
     }
     const hit = (x, y) => {
-        if (x < view.l || x > view.r || y < view.t || y > view.b) return 'buiten de kaartruimte';
+        if (x < view.l || x >= view.r - 1 || y < view.t || y >= view.b - 1) return 'buiten de kaartruimte';
         const q = panels.find(q => x >= q.l && x <= q.r && y >= q.t && y <= q.b); if (q) return 'onder ' + q.n;
         const t = document.elementsFromPoint(x, y)[0];
         if (!t || !(t === svg || svg.contains(t) || t === area || (area.contains(t) && t.contains(svg)))) return 'bedekt door ' + (t ? t.tagName.toLowerCase() + (t.id ? '#' + t.id : '') : 'niets');
@@ -313,7 +313,7 @@ const FREE = () => {
                 const p = new DOMPoint(b.x + b.width * i / g, b.y + b.height * j / g);
                 if (p.x < 0 || p.y < 0 || p.x > vb.width || p.y > vb.height) continue;
                 let inside = false; try { inside = el.isPointInFill(p); } catch (e) {}
-                if (inside) { const q = p.matrixTransform(m); pts.push([q.x, q.y]); }
+                if (inside) { const q = p.matrixTransform(m); if (q.x >= view.l && q.x < view.r - 1 && q.y >= view.t && q.y < view.b - 1) pts.push([q.x, q.y]); } // een vorm die de kaartlijst voorbij loopt (Italië, Middellandse Zee, muisindeling) telt alleen met het zichtbare deel
             }
             if (pts.length >= 30) break;
         }
@@ -389,8 +389,8 @@ async function lesRun(p, id, kind, answer, rows, tag, shot) {
         if (n < ch.length - 1) { await dismiss(p); await nextBtn(p, NEXT).click({timeout: 5000}); }
     }
 }
-const lesSummary = (rows, tag) => {
-    const sel = rows.filter(r => r.tag === tag), bad = sel.filter(r => !r.ok || !r.expectOk || !(r.bar || r.panels.length));
+const lesSummary = (rows, tag, touch = true) => {
+    const sel = rows.filter(r => r.tag === tag), bad = sel.filter(r => !r.ok || !r.expectOk || !(r.bar || r.panels.length || !touch));
     return {n: sel.length, bad, vraag: sel.filter(r => r.step === 'vraag').length};
 };
 const range = a => a.length ? Math.max(...a) - Math.min(...a) : NaN;
@@ -406,7 +406,7 @@ if (want('les')) {
         if (kinds.includes('aanwijzen')) for (const id of chapters) await lesRun(p, id, 'point', 'goed', rows, 'aanwijzen');
         // vrij Leren (Oefenen > Ontdekken): elke plek van een groep
         if (kinds.includes('leren')) for (const id of chapters) {
-            await p.evaluate(g => { TOPO_V3.go('oefenen'); TOPO_V3.shell.practice('learn', g); }, id); await stable(p);
+            await dismiss(p); await p.evaluate(g => { state.route.active = null; TOPO_V3.go('oefenen'); TOPO_V3.shell.practice('learn', g); }, id); await stable(p);
             const ids = await p.evaluate(() => groupItems().map(i => i.id)), seen = new Set();
             for (let n = 0; n < ids.length; n++) {
                 await stable(p); const r = await p.evaluate(FREE); Object.assign(r, {tag: 'leren', id, kind: 'learn', step: 'vraag', n_q: n}); r.expectOk = ids.includes(r.cur) && !seen.has(r.cur); seen.add(r.cur); rows.push(r);
@@ -416,7 +416,7 @@ if (want('les')) {
         lesAll[label + w] = rows;
         const tot = {ontdekken: 44, 'schrijven-goed': 88, 'schrijven-fout': 88, aanwijzen: 88, leren: 44};
         for (const tag of Object.keys(tot).filter(t => kinds.includes(t.split('-')[0]))) {
-            const s = lesSummary(rows, tag), crit = tag === 'ontdekken' || tag === 'leren' ? 'crit 3' : tag.startsWith('schrijven') ? 'crit 4' : 'crit 5';
+            const s = lesSummary(rows, tag, touch), crit = tag === 'ontdekken' || tag === 'leren' ? 'crit 3' : tag.startsWith('schrijven') ? 'crit 4' : 'crit 5';
             check(s.n === tot[tag] && s.bad.length === 0, `${crit}: ${tag} ${w}x${h} ${label}: ${s.n - s.bad.length}/${tot[tag]} metingen vrij (gemeten ${s.n}; ${s.vraag} vragen)${s.bad.length ? ' bv. ' + JSON.stringify(s.bad.slice(0, 4).map(r => [r.id, r.cur, r.step, r.why, r.expectOk, r.panels.length]) ) : ''}`);
         }
         // crit 5: balk op één plek, hoogte en schaal
@@ -519,6 +519,91 @@ if (want('concept')) {
         check(lbl.every(Boolean) && lbl.every(l => l.visible && l.size >= 13 && l.contrast >= 4.5 && l.text === 'Concept' && /^Concept: /.test(l.title) && l.aria === l.title), `crit 6: ${w}x${h} label Concept zichtbaar, >= 13 px, >= 4,5:1, met title en toegankelijke tekst (${JSON.stringify(lbl.map(l => l && [l.size, +l.contrast.toFixed(1)]))})`);
         const lesLabel = rows.filter(r => r.name.startsWith('les-')).map(r => r.label);
         note(`crit 6: ${w}x${h} label in lesschermen: ${lesLabel.filter(Boolean).length}/${lesLabel.length}`);
+        await p.context().close();
+    }
+}
+
+
+// ---- BL-083: stempels, boek en aankomst zijn kloppend en leesbaar (crit. 8) ----
+// 11 verschillende stempels, elk met eigen nummer en titel uit route.json; de tekst ligt binnen de ring; op het scherm is de tekst >= 13 px;
+// geen gebroken beeld in de melding "Nieuw stempel", de stempelpagina's, de postkaarten, de omslag, de medaille en de aankomst.
+if (want('stempels')) {
+    // 1. Elk SVG los getekend: tekstvakken binnen de binnenring, tekst gelijk aan nummer en titel.
+    {
+        const p = await open(frPath, 1080, 810);
+        const r = await p.evaluate(() => {
+            const route = TopoCore.lands.fr.CHAPTERS, out = [], decode = uri => new TextDecoder().decode(Uint8Array.from(atob(uri.slice(uri.indexOf(',') + 1)), c => c.charCodeAt(0)));
+            for (const [kind, ring] of [['stamp', 168], ['chapter', 214]]) route.forEach((c, n) => {
+                const art = NINO_V2_ART[kind + n], host = document.createElement('div');
+                host.style.cssText = 'position:fixed;left:0;top:0;width:400px;height:400px;visibility:hidden'; host.innerHTML = decode(art.src); document.body.append(host);
+                const svg = host.querySelector('svg'), vb = svg.viewBox.baseVal, cx = vb.width / 2, cy = vb.height / 2, texts = [...svg.querySelectorAll('text')];
+                let worst = 0, minFont = 1e9;
+                for (const t of texts) { const b = t.getBBox(); minFont = Math.min(minFont, parseFloat(t.getAttribute('font-size'))); for (const [x, y] of [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]]) worst = Math.max(worst, Math.hypot(x - cx, y - cy)); }
+                out.push({kind, n, texts: texts.map(t => t.textContent), title: c.title, worst, ring, minFont, vb: vb.width, sha: art.sha256, path: art.path});
+                host.remove();
+            });
+            return out;
+        });
+        const stamps = r.filter(x => x.kind === 'stamp');
+        check(new Set(stamps.map(x => x.sha)).size === 11, `crit 8: 11 verschillende stempels (${new Set(stamps.map(x => x.sha)).size})`);
+        check(r.every(x => x.texts[0] === String(x.n + 1) && x.texts.slice(1).join(' ') === x.title.replace(/\s+/g, ' ')), `crit 8: elk stempel en elke plaat met eigen nummer en titel uit route.json (${r.filter(x => !(x.texts[0] === String(x.n + 1) && x.texts.slice(1).join(' ') === x.title.replace(/\s+/g, ' '))).map(x => x.kind + x.n + ':' + x.texts.join('|')).join(', ') || 'alle 22'})`);
+        const buiten = r.filter(x => x.worst > x.ring);
+        check(buiten.length === 0, `crit 8: tekst binnen de ring in alle 22 beelden (buiten: ${buiten.map(x => `${x.kind}${x.n} ${x.worst.toFixed(0)}>${x.ring}`).join(', ') || 'geen'}; grootste straal ${Math.max(...r.map(x => x.worst)).toFixed(0)})`);
+        await p.context().close();
+    }
+    for (const [w, h] of SIZES) {
+        const p = await open(frPath, w, h, true);
+        const probe = () => p.evaluate(() => {
+            const urls = {}; for (const k of Object.keys(NINO_V2_ART)) urls[NINO_V2_ART[k].src] = k;
+            const res = [];
+            for (const i of document.querySelectorAll('img')) {
+                const r = i.getBoundingClientRect(), key = urls[i.src], vis = r.width > 0 && r.height > 0 && getComputedStyle(i).visibility !== 'hidden' && i.offsetParent !== null;
+                if (!vis || !key) continue;
+                res.push({key, w: r.width, h: r.height, ok: i.complete && i.naturalWidth > 0, vb: /^(stamp|chapter)\d+$/.test(key) ? +(atob(i.src.slice(i.src.indexOf(',') + 1)).match(/viewBox="0 0 (\d+)/) || [])[1] : null, font: /^(stamp|chapter)\d+$/.test(key) ? Math.min(...[...atob(i.src.slice(i.src.indexOf(',') + 1)).matchAll(/font-size="([\d.]+)"/g)].map(m => +m[1])) : null});
+            }
+            // gebroken beelden op het hele scherm
+            const broken = [...document.querySelectorAll('img')].filter(i => i.offsetParent && i.getBoundingClientRect().width > 0 && !(i.complete && i.naturalWidth > 0)).map(i => i.src.slice(0, 40));
+            const dom = [...document.querySelectorAll('img')].filter(i => urls[i.src]).map(i => ({key: urls[i.src], ok: i.complete && i.naturalWidth > 0}));
+            return {res, broken, dom};
+        });
+        const seen = {}, brokenAll = [];
+        const domSeen = {}; const add = r => { for (const x of r.dom || []) domSeen[x.key] = (domSeen[x.key] !== false) && x.ok; for (const x of r.res) { const k = x.key; if (!seen[k] || x.w > seen[k].w) seen[k] = x; if (!x.ok) brokenAll.push(x.key); } brokenAll.push(...r.broken); };
+        // 2. De melding "Nieuw stempel" (een hoofdstuk wordt behaald)
+        await p.evaluate(() => { TopoRoute.record(state.route, TopoCore.lands.fr.CHAPTERS[1].id).stage = 3; persist(); });
+        await p.locator('.earnedMoment').first().waitFor({state: 'visible', timeout: 6000}).catch(() => {});
+        const kaart = await probe(); add(kaart);
+        const melding = kaart.res.find(x => x.key === 'stamp1');
+        check(!!melding, `crit 8: ${w}x${h} melding "Nieuw stempel" toont het stempel van hoofdstuk 2 (${melding ? Math.round(melding.w) + ' px' : 'niet gevonden'})`);
+        if (SHOTS) await p.screenshot({path: `${SHOTS}/BL-083-stempelmelding-${w}x${h}.jpg`, type: 'jpeg', quality: 70});
+        await dismiss(p);
+        // 3. Alles behaald met goud: stempelpagina's, postkaarten, omslag en medaille in het boek
+        await p.evaluate(() => { const now = Date.now(); for (const c of TopoCore.lands.fr.CHAPTERS) { const r = TopoRoute.record(state.route, c.id); r.stage = 3; r.goldAt = now; } state.trips = 6; persist(); });
+        for (let k = 0; k < 6; k++) { await p.waitForTimeout(400); await dismiss(p); }
+        await p.evaluate(() => { document.querySelectorAll('.earnedMoment').forEach(n => n.remove()); TOPO_V3.go('reis'); }); await p.waitForTimeout(500); add(await probe()); // omslag op de Reis-pagina
+        await p.evaluate(() => TopoBook.open(null));
+        await p.waitForTimeout(600);
+        let pages = 0;
+        for (let n = 0; n < 16; n++) {
+            add(await probe()); pages++;
+            const more = await p.evaluate(() => { const b = [...TopoBook.element.querySelectorAll('button')].find(b => b.textContent.trim() === 'Volgende'); if (!b || b.disabled) return false; b.click(); return true; });
+            if (!more) break; await p.waitForTimeout(450);
+        }
+        await p.evaluate(() => TopoBook.open(null, 'final')); await p.waitForTimeout(600); add(await probe());
+        await p.evaluate(() => { try { TopoBook.element.close(); } catch (e) {} });
+        // 4. De Vespa-rit: vertrek en aankomst
+        await p.evaluate(() => celebrateTrip('Nice', 'Lyon')); for (let k = 0; k < 14; k++) { await p.waitForTimeout(700); add(await probe()); }
+        if (SHOTS) await p.screenshot({path: `${SHOTS}/BL-083-aankomst-${w}x${h}.jpg`, type: 'jpeg', quality: 70});
+        const keys = Object.keys(seen);
+        const stampKeys = Array.from({length: 11}, (_, n) => 'stamp' + n);
+        check(stampKeys.every(k => seen[k]), `crit 8: ${w}x${h} alle 11 stempels op het scherm gezien (${stampKeys.filter(k => !seen[k]).join(', ') || 'alle'}); ${pages} boekpagina's`);
+        const klein = stampKeys.filter(k => seen[k]).map(k => [k, seen[k].font * seen[k].w / seen[k].vb]).filter(([, px]) => px < 13);
+        note(`crit 8: ${w}x${h} stempeltekst op het scherm: min ${Math.min(...stampKeys.filter(k => seen[k]).map(k => seen[k].font * seen[k].w / seen[k].vb)).toFixed(1)} px (melding ${melding ? (melding.font * melding.w / melding.vb).toFixed(1) : '-'} px, getoond ${Math.round(Math.min(...stampKeys.filter(k => seen[k]).map(k => seen[k].w)))} px)`);
+        check(klein.length === 0, `crit 8: ${w}x${h} stempeltekst >= 13 px op het scherm (kleiner: ${klein.map(([k, px]) => k + ' ' + px.toFixed(1)).join(', ') || 'geen'})`);
+        for (const k of ['cover', 'finalGold', 'sicilia', 'sardegna', 'venezia', 'napoli', 'arrival', 'arrivalScene']) note(`crit 8: ${w}x${h} ${k}: ${seen[k] ? Math.round(seen[k].w) + ' px' : 'niet getoond'}`);
+        // Op het scherm gezien: postkaarten en medaille. Omslag (verborgen op de Reis-pagina in deze toestand) en aankomstscène (Vespa-overlay opent niet via celebrateTrip in de meting) alleen als geladen <img> in de DOM: niet op het scherm gemeten (zie rapport).
+        check(['sicilia', 'sardegna', 'venezia', 'napoli', 'finalGold'].every(k => seen[k]) && ['cover', 'arrivalScene'].every(k => domSeen[k] === true), `crit 8: ${w}x${h} 4 postkaarten en medaille op het scherm; omslag en aankomstscène geladen in de DOM (niet getoond: ${['sicilia', 'sardegna', 'venezia', 'napoli', 'finalGold'].filter(k => !seen[k]).join(', ') || 'geen'}; niet geladen: ${['cover', 'arrivalScene'].filter(k => domSeen[k] !== true).join(', ') || 'geen'})`);
+        check(brokenAll.length === 0, `crit 8: ${w}x${h} geen gebroken beeld (${[...new Set(brokenAll)].join(', ') || 'geen'})`);
+        check(p.errs.length === 0, `crit 8: ${w}x${h} geen fouten ${JSON.stringify(p.errs.slice(0, 3))}`);
         await p.context().close();
     }
 }

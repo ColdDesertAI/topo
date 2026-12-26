@@ -60,18 +60,15 @@ export function buildLand(manifestPath, {run = defaults.run, read = defaults.rea
   if (art !== undefined) { artResult = applyArt(html, art, {read: artRead, readRev}); html = artResult.html; }
   // (d3) BL-080: de tweede patchlaag (kaart, kern, tikken, opslag, kader, reliëf, landmarks, teksten) alleen op verzoek van het manifest.
   const readText = path => String(read(path));
-  if (base !== undefined) html = applyLandShell(html, {manifest: manifestPath, base, readText});
+  if (base !== undefined) html = applyLandShell(html, {manifest: manifestPath, base, readText, readBytes: read, readRev});
   console.log(artResult ? `art: ${artResult.slots} slots, ${artResult.changed} gewijzigd, ${artResult.fallback} fallback` : 'art: shell-standaard');
   if (previewId) {
     console.log(`art: ${artResult.slots - artResult.fallback}/${artResult.slots} eigen, ${artResult.fallback} fallback`);
     // Visible, honest demo notice; never changes the default delivery.
     html = html.replace('</body>', '<aside style="position:fixed;bottom:0;left:0;right:0;z-index:2147483647;background:#fff;color:#2a2440;padding:6px;text-align:center;font:13px sans-serif">Voorbeeldbuild '+previewId+': oorspronkelijke kaart en vragen; '+artResult.fallback+' ontbrekende beelden blijven de oorspronkelijke beelden (fallback).</aside></body>');
   }
-  if (manifest.status === 'draft' && base !== undefined) {
-    // Concept: eerlijk zichtbaar, zelfde vorm als de voorbeeldmelding; verandert de standaardlevering nooit.
-    const baseName = JSON.parse(readText(base)).name;
-    html = html.replace('</body>', () => '<aside style="position:fixed;bottom:0;left:0;right:0;z-index:2147483647;background:#fff;color:#2a2440;padding:6px;text-align:center;font:13px sans-serif">Concept ' + manifest.name + ': de beelden zijn nog van ' + baseName + '.</aside></body>');
-  }
+  // BL-083: de conceptstatus van een land met build.base staat als klein label in de zijbalk (patch C-conceptlabel in land-shell.mjs); de vaste
+  // balk onderaan is vervallen. De voorbeeldmelding bij --art hierboven blijft.
   // (e) dezelfde release-bewaking als de shell
   if (html.includes('TOPO_V3_PREVIEW') || html.includes('v3PreviewBar') || html.includes('niets wordt bewaard')) throw new Error('uitvoer bevat demo-code, geen release');
   // (f) schrijven

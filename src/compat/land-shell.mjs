@@ -4,9 +4,15 @@
 // (dat raakt ook beelddata). De stap draait alleen als het manifest `build.base` heeft. Verdwijnt in stap 5 (BL-075).
 import {readFileSync} from 'node:fs';
 import {createContext, runInContext} from 'node:vm';
+import {extname} from 'node:path';
+import {createHash} from 'node:crypto';
+import * as N from './neutraal.mjs';
+import {BOEK_SLOTS, imageURI, imageInfo} from '../build/art.mjs';
+import {validateArt, readArtRev} from '../build/manifest.mjs';
 
 const ROOT = new URL('../../', import.meta.url);
 const defaultRead = path => readFileSync(new URL(path, ROOT), 'utf8');
+const defaultBytes = path => readFileSync(new URL(path, ROOT));
 const count = (text, part) => text.split(part).length - 1;
 const must = (ok, message) => { if (!ok) throw new Error(message); };
 const js = value => JSON.stringify(value);
@@ -38,9 +44,11 @@ const FR_PANEL_CSS = `/* BL-080 P: Frans paneel onder de kaart */
  .v3Reis[data-menu="1"][data-reis-page=hoofdstuk] .v3Panel :is(.v3Actions,.v3Locked){grid-column:3/5;grid-row:3/5;justify-self:end;align-self:end;width:auto!important;margin:0 28px 56px 0!important}
  .v3Reis[data-menu="1"][data-reis-page=hoofdstuk] .v3Panel .v3Locked{padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.9);color:#2a2440}
 }
-.v3Reis[data-menu="1"]:is([data-view=reis],[data-view=voortgang]) .v3Rows .v3Name{font-size:16px}`;
+.v3Reis[data-menu="1"]:is([data-view=reis],[data-view=voortgang]) .v3Rows .v3Name{font-size:16px}
+/* BL-083: het neutrale stempel (nummer en hoofdstuknaam) in de melding "Nieuw stempel" is groot genoeg voor tekst van minstens 13 px */
+.earnedMoment:not(.earnedGold) .earnedArt{width:128px;height:128px}`;
 
-export function landPatches({manifest, base, readText = defaultRead}) {
+export function landPatches({manifest, base, readText = defaultRead, readBytes = defaultBytes, readRev = readArtRev}) {
   const m = JSON.parse(readText(manifest)), b = JSON.parse(readText(base));
   must(m.build && m.build.base === base, `build.base van ${manifest} is niet ${base}`);
   const id = m.id, W = m.projection.width, H = m.projection.height;
@@ -259,13 +267,136 @@ export function landPatches({manifest, base, readText = defaultRead}) {
   const MEDIA = '@media (max-width:1279.98px){\n body.v3Les[data-v3-menu="1"][data-focus-shell=true][data-focus-task=point]{--aw-h:104px}';
   sub('P-aanwijzen-balk', MENU1, MEDIA, MEDIA.replace('(max-width:1279.98px)', '(min-width:0px)'));
   const tail = cut(' body.v3Les[data-v3-menu="1"][data-focus-shell=true][data-focus-task=point] #focusAnswerSheet .buttons .button{width:100%;min-height:48px}', '\n}', MENU1);
-  add('P-reis-paneel', MENU1, tail, tail.replace('min-height:48px}', 'min-height:48px;}') + '\n' + FR_PANEL_CSS);
+  // BL-083 P: Ontdekken en Namen schrijven krijgen dezelfde lage balk onderaan als Aanwijzen (ook boven 1280 px), het vrije Leren een
+  // vaste lage balk; de kaartruimte eindigt boven de balk. Ontdekken is een kopie van de BL-046-regels voor Aanwijzen (zelfde bron),
+  // Namen schrijven en Leren zijn eigen regels. Toetsenbord open: de bestaande plaatsing van Focus Mode blijft gelden.
+  const bl046 = cut('@media (max-width:1279.98px){\n body.v3Les[data-v3-menu="1"][data-focus-shell=true][data-focus-task=point]{--aw-h:104px}', '\n}', MENU1).split('\n').slice(1, -1).join('\n');
+  const discover = bl046.replaceAll('[data-focus-task=point]', '[data-focus-task=discover]').replace('grid-template-columns:minmax(0,1fr) 168px', 'grid-template-columns:minmax(0,1fr) 204px');
+  must(discover !== bl046 && discover.includes('204px'), 'BL-083 P: Ontdekken-regels niet gevonden in de BL-046-bron');
+  const B = 'body.v3Les[data-v3-menu="1"][data-focus-shell=true]', WS = `${B}[data-focus-task=write] #focusAnswerSheet`;
+  const FR_LESBALK_CSS = `/* BL-083 P: Ontdekken, Namen schrijven en Leren in een lage balk onder een vrije kaart */
+@media (min-width:0px){
+${discover}
+ ${B}[data-focus-task=write]{--aw-h:132px}
+ ${B}[data-focus-task=write] .mapArea.atlasViewport{margin-bottom:calc(var(--aw-h) - 16px)!important}
+ ${WS}{box-sizing:border-box;height:var(--aw-h);min-height:var(--aw-h);padding:10px 16px;overflow:hidden;display:flex;align-items:center;width:min(720px,calc(var(--focus-vv-width,100vw) - 24px))}
+ ${WS}:not([data-collapsed=true]) #focusSheetToggle,${WS} #ninoMeter{display:none!important}
+ ${WS} #quiz{display:grid!important;grid-template-columns:minmax(0,1fr) 168px;grid-template-rows:48px 48px;row-gap:6px;column-gap:16px;align-items:center;width:100%}
+ ${WS} #prompt{grid-area:1/1;padding:0;margin:0;min-height:0;align-self:center}
+ ${WS} #message{grid-area:1/1;margin:0;padding:4px 10px;font-size:14px;line-height:18px;max-height:48px;overflow:hidden;align-self:center}
+ ${B}[data-focus-task=write][data-focus-answered=true] #focusAnswerSheet #prompt{visibility:hidden}
+ ${WS} #inputWrap:not(.hidden){grid-area:2/1;margin:0;display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:8px}
+ ${WS} #answer{flex:1 1 0;min-width:0;width:auto!important;height:48px;min-height:48px;margin:0}
+ ${WS} #check{flex:0 0 auto;width:auto!important;min-width:112px;height:48px;min-height:48px;margin:0}
+ ${WS} .buttons{grid-column:2;grid-row:1 / span 2;margin:0}
+ ${WS} .buttons .button{width:100%;min-height:48px}
+ ${B}[data-focus-task=learn]{--lb-h:72px}
+ ${B}[data-focus-task=learn] .mapArea.atlasViewport{margin-bottom:calc(var(--lb-h) - 16px)!important}
+ ${B}[data-focus-task=learn] #focusLearnBar{box-sizing:border-box;height:var(--lb-h);min-height:var(--lb-h)}
+ /* Muis, zijpaneel: het zoomblokje ligt onder de kaart in plaats van over Corsica, de Middellandse Zee en Italie. */
+ body.v3Les:not([data-focus-mode=true]) .routeLessonLayout .mapTools .atlasZoom{position:absolute;right:14px;bottom:-70px;width:max-content;flex-direction:row;flex-wrap:nowrap}
+}`;
+  // BL-083 C: het conceptlabel (alleen bij status draft; bij live is het weg zonder codewijziging).
+  const draft = m.status === 'draft';
+  const CONCEPT = 'Concept: de Franse beelden volgen nog.';
+  const FR_CONCEPT_CSS = `.v3Brand .v3Concept{display:inline-block;margin:0;padding:1px 8px;border-radius:999px;background:#fff;color:var(--v3-ink);font:600 13px/18px var(--v3-font);white-space:nowrap;box-shadow:inset 0 0 0 1px rgba(29,37,35,.25)}`;
+  add('P-reis-paneel', MENU1, tail, tail.replace('min-height:48px}', 'min-height:48px;}') + '\n' + FR_PANEL_CSS + '\n' + FR_LESBALK_CSS + (draft ? '\n' + FR_CONCEPT_CSS : ''));
+  if (draft) sub('C-conceptlabel', REIS, "brand.append(make('b',null,'Topo'),make('i','v3Flag'));", `const concept=make('span','v3Concept','Concept');concept.title=${js(CONCEPT)};concept.setAttribute('role','note');concept.setAttribute('aria-label',${js(CONCEPT)});brand.append(make('b',null,'Topo'),make('i','v3Flag'),concept);`);
+  // BL-083 P: staat het hoofdstuk-zoom (Ontdekken) aan en verandert de kaartruimte (de lage balk komt pas na de eerste passing), dan
+  // past de camera het hoofdstuk opnieuw in de nieuwe ruimte. Met toetsenbord open blijft het bestaande gedrag (niet opnieuw passen).
+  sub('P-camera-herpas', CAMERA, '   // Keyboard/VisualViewport resize must not refit a chapter or reveal an answer.',
+    "   // BL-083: een hoofdstukzoom past opnieuw in de nieuwe ruimte (behalve met het toetsenbord open).\n   if (cameraMode === 'chapter' && document.body.dataset.focusKeyboard !== 'true') { chapter(); return; }");
+  // BL-083 V: de vlagstreep in de kleuren van het land.
+  sub('V-vlag', V3('tokens.css'), '--v3-flag:linear-gradient(90deg,#1f8a4c 0 33.3%,#f4f1ea 0 66.6%,#c8382c 0);', '--v3-flag:linear-gradient(90deg,#0055a4 0 33.3%,#f4f1ea 0 66.6%,#ef4135 0);');
+  neutraleBeelden();
   return patches;
+
+  // ── N en A: neutrale beelden (BL-083) en goedgekeurde beelden uit het uploadpakket ───────────────────────────────────────
+  function neutraleBeelden() {
+    const chapters = land.CHAPTERS, nr = chapterId => chapters.findIndex(c => c.id === chapterId) + 1;
+    const postList = T.postkaarten;
+    const SCENES = chapters.flatMap(c => ['kop', 'mini'].map(k => `scenes.${c.id}.${k}`));
+    const KEYS = [...SCENES, ...['bg01', 'bg02', 'bg03', 'bg04'].flatMap(k => [`art.bg.${k}`, `art.bgThumbs.${k}`]), 'art.icons.stamp', 'art.icons.postcard', ...BOEK_SLOTS];
+    const neutral = key => {
+      let r;
+      if ((r = key.match(/^scenes\.([a-z0-9]+)\.(kop|mini)$/))) return N.scene({nummer: nr(r[1]), soort: r[2]});
+      if ((r = key.match(/^art\.bg\.(bg0[1-4])$/))) return N.achtergrond(r[1]);
+      if ((r = key.match(/^art\.bgThumbs\.(bg0[1-4])$/))) return N.achtergrondMini(r[1]);
+      if (key === 'art.icons.stamp') return N.stempelIcoon();
+      if (key === 'art.icons.postcard') return N.postkaartIcoon();
+      if ((r = key.match(/^art\.boek\.stamp(\d+)$/))) return N.stempel({nummer: +r[1] + 1, titel: chapters[+r[1]].title});
+      if ((r = key.match(/^art\.boek\.chapter(\d+)$/))) return N.hoofdstukPlaat({nummer: +r[1] + 1, titel: chapters[+r[1]].title});
+      if ((r = key.match(/^art\.boek\.post(\d)$/))) return N.postkaart({plaats: postList[+r[1] - 1].plaats});
+      if (key === 'art.boek.omslag') return N.omslag();
+      if (key === 'art.boek.medaille') return N.medaille({tekst: T.boekGoud});
+      if (key === 'art.boek.aankomst') return N.aankomstStempel({});
+      if (key === 'art.boek.aankomstscene') return N.aankomstScene();
+      if (key === 'art.boek.panorama') return N.panorama({breedte: 1680, hoogte: 560});
+      throw new Error('onbekend beeldslot: ' + key);
+    };
+    // A: build.beelden is de lijst van goedgekeurde slots of groepen ("art.bg."). Alleen die komen uit art.json (met hashcontrole);
+    // al het andere is neutraal. Een slot dat in de lijst staat maar leeg, onleesbaar of onbekend is, stopt de bouw.
+    const lijst = m.build.beelden;
+    must(Array.isArray(lijst), `${manifest}: build.beelden moet een lijst zijn (mag leeg zijn)`);
+    const goedgekeurd = new Set();
+    for (const entry of lijst) {
+      must(typeof entry === 'string' && entry, `${manifest}: build.beelden bevat een ongeldige regel`);
+      const treffers = KEYS.filter(k => k === entry || (entry.endsWith('.') && k.startsWith(entry)));
+      must(treffers.length, `${manifest}: build.beelden noemt een onbekend slot of onbekende groep: ${entry}`);
+      treffers.forEach(k => goedgekeurd.add(k));
+    }
+    const pack = goedgekeurd.size ? JSON.parse(readText(`src/lands/${id}/art.json`)) : null;
+    const eigen = (uri, path) => { const kop = Buffer.from(uri.slice(uri.indexOf(',') + 1), 'base64'), mt = String(kop).match(/width="(\d+)" height="(\d+)"/); return {src: uri, path, sha256: createHash('sha256').update(kop).digest('hex'), width: +mt[1], height: +mt[2]}; };
+    const beeld = key => {
+      if (!goedgekeurd.has(key)) return eigen(neutral(key), `neutraal/${key}.svg`);
+      const e = pack.slots[key];
+      must(e, `build.beelden noemt ${key}, maar het slot is leeg in src/lands/${id}/art.json`);
+      const candidate = {...e, ...(pack.rev ? {rev: pack.rev} : {})};
+      const errors = validateArt({slots: {[key]: candidate}}, {read: readBytes, readRev});
+      must(!errors.length, `build.beelden: ${key} is onleesbaar of onjuist: ${errors.map(x => x.message).join('; ')}`);
+      const src = imageURI(candidate, {read: readBytes, readRev}), bytes = Buffer.from(candidate.rev ? readRev(candidate.rev, candidate.path) : readBytes(candidate.path)), info = imageInfo(bytes, extname(candidate.path));
+      return {src, path: candidate.path, sha256: candidate.sha256.toLowerCase(), width: info.width, height: info.height};
+    };
+    const json = (from, prefix, suffix = '') => { const body = from.slice(prefix.length, from.length - suffix.length), v = JSON.parse(body); must(JSON.stringify(v) === body, `${prefix.trim()} is niet canoniek JSON`); return v; };
+    // De scènes (22): TOPO_V3_SCENES[hoofdstuk].{kop,mini}.
+    dynamic('N-scenes', html => region(html, '\nwindow.TOPO_V3_SCENES=', ';window.TOPO_V3_RELIEF=', {keepEnd: true}), from => {
+      const scenes = json(from, '\nwindow.TOPO_V3_SCENES=');
+      for (const c of chapters) { must(scenes[c.id], `TOPO_V3_SCENES.${c.id} ontbreekt`); for (const k of ['kop', 'mini']) scenes[c.id][k] = beeld(`scenes.${c.id}.${k}`).src; }
+      return '\nwindow.TOPO_V3_SCENES=' + JSON.stringify(scenes);
+    });
+    // Achtergronden, miniaturen en de twee iconen (stempel, postkaart).
+    dynamic('N-beeldkaart', html => region(html, 'window.TOPO_V3_ART=', ';\n</script>\n<style>/* BEGIN TOPO V3 */', {keepEnd: true}), from => {
+      const art = json(from, 'window.TOPO_V3_ART=');
+      for (const k of ['bg01', 'bg02', 'bg03', 'bg04']) { art.bg[k] = beeld(`art.bg.${k}`).src; art.bgThumbs[k] = beeld(`art.bgThumbs.${k}`).src; }
+      art.icons.stamp = beeld('art.icons.stamp').src; art.icons.postcard = beeld('art.icons.postcard').src;
+      return 'window.TOPO_V3_ART=' + JSON.stringify(art);
+    });
+    // Het reisboekje: stempels, hoofdstukplaten, postkaarten, omslag, medaille, aankomst (NINO_V2_ART).
+    dynamic('N-boek', html => region(html, 'const NINO_V2_ART=', '}};\n'), from => {
+      const art = json(from, 'const NINO_V2_ART=', ';\n'), zet = (name, key) => { must(art[name], `NINO_V2_ART.${name} ontbreekt`); const b = beeld(key); Object.assign(art[name], {path: b.path, sha256: b.sha256, width: b.width, height: b.height, src: b.src}); };
+      chapters.forEach((c, n) => { zet('stamp' + n, 'art.boek.stamp' + n); zet('chapter' + n, 'art.boek.chapter' + n); });
+      postList.forEach((p, n) => zet(p.sleutel, 'art.boek.post' + (n + 1)));
+      zet('cover', 'art.boek.omslag'); zet('finalGold', 'art.boek.medaille'); zet('arrival', 'art.boek.aankomst'); zet('arrivalScene', 'art.boek.aankomstscene');
+      // De blanco bladzijden hebben een Italiaanse kaart, vlaglint en kust in het beeld: neutraal perkament (geen uploadslot).
+      for (const [name, kant] of [['folioleft', 'links'], ['folioright', 'rechts']]) { must(art[name], `NINO_V2_ART.${name} ontbreekt`); const b = eigen(N.folio({kant}), `neutraal/folio-${kant}.svg`); Object.assign(art[name], {path: b.path, sha256: b.sha256, width: b.width, height: b.height, src: b.src}); }
+      return 'const NINO_V2_ART=' + JSON.stringify(art) + ';\n';
+    });
+    // De aankomstscène staat ook in de Nino-beelddata (Reisillustratie).
+    dynamic('N-aankomst-data', html => region(html, 'window.TOPO_NINO_ART_DATA=', '}};'), from => {
+      const data = json(from, 'window.TOPO_NINO_ART_DATA=', ';');
+      must(data.assets && data.assets.arrival, 'TOPO_NINO_ART_DATA.assets.arrival ontbreekt');
+      const b = beeld('art.boek.aankomstscene'); Object.assign(data.assets.arrival, {path: b.path, sha256: b.sha256, width: b.width, height: b.height, bytes: Buffer.byteLength(b.src), src: b.src});
+      return 'window.TOPO_NINO_ART_DATA=' + JSON.stringify(data) + ';';
+    });
+    // Het panorama van het reisscherm en de foto van het Italiaanse schoolblad (leeg; het blad komt terug in BL-081).
+    dynamic('N-panorama', html => region(html, '<div class="routeScene" aria-hidden="true"><img src="', '" width="1680" height="560"', {keepEnd: true}), from => from.slice(0, from.indexOf('<img src="') + 10) + beeld('art.boek.panorama').src);
+    dynamic('N-schoolfoto', html => region(html, 'alt="Origineel gefotografeerd schoolblad" src="', '">', {keepEnd: true}), from => from.slice(0, from.indexOf('src="') + 5) + N.leeg());
+  }
 }
 
-export function applyLandShell(html, {manifest, base, readText = defaultRead, record}) {
+export function applyLandShell(html, {manifest, base, readText = defaultRead, readBytes = defaultBytes, readRev = readArtRev, record}) {
   let out = html;
-  const patches = landPatches({manifest, base, readText});
+  const patches = landPatches({manifest, base, readText, readBytes, readRev});
   patches.forEach((patch, n) => {
     const p = patch.dynamic ? (() => { const from = patch.dynamic.locate(out); return {...patch, from, to: patch.dynamic.toFn(from)}; })() : patch;
     out = applyOne(out, p, n + 1);

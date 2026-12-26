@@ -106,3 +106,31 @@ test('M12: build.base in het Italiaanse manifest laat de bouw falen of de uitvoe
   assert.throws(() => buildLand('m.json', io), /R14|R2|R3|R4/);
   assert.equal(calls.write, 0);
 });
+
+// ── BL-083: lesbalken, conceptlabel, vlag, neutrale beelden en goedgekeurde beelden ────────────────────────────────────────────────
+test('BL-083: de nieuwe patches staan erin en elk heeft een naam', () => {
+  const names = record.map(r => r.name);
+  for (const n of ['P-camera-herpas', 'V-vlag', 'C-conceptlabel', 'N-scenes', 'N-beeldkaart', 'N-boek', 'N-aankomst-data', 'N-panorama', 'N-schoolfoto']) assert.ok(names.includes(n), n);
+  const css = record.find(r => r.name === 'P-reis-paneel').to;
+  for (const stuk of ['[data-focus-task=discover]{--aw-h:104px}', '[data-focus-task=write]{--aw-h:132px}', '[data-focus-task=learn]{--lb-h:72px}', '.v3Brand .v3Concept{']) assert.ok(css.includes(stuk), stuk);
+  assert.ok(!candidate.includes('BL-083 P:') && !candidate.includes('v3Concept'), 'de Italiaanse bron bevat de Franse regels niet');
+});
+
+test('BL-083: het conceptlabel is er alleen bij status draft (live: geen patch en geen CSS, zonder codewijziging)', () => {
+  const m = JSON.parse(read(MANIFEST)); m.status = 'live';
+  const live = landPatches({manifest: 'm.json', base: BASE, readText: p => p === 'm.json' ? JSON.stringify(m) : read(p)});
+  assert.ok(!live.some(p => p.name === 'C-conceptlabel'));
+  assert.ok(!live.find(p => p.name === 'P-reis-paneel').to.includes('v3Concept'));
+  const draft = landPatches({manifest: MANIFEST, base: BASE, readText: read});
+  assert.ok(draft.some(p => p.name === 'C-conceptlabel'));
+});
+
+test('BL-083: de uitvoer bevat geen Italiaanse vlag, geen Italiaanse stempelnaam en geen oude conceptbalk', () => {
+  assert.ok(result.includes('--v3-flag:linear-gradient(90deg,#0055a4 0 33.3%,#f4f1ea 0 66.6%,#ef4135 0)'));
+  assert.ok(!result.includes('stamp-02-roma') && !result.includes('esploratore'));
+  assert.ok(!/Concept Frankrijk: de beelden zijn nog van/.test(result));
+});
+
+test('BL-083: de Italiaanse shell na de kandidaatkern verandert niet door de nieuwe patches (alleen Franse patches)', () => {
+  for (const n of ['P-camera-herpas', 'V-vlag', 'C-conceptlabel', 'N-schoolfoto']) { const r = record.find(x => x.name === n); assert.ok(candidate.includes(r.from), `${n}: from staat 1x in de Italiaanse bron`); assert.ok(!candidate.includes(r.to) || r.to.length < 80, `${n}: to staat niet in de Italiaanse bron`); }
+});

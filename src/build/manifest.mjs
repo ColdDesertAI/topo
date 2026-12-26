@@ -46,6 +46,17 @@ function validateBase(m, pack, itemIds, chapters, {read, manifestPath}) {
   let bm;
   try { bm = JSON.parse(String(read(base))); } catch { return [{rule: 'R14', message: `build.base bestaat niet of is geen JSON: ${base}`}]; }
   if (bm && bm.build && Object.hasOwn(bm.build, 'base')) err('build.base mag niet naar een manifest wijzen dat zelf een build.base heeft');
+  // BL-083: build.beelden is de lijst van goedgekeurde beeldslots of groepen ("art.bg."); verplicht bij build.base, mag leeg zijn.
+  const lijst = m.build.beelden;
+  if (!Array.isArray(lijst)) err('build.beelden moet een lijst zijn (mag leeg zijn)');
+  else {
+    const gezien = new Set();
+    for (const e of lijst) {
+      if (!isStr(e) || !/^(scenes|art)(\.[A-Za-z0-9_]+){1,3}\.?$/.test(e) || e.split('.').some(k => ['__proto__', 'constructor', 'prototype'].includes(k))) err(`build.beelden: ongeldige regel ${JSON.stringify(e)}`);
+      else if (gezien.has(e)) err(`build.beelden: dubbele regel ${e}`);
+      else gezien.add(e);
+    }
+  }
   const globals = x => (Array.isArray(x && x.data) ? x.data.map(d => d.global) : []).sort().join(',');
   if (globals(bm) !== globals(m)) err(`build.base heeft andere data-globals (${globals(bm)}) dan dit manifest (${globals(m)})`);
   const tekst = pack.TEKST;
