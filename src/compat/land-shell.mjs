@@ -21,7 +21,7 @@ const js = value => JSON.stringify(value);
 const KERN = 'src/v2/scripts/05-app-kern.js', RIVIEREN = 'src/v2/scripts/07-app-rivieren.js';
 const KAART = 'src/v2/markup/02-kaart.svg.html', VOOR = 'src/v2/markup/01-body-voor-kaart.html', NA = 'src/v2/markup/03-body-na-kaart.html';
 const TEMPLATE = 'src/v2/index.template.html';
-const MAPHIT = 'scripts/map-hit.js', DISCOVERY = 'scripts/discovery-map.js', CAMERA = 'scripts/focus-camera.js', SCHOOLBLAD = 'scripts/schoolblad.js';
+const FOCUS = 'scripts/focus-mode.js', MAPHIT = 'scripts/map-hit.js', DISCOVERY = 'scripts/discovery-map.js', CAMERA = 'scripts/focus-camera.js', SCHOOLBLAD = 'scripts/schoolblad.js';
 const V3 = f => 'scripts/v3/' + f;
 const TOETS = V3('toets.js'), POST = V3('post.js'), RIT = V3('rit.js'), UITLEG = V3('uitleg.js'), VOORTGANG = V3('voortgang.js'), BOEK = V3('boek.js');
 const SHELLJS = V3('shell.js'), REIS = V3('reis.js'), SCHOOLBLAD3 = V3('schoolblad.js'), LANDMARKS = V3('landmarks.js');
@@ -293,7 +293,6 @@ ${discover}
  ${WS} .buttons .button{width:100%;min-height:48px}
  ${B}[data-focus-task=learn]{--lb-h:72px}
  ${B}[data-focus-task=learn] .mapArea.atlasViewport{margin-bottom:calc(var(--lb-h) - 16px)!important}
- ${B}[data-focus-task=learn] #focusLearnBar{box-sizing:border-box;height:var(--lb-h);min-height:var(--lb-h)}
  /* Toets en Oefenen: een lange groepsnaam ('Eiland en gebergten') breekt af op een spatie in plaats van uit de knop te lopen. */
  .v3Reis[data-menu="1"] :is(.v3OefPanel,.v3ToetsSetup) .v3Chip{white-space:normal!important;line-height:1.15;text-align:center}
  /* Goudronde bij Aanwijzen: kop (badge en teller) op een regel, vraag en antwoord in dezelfde cel; zo blijft de balk laag en vrij van plekken. */
@@ -316,6 +315,20 @@ ${discover}
  /* Muis, zijpaneel: het zoomblokje ligt onder de kaart in plaats van over Corsica, de Middellandse Zee en Italie. */
  body.v3Les:not([data-focus-mode=true]) .routeLessonLayout .mapTools .atlasZoom{position:absolute;right:14px;bottom:-70px;width:max-content;flex-direction:row;flex-wrap:nowrap}
 }`;
+
+  // BL-084 T, B en L (CSS): toetsenbord open bij Namen schrijven, vaste balken bij Aanwijzen, grotere leerlingtekst.
+  // T: met het toetsenbord open (data-fr-kb, zie T-kb-attribuut) krimpt de kaartruimte tot het zichtbare vak boven de lage balk; de balk staat
+  // direct boven het toetsenbord. Kop en kaartknoppen zijn dan weg. Geen verschuiving of zoom naar de plek. Sluit het toetsenbord, dan geldt BL-083 weer.
+  // B: Aanwijzen heeft een vaste balk (104 px, ook goud en na een fout antwoord); de melding staat op de plaats van de vraag.
+  // L: leerwoord (Ontdekken, Leren) 28 px, vraag 22 px, melding 16 px (goud schrijven 14 px in drie rijen).
+  const KB = `${B}[data-fr-kb=true]`;
+  const FR_BL84_CSS = `/* BL-084 T, B en L */
+@media (min-width:0px){
+ ${KB} :is(.v3LesBar,.mapTools,#focusMenu,#focusLessonStatus){display:none!important}
+ ${KB} .mapCard{top:calc(var(--focus-vv-top,0px) + 8px)!important;height:calc(var(--focus-vv-height,100svh) - var(--aw-h) - 24px)!important}
+ ${KB} .mapArea.atlasViewport{margin-bottom:0!important}
+ ${KB} #focusAnswerSheet{top:calc(var(--focus-vv-top,0px) + var(--focus-vv-height,100svh) - var(--aw-h) - 8px)!important;bottom:auto!important}
+}`;
   // BL-083 W (rivierdikte) en R (Reis-stijl): CSS. De dikte volgt data-rivieren (zie W-rivierdikte), het Reis-beeld data-omgeving.
   const FR_REIS_CSS = `/* BL-083 W: rivieren in verhouding tot de kaart (kaarteenheden); het tikvlak [data-hit-id] blijft 44 */
 svg[data-rivieren="dun"] path.lineTarget:not(.activeTarget){stroke-width:3.2px!important}
@@ -335,8 +348,11 @@ svg[data-rivieren] path.lineTarget.activeTarget{stroke-width:9px!important}
   const draft = m.status === 'draft';
   const CONCEPT = 'Concept: de Franse beelden volgen nog.';
   const FR_CONCEPT_CSS = `.v3Brand .v3Concept{display:inline-block;margin:0;padding:1px 8px;border-radius:999px;background:#fff;color:var(--v3-ink);font:600 13px/18px var(--v3-font);white-space:nowrap;box-shadow:inset 0 0 0 1px rgba(29,37,35,.25)}`;
-  add('P-reis-paneel', MENU1, tail, tail.replace('min-height:48px}', 'min-height:48px;}') + '\n' + FR_PANEL_CSS + '\n' + FR_LESBALK_CSS + '\n' + FR_REIS_CSS + (draft ? '\n' + FR_CONCEPT_CSS : ''));
+  add('P-reis-paneel', MENU1, tail, tail.replace('min-height:48px}', 'min-height:48px;}') + '\n' + FR_PANEL_CSS + '\n' + FR_LESBALK_CSS + '\n' + FR_BL84_CSS + '\n' + FR_REIS_CSS + (draft ? '\n' + FR_CONCEPT_CSS : ''));
   if (draft) sub('C-conceptlabel', REIS, "brand.append(make('b',null,'Topo'),make('i','v3Flag'));", `const concept=make('span','v3Concept','Concept');concept.title=${js(CONCEPT)};concept.setAttribute('role','note');concept.setAttribute('aria-label',${js(CONCEPT)});brand.append(make('b',null,'Topo'),make('i','v3Flag'),concept);`);
+  // BL-084 T: data-fr-kb = de zichtbare hoogte is klein (toetsenbord open) bij een schrijfvraag, ook als het veld na Controleer de focus kwijt is.
+  sub('T-kb-attribuut', FOCUS, 'document.body.dataset.focusKeyboard=String(keyboard);',
+    "document.body.dataset['focusKeyboard']=String(keyboard);document.body.dataset.frKb=String(v.height<layoutHeight*.78&&v.scale<=1.1&&state.questionMode==='write'&&state.mode!=='learn');/* BL-084 T */");
   // BL-083 P: staat het hoofdstuk-zoom (Ontdekken) aan en verandert de kaartruimte (de lage balk komt pas na de eerste passing), dan
   // past de camera het hoofdstuk opnieuw in de nieuwe ruimte. Met toetsenbord open blijft het bestaande gedrag (niet opnieuw passen).
   sub('P-camera-herpas', CAMERA, '   // Keyboard/VisualViewport resize must not refit a chapter or reveal an answer.',

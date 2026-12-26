@@ -145,3 +145,14 @@ test('BL-083 W en R: patches, rivierdikte-regels en Reis-stijl staan in de bouw,
   assert.ok(w.includes("i.kind === 'river'") && !w.includes('state.current'), 'dikte uit de data, niet uit de huidige vraag');
   assert.ok(!candidate.includes('BL-083 W') && !candidate.includes('data-rivieren'), 'de Italiaanse bron bevat de Franse regels niet');
 });
+
+test('BL-084 T: de toetsenbord-patches staan erin, alleen in de Franse shell', () => {
+  const names = record.map(r => r.name);
+  assert.ok(names.includes('T-kb-attribuut'));
+  const js = record.find(r => r.name === 'T-kb-attribuut');
+  assert.ok(js.to.includes('dataset.frKb=String(') && js.to.includes("state.questionMode==='write'"));
+  assert.ok(!candidate.includes('dataset.frKb'), 'de Italiaanse bron kent data-fr-kb niet');
+  const css = record.find(r => r.name === 'P-reis-paneel').to;
+  assert.ok(css.includes('[data-fr-kb=true] .mapCard{top:calc(var(--focus-vv-top,0px) + 8px)!important'), 'kaartruimte krimpt tot het zichtbare vak');
+  assert.ok(css.includes('[data-fr-kb=true] #focusAnswerSheet{top:calc(var(--focus-vv-top,0px) + var(--focus-vv-height,100svh) - var(--aw-h) - 8px)!important'), 'de balk staat boven het toetsenbord');
+});
