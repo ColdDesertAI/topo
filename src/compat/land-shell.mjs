@@ -344,6 +344,12 @@ ${discover}
  ${B}[data-focus-task=learn] #focusLearnBar{width:min(720px,calc(var(--focus-vv-width,100vw) - 24px))}
  ${B}[data-focus-task=learn] #focusLearnBar #learnPrompt{font-size:28px;line-height:38px}
  body.v3Les:not([data-focus-shell=true]) #learnPrompt{font-size:28px}
+}
+/* BL-084 K: kaartregel Aanwijzen op 1440 x 900 met aanraking. De knoppenrij (zoom, Heel Frankrijk, Zoom op hoofdstuk) staat in de lege marge links van de
+   kaart in plaats van boven de kaart; de kaart wint zo de hoogte van die rij (54 px). Knoppen blijven 44 px. Alleen Aanwijzen en vanaf 1280 px. */
+@media (min-width:1280px){
+ ${B}[data-focus-task=point] .mapTools{position:absolute;left:0;top:0;z-index:3;min-height:0;padding:0;overflow:visible;flex-direction:column;align-items:flex-start;gap:8px;width:max-content;background:transparent}
+ ${B}[data-focus-task=point] .mapTools .focusCameraTools{flex-direction:column;align-items:flex-start;gap:8px}
 }`;
   // BL-083 W (rivierdikte) en R (Reis-stijl): CSS. De dikte volgt data-rivieren (zie W-rivierdikte), het Reis-beeld data-omgeving.
   const FR_REIS_CSS = `/* BL-083 W: rivieren in verhouding tot de kaart (kaarteenheden); het tikvlak [data-hit-id] blijft 44 */

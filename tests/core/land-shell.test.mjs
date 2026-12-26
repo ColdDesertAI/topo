@@ -170,3 +170,8 @@ test('BL-084 B, S en L: vaste balk bij Aanwijzen, pagina bovenaan na Volgende ro
   assert.ok(css.includes('#message{grid-area:1/1;margin:0;padding:4px 10px;font-size:16px'), 'L: melding 16 px');
   assert.ok(css.includes('[data-focus-task=discover] #focusAnswerSheet #prompt{font-size:28px') && css.includes('#focusLearnBar #learnPrompt{font-size:28px'), 'L: leerwoord 28 px');
 });
+
+test('BL-084 K: de knoppenrij van Aanwijzen staat vanaf 1280 px in de marge naast de kaart', () => {
+  const css = record.find(r => r.name === 'P-reis-paneel').to;
+  assert.ok(css.includes('@media (min-width:1280px){\n body.v3Les[data-v3-menu="1"][data-focus-shell=true][data-focus-task=point] .mapTools{position:absolute;left:0;top:0'));
+});
