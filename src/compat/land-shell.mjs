@@ -220,6 +220,7 @@ export function landPatches({manifest, base, readText = defaultRead}) {
   sub('T-boek-begroeting-kop', NINO_V2, "make('h3','bookScript',p?.name?'Ciao, '+p.name+'!':'Dit is jouw reis')", `make('h3','bookScript',p?.name?${js(T.boekBegroeting + ', ')}+p.name+'!':'Dit is jouw reis')`);
   sub('T-boek-rit-pagina', NINO_V2, "page('Met de Vespa door Italië',section=>{", `page(${js(T.ritPagina)},section=>{`);
   sub('T-boek-eerste-rit', NINO_V2, "'Je eerste rit gaat van Rome naar Florence. Drie verdiende pizza’s brengen je daar.'", js(T.eersteRit) + '/* BL-080 T-boek-eerste-rit */');
+  sub('T-pizza', 'scripts/nino-profile.js', 'is een echte Italiaanse klassieker!', 'is een echte klassieker!');
   edit('T-boek-kaarten', NINO_V2, "if(record(ROUTE_CHAPTERS.find(c=>c.id==='islands')).stage===3)cards.push(", "'Napels, je zesde Vespa-rit']);", [
     ["['sicilia','Sicilia, souvenir van je eilandenles'],['sardegna','Sardegna, souvenir van je eilandenles']", `[${js(post.sicilia.sleutel)},${js(post.sicilia.label)}],[${js(post.sardegna.sleutel)},${js(post.sardegna.label)}]`],
     ["['venezia','Venetië, je derde Vespa-rit']", `[${js(post.venezia.sleutel)},${js(post.venezia.label)}]`],
@@ -251,7 +252,7 @@ export function frameWindows(text, {margin = 30, skip = []} = {}) {
   const inComment = index => {
     if (text.lastIndexOf('/*', index) > text.lastIndexOf('*/', index)) return true;
     const line = text.slice(text.lastIndexOf('\n', index) + 1, index);
-    return line.includes('//');
+    return /(^|[^:])\/\//.test(line); // 'http://' in een string telt niet als regelcommentaar
   };
   let wins = [...text.matchAll(/(?<![\d.])(890|1235)(?![\d.])/g)].filter(m => !inComment(m.index) && !skip.some(([a, z]) => m.index >= a && m.index < z)).map(m => [Math.max(0, m.index - margin), Math.min(text.length, m.index + m[0].length + margin)]);
   for (let round = 0; round < 400; round++) {
