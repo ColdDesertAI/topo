@@ -294,6 +294,11 @@ ${discover}
  ${B}[data-focus-task=learn]{--lb-h:72px}
  ${B}[data-focus-task=learn] .mapArea.atlasViewport{margin-bottom:calc(var(--lb-h) - 16px)!important}
  ${B}[data-focus-task=learn] #focusLearnBar{box-sizing:border-box;height:var(--lb-h);min-height:var(--lb-h)}
+ /* Goudronde bij Aanwijzen: kop (badge en teller) op een regel, vraag en antwoord in dezelfde cel; zo blijft de balk laag en vrij van plekken. */
+ ${B}[data-focus-task=point] #focusAnswerSheet #quiz>#ninoGoldHead:not([hidden]){grid-column:1;grid-row:1;flex-wrap:nowrap;margin:0 0 4px;gap:8px;white-space:nowrap}
+ ${B}[data-focus-task=point] #focusAnswerSheet #quiz>#ninoGoldHead:not([hidden]) ~ #prompt{grid-row:2}
+ ${B}[data-focus-task=point] #focusAnswerSheet #quiz>#ninoGoldHead:not([hidden]) ~ #message{grid-row:2;margin:0}
+ ${B}[data-focus-task=point][data-focus-answered=true] #focusAnswerSheet #quiz>#ninoGoldHead:not([hidden]) ~ #prompt{visibility:hidden}
  /* Muis, zijpaneel: het zoomblokje ligt onder de kaart in plaats van over Corsica, de Middellandse Zee en Italie. */
  body.v3Les:not([data-focus-mode=true]) .routeLessonLayout .mapTools .atlasZoom{position:absolute;right:14px;bottom:-70px;width:max-content;flex-direction:row;flex-wrap:nowrap}
 }`;

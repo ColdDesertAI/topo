@@ -32,7 +32,7 @@ async function open(path, w, h, touch = true) {
 }
 const settle = p => p.waitForTimeout(450);
 
-const SIZES = [[1080, 810], [810, 1080], [1440, 900]];
+const SIZES = [[1080, 810], [810, 1080], [1440, 900]].slice(0, +process.env.FR_SIZES || 3); // FR_SIZES=1: alleen 1080x810 (mutatieproeven)
 if (!ONLY.length || ONLY.includes('basis')) {
 // ---- crit. 8: bestand ----
 {
@@ -397,13 +397,28 @@ const range = a => a.length ? Math.max(...a) - Math.min(...a) : NaN;
 if (want('les')) {
     const lesAll = {};
     // FR_LESFMT (indexen) en FR_LESKIND (ontdekken,schrijven,aanwijzen,leren) beperken de run bij het ontwikkelen; zonder env alles.
-    const fmts = (process.env.FR_LESFMT || '0,1,2,3').split(',').map(Number), kinds = (process.env.FR_LESKIND || 'ontdekken,schrijven,aanwijzen,leren').split(',');
+    const fmts = (process.env.FR_LESFMT || '0,1,2,3').split(',').map(Number), kinds = (process.env.FR_LESKIND || 'ontdekken,schrijven,aanwijzen,leren,goud,toets').split(',');
     for (const [w, h, touch, label] of LES_FORMATS.filter((_, i) => fmts.includes(i))) {
         const p = await lesOpen(w, h, touch), chapters = await p.evaluate(() => TopoCore.lands.fr.CHAPTERS.map(c => c.id)), rows = [];
         if (kinds.includes('ontdekken')) for (const id of chapters) await lesRun(p, id, 'discover', null, rows, 'ontdekken');
         if (kinds.includes('schrijven')) for (const id of chapters) await lesRun(p, id, 'write', 'goed', rows, 'schrijven-goed');
         if (kinds.includes('schrijven')) for (const id of chapters) await lesRun(p, id, 'write', 'fout', rows, 'schrijven-fout');
         if (kinds.includes('aanwijzen')) for (const id of chapters) await lesRun(p, id, 'point', 'goed', rows, 'aanwijzen');
+        // Gouden proef (alle hoofdstukken, aanwijzen en schrijven door elkaar) en toets (Alles, Beide, 20 vragen): vrij op elke vraag.
+        if (kinds.includes('goud')) for (const id of chapters) await lesRun(p, id, 'gold', 'goed', rows, 'goud');
+        if (kinds.includes('toets')) {
+            await dismiss(p); await p.evaluate(() => { state.route.active = null; TOPO_V3.go('toets'); }); await p.waitForTimeout(600);
+            for (const name of ['Beide', '20']) await p.locator('button', {hasText: new RegExp('^' + name + '$')}).first().click({timeout: 4000}).catch(() => {});
+            await p.locator('button.v3Start').first().click({timeout: 5000}); await p.waitForTimeout(800);
+            for (let n = 0; n < 20; n++) {
+                await stable(p); const r = await p.evaluate(FREE); Object.assign(r, {tag: 'toets', id: 'toets', kind: 'exam', step: 'vraag', n_q: n, mode: await p.evaluate(() => state.questionMode)});
+                r.expectOk = !!r.cur && await p.evaluate(() => state.mode === 'exam'); rows.push(r);
+                if (r.mode === 'write') { const nm = await p.evaluate(c => (ITEMS.find(i => i.id === c) || {}).name, r.cur); await p.locator('#answer:visible').fill(nm); await p.locator('#check:visible').click({timeout: 5000}); }
+                else await p.evaluate(() => grade(true, state.current));
+                await p.waitForTimeout(150); await dismiss(p);
+                if (n < 19) { await stable(p); const r2 = await p.evaluate(FREE); Object.assign(r2, {tag: 'toets', id: 'toets', kind: 'exam', step: 'goed', n_q: n, expectOk: r2.cur === r.cur}); rows.push(r2); await nextBtn(p, NEXT).click({timeout: 5000}); }
+            }
+        }
         // vrij Leren (Oefenen > Ontdekken): elke plek van een groep
         if (kinds.includes('leren')) for (const id of chapters) {
             await dismiss(p); await p.evaluate(g => { state.route.active = null; TOPO_V3.go('oefenen'); TOPO_V3.shell.practice('learn', g); }, id); await stable(p);
@@ -415,6 +430,7 @@ if (want('les')) {
         }
         lesAll[label + w] = rows;
         const tot = {ontdekken: 44, 'schrijven-goed': 88, 'schrijven-fout': 88, aanwijzen: 88, leren: 44};
+        for (const k of ['goud', 'toets']) if (kinds.includes(k)) { const s = lesSummary(rows, k, touch), q = s.vraag; check(q >= 12 && s.bad.length === 0, `crit 5: ${k} ${w}x${h} ${label}: ${s.n - s.bad.length}/${s.n} metingen vrij over ${q} vragen (aanwijzen en schrijven door elkaar: ${[...new Set(rows.filter(r => r.tag === k).map(r => r.mode))].join('+')})${s.bad.length ? ' bv. ' + JSON.stringify(s.bad.slice(0, 3).map(r => [r.id, r.cur, r.step, r.why, r.expectOk])) : ''}`); }
         for (const tag of Object.keys(tot).filter(t => kinds.includes(t.split('-')[0]))) {
             const s = lesSummary(rows, tag, touch), crit = tag === 'ontdekken' || tag === 'leren' ? 'crit 3' : tag.startsWith('schrijven') ? 'crit 4' : 'crit 5';
             check(s.n === tot[tag] && s.bad.length === 0, `${crit}: ${tag} ${w}x${h} ${label}: ${s.n - s.bad.length}/${tot[tag]} metingen vrij (gemeten ${s.n}; ${s.vraag} vragen)${s.bad.length ? ' bv. ' + JSON.stringify(s.bad.slice(0, 4).map(r => [r.id, r.cur, r.step, r.why, r.expectOk, r.panels.length]) ) : ''}`);
