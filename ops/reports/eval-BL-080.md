@@ -59,3 +59,44 @@ F1, F2 en F3 herstellen, F4 rechtzetten, en de paneelmeting op echte elementen z
 Buiten scope opgemerkt (→ backlog-idee): bij Ontdekken ligt de plek die het kind moet bekijken vaak onder het paneel (< 20% zichtbaar). Frankrijk 13 van 44 op 1080x810, Italië 9 van 45. Ook bij Namen schrijven op 810x1080: 12 tegen 9. Dit bestond al, maar het raakt het leren.
 
 Les: een meting die niets vindt, telt als groen. Laat elke browsertoets eerst eisen dat het gemeten element bestaat.
+
+---
+
+# Ronde 2 (r2), 26-12-2026
+
+VERDICT r2: PASS
+
+Getoetst: `local/BL-080`, HEAD `15a27a4`, tegen het contract met de aanvulling van de regie van 26-12. Zelf gebouwd en gemeten met eigen scripts buiten de repo (`elementsFromPoint` op alle geschilderde elementen, raster van 5 px over het land). Controle van de meting: op de r1-bouw (`afcdf29a…`) vindt hetzelfde script F1, F2 en F3 terug (4,1% op Reis en 12,2% op Aanwijzen, 1440x900).
+
+| # | Criterium | Methode | Resultaat | Bewijs |
+|---|---|---|---|---|
+| F1 | "Eiland en gebergten" niet afgekapt | `scrollWidth`/`clientWidth` op Reis | PASS | 1080x810: 154/154 (r1: 155/154), 810x1080: 239/239, 1440x900: 180/180; 16 px; volledig leesbaar op het scherm; route-titel gelijk |
+| F2 | Aanwijzen vrij | eigen meting, vraag, na goed en na fout, vrij oefenen | PASS | 0 van 44 plekken bedekt en 0,0% land op de 3 formaten; ook op 1280x800, 1366x768, 1920x1080 en 1024x768 |
+| F3 | Reis en hoofdstuk 1, 6, 9 vrij | eigen meting | PASS | 0,0% land, 0 steden en 0 hoofdstukpennen bedekt op de 3 formaten; zie P2-a over plekken buiten Frankrijk |
+| F4 | `fr-browser` meet het juiste en kan rood worden | schone bouw, r1-bouw, eigen CSS-injectie | PASS | schoon exit 0; hoofdstuk 1, 6 en 9 echt getoond; r1-bouw exit 1 (13 fouten, F1-F3 alle drie genoemd); paneel over het land exit 1 (14 fouten) |
+| 1 | Italiaanse levering | sha256, git diff | PASS | release `28669e7a…b6a6` na it, fr en `npm run build`; Italiaanse land-HTML `c6e76e9a…` gelijk aan r1; verboden paden exit 0 tegen `53088be` en `origin/main` |
+| 3 | Bouw herhaalbaar | fr 2x, `-- xx` | PASS | 2x `9c833452…d504`; `xx` geweigerd, geen map |
+| 4 | Slot | `land-shell.test` 11/11, zelf geteld | PASS | 113 patches uit de bron = 113 regels in het slot |
+| 5-7 | Spelen | `fr-spelen` 7/7 | PASS | binnen `test:artifact` en los |
+| 10 | Verhouding, kaart in het vak | `fr-browser` | PASS | alles OK |
+| 11 | Aantikken | `fr-browser`; zelf per formaat 3 goede en 1 foute aanraking | PASS | 44/44 op 1080x810 en 810x1080; eigen tikken op 7 formaten kloppen, melding en Volgende werken, 0 consolefouten |
+| 12 | Snel, niet groter | `fr-browser --perf` | PASS | 3231 tegen 4097 ms; 29.076.746 tegen 30.575.496 B |
+| 13 | Gates | zelf, na `git fetch --tags` | PASS | `npm test` 0 (`tests/core` 177/177), `test:artifact` 0 (30, 30, 83), lint 0, `test:fr` 0, browser-smoke 0, les-browser 0, site-build 0 zonder landenmap. WebKit: niet getest |
+| 14 | Mutaties | slot, r1-bouw en injectie opnieuw | PASS | M1-M12 niet herhaald: het herstel raakt alleen de panelen; van `fr-browser` is alleen het deel van crit. 10 gewijzigd |
+| 15 | Bestanden | git diff | PASS | alleen toegestane paden (`fr-pack.test.mjs` geaccepteerd in r1); 12 beelden, grootste 130 kB; markers kloppen |
+| UI | Afgesneden tekst | eigen meting, ook de langste foutmelding | PASS | "Dat was Golf van Biskaje. Gezocht: Atlantische Oceaan." loopt over 2 regels en blijft 2 px boven de conceptbalk (1080x810, 1440x900) |
+| iPad | Staand 700-1023 px | Italië: sha; Frankrijk: beeld- en boxvergelijking met de r1-bouw op 5 formaten | PASS | Italië byte-gelijk. Frankrijk: hoofdstuk 1 en 6, Aanwijzen en Namen schrijven 0 pixels anders. Alleen de namen in de lijst op Reis en Voortgang zijn 16 in plaats van 17 px (F1); de lijst verschuift alleen op 700x1000 |
+| OPS | STATE en RUNLOG | gelezen | PASS | STATE 60 regels; regie zet `r1 FAIL, r2 volgt` op `r1 FAIL → r2 PASS` |
+
+Screenshots zelf bekeken: Reis, hoofdstuk 6 en Aanwijzen op de 3 formaten, plus hoofdstuk 9 en de foutmelding. Frankrijk staat er groot en vrij, titel en knop staan rustig onder de kaart. Geen P0 of P1.
+
+FAIL-redenen: geen.
+
+Open P2 (blokkeert niet):
+- P2-a: het tellerblokje rechtsboven (pizza, Vespa) ligt over rivieren en buurlanden buiten Frankrijk. In hoofdstuk 10 is 12-24% van de Maas bedekt en in hoofdstuk 11 17-18% van de Rijn; hun loop in Frankrijk blijft vrij. Op 810x1080 ligt de hoofdstukkenlijst over het midden van Spanje, dat daar niet getekend is. Er wordt op deze schermen niets aangewezen. `fr-browser` telt alleen puntplekken en pennen, dus dit ziet de toets niet.
+- P2-b: op 1024x768 raakt het tellerblokje Lille op Reis (0,1% land). Geen contractformaat, wel een oud iPad-formaat: meenemen in BL-082.
+- P2-c: de conceptbalk bedekt nog de onderrand van het vraagpaneel en van de Hulp-knop; alle tekst blijft leesbaar. Verdwijnt met de conceptstatus.
+- P2-d: op 1440x900 toont Aanwijzen geen pizzameter meer (Italië wel, onder 1280 px ook daar niet). Gevolg van de compacte balk.
+- P2-1 en P2-2 uit r1 staan nog open.
+
+Les: draai een herstelde toets ook op de oude, foute bouw; die hoort dan rood te worden.
