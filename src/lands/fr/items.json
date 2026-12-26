@@ -1,0 +1,450 @@
+[
+ {
+  "id": "city-bordeaux",
+  "slug": "bordeaux",
+  "type": "stad",
+  "code": "1",
+  "nl": "Bordeaux",
+  "fr": "Bordeaux",
+  "aliases": [],
+  "source": "Plaatsen › Belangrijke steden › nr. 1"
+ },
+ {
+  "id": "city-calais",
+  "slug": "calais",
+  "type": "stad",
+  "code": "2",
+  "nl": "Calais",
+  "fr": "Calais",
+  "aliases": [],
+  "source": "Plaatsen › Belangrijke steden › nr. 2"
+ },
+ {
+  "id": "city-le-havre",
+  "slug": "le-havre",
+  "type": "stad",
+  "code": "3",
+  "nl": "Le Havre",
+  "fr": "Le Havre",
+  "aliases": [
+   "LeHavre"
+  ],
+  "source": "Plaatsen › Belangrijke steden › nr. 3"
+ },
+ {
+  "id": "city-lille",
+  "slug": "lille",
+  "type": "stad",
+  "code": "4",
+  "nl": "Lille",
+  "fr": "Lille",
+  "aliases": [
+   "Rijsel"
+  ],
+  "source": "Plaatsen › Belangrijke steden › nr. 4"
+ },
+ {
+  "id": "city-lyon",
+  "slug": "lyon",
+  "type": "stad",
+  "code": "5",
+  "nl": "Lyon",
+  "fr": "Lyon",
+  "aliases": [],
+  "source": "Plaatsen › Belangrijke steden › nr. 5"
+ },
+ {
+  "id": "city-marseille",
+  "slug": "marseille",
+  "type": "stad",
+  "code": "6",
+  "nl": "Marseille",
+  "fr": "Marseille",
+  "aliases": [],
+  "source": "Plaatsen › Belangrijke steden › nr. 6"
+ },
+ {
+  "id": "city-metz",
+  "slug": "metz",
+  "type": "stad",
+  "code": "7",
+  "nl": "Metz",
+  "fr": "Metz",
+  "aliases": [],
+  "source": "Plaatsen › Belangrijke steden › nr. 7"
+ },
+ {
+  "id": "city-montpellier",
+  "slug": "montpellier",
+  "type": "stad",
+  "code": "8",
+  "nl": "Montpellier",
+  "fr": "Montpellier",
+  "aliases": [],
+  "source": "Plaatsen › Belangrijke steden › nr. 8"
+ },
+ {
+  "id": "city-nancy",
+  "slug": "nancy",
+  "type": "stad",
+  "code": "9",
+  "nl": "Nancy",
+  "fr": "Nancy",
+  "aliases": [],
+  "source": "Plaatsen › Belangrijke steden › nr. 9"
+ },
+ {
+  "id": "city-nantes",
+  "slug": "nantes",
+  "type": "stad",
+  "code": "10",
+  "nl": "Nantes",
+  "fr": "Nantes",
+  "aliases": [],
+  "source": "Plaatsen › Belangrijke steden › nr. 10"
+ },
+ {
+  "id": "city-nice",
+  "slug": "nice",
+  "type": "stad",
+  "code": "11",
+  "nl": "Nice",
+  "fr": "Nice",
+  "aliases": [],
+  "source": "Plaatsen › Belangrijke steden › nr. 11"
+ },
+ {
+  "id": "city-parijs",
+  "slug": "parijs",
+  "type": "stad",
+  "code": "12",
+  "nl": "Parijs",
+  "fr": "Paris",
+  "aliases": [],
+  "source": "Plaatsen › Belangrijke steden › nr. 12"
+ },
+ {
+  "id": "city-straatsburg",
+  "slug": "straatsburg",
+  "type": "stad",
+  "code": "13",
+  "nl": "Straatsburg",
+  "fr": "Strasbourg",
+  "aliases": [],
+  "source": "Plaatsen › Belangrijke steden › nr. 13"
+ },
+ {
+  "id": "city-toulouse",
+  "slug": "toulouse",
+  "type": "stad",
+  "code": "14",
+  "nl": "Toulouse",
+  "fr": "Toulouse",
+  "aliases": [],
+  "source": "Plaatsen › Belangrijke steden › nr. 14"
+ },
+ {
+  "id": "area-corsica",
+  "slug": "corsica",
+  "type": "eiland",
+  "code": "a",
+  "nl": "Corsica",
+  "fr": "Corse",
+  "aliases": [],
+  "source": "Gebieden › Eilanden › a"
+ },
+ {
+  "id": "area-alpen",
+  "slug": "alpen",
+  "type": "gebergte",
+  "code": "b",
+  "nl": "Alpen",
+  "fr": "Alpes",
+  "aliases": [],
+  "source": "Gebieden › Bergen en vulkanen › b"
+ },
+ {
+  "id": "area-pyreneeen",
+  "slug": "pyreneeen",
+  "type": "gebergte",
+  "code": "c",
+  "nl": "Pyreneeën",
+  "fr": "Pyrénées",
+  "aliases": [],
+  "source": "Gebieden › Bergen en vulkanen › c"
+ },
+ {
+  "id": "area-vogezen",
+  "slug": "vogezen",
+  "type": "gebergte",
+  "code": "d",
+  "nl": "Vogezen",
+  "fr": "Vosges",
+  "aliases": [],
+  "source": "Gebieden › Bergen en vulkanen › d"
+ },
+ {
+  "id": "area-bretagne",
+  "slug": "bretagne",
+  "type": "regio",
+  "code": "e",
+  "nl": "Bretagne",
+  "fr": "Bretagne",
+  "aliases": [],
+  "source": "Gebieden › Streken › e"
+ },
+ {
+  "id": "area-dordogne",
+  "slug": "dordogne",
+  "type": "regio",
+  "code": "f",
+  "nl": "Dordogne",
+  "fr": "Dordogne",
+  "aliases": [],
+  "source": "Gebieden › Streken › f"
+ },
+ {
+  "id": "area-elzas",
+  "slug": "elzas",
+  "type": "regio",
+  "code": "g",
+  "nl": "Elzas",
+  "fr": "Alsace",
+  "aliases": [],
+  "source": "Gebieden › Streken › g"
+ },
+ {
+  "id": "area-normandie",
+  "slug": "normandie",
+  "type": "regio",
+  "code": "h",
+  "nl": "Normandië",
+  "fr": "Normandie",
+  "aliases": [],
+  "source": "Gebieden › Streken › h"
+ },
+ {
+  "id": "area-provence",
+  "slug": "provence",
+  "type": "regio",
+  "code": "i",
+  "nl": "Provence",
+  "fr": "Provence",
+  "aliases": [],
+  "source": "Gebieden › Streken › i"
+ },
+ {
+  "id": "area-andorra",
+  "slug": "andorra",
+  "type": "buurland",
+  "code": "a",
+  "nl": "Andorra",
+  "fr": "Andorre",
+  "aliases": [],
+  "source": "Gebieden › Landen › a"
+ },
+ {
+  "id": "area-belgie",
+  "slug": "belgie",
+  "type": "buurland",
+  "code": "b",
+  "nl": "België",
+  "fr": "Belgique",
+  "aliases": [],
+  "source": "Gebieden › Landen › b"
+ },
+ {
+  "id": "area-duitsland",
+  "slug": "duitsland",
+  "type": "buurland",
+  "code": "c",
+  "nl": "Duitsland",
+  "fr": "Allemagne",
+  "aliases": [],
+  "source": "Gebieden › Landen › c"
+ },
+ {
+  "id": "area-groot-brittannie",
+  "slug": "groot-brittannie",
+  "type": "buurland",
+  "code": "d",
+  "nl": "Groot-Brittannië",
+  "fr": "Grande-Bretagne",
+  "aliases": [
+   "Groot Brittannië"
+  ],
+  "source": "Gebieden › Landen › d"
+ },
+ {
+  "id": "area-italie",
+  "slug": "italie",
+  "type": "buurland",
+  "code": "e",
+  "nl": "Italië",
+  "fr": "Italie",
+  "aliases": [],
+  "source": "Gebieden › Landen › e"
+ },
+ {
+  "id": "area-luxemburg",
+  "slug": "luxemburg",
+  "type": "buurland",
+  "code": "f",
+  "nl": "Luxemburg",
+  "fr": "Luxembourg",
+  "aliases": [],
+  "source": "Gebieden › Landen › f"
+ },
+ {
+  "id": "area-monaco",
+  "slug": "monaco",
+  "type": "buurland",
+  "code": "g",
+  "nl": "Monaco",
+  "fr": "Monaco",
+  "aliases": [],
+  "source": "Gebieden › Landen › g"
+ },
+ {
+  "id": "area-spanje",
+  "slug": "spanje",
+  "type": "buurland",
+  "code": "h",
+  "nl": "Spanje",
+  "fr": "Espagne",
+  "aliases": [],
+  "source": "Gebieden › Landen › h"
+ },
+ {
+  "id": "area-zwitserland",
+  "slug": "zwitserland",
+  "type": "buurland",
+  "code": "i",
+  "nl": "Zwitserland",
+  "fr": "Suisse",
+  "aliases": [],
+  "source": "Gebieden › Landen › i"
+ },
+ {
+  "id": "water-noordzee",
+  "slug": "noordzee",
+  "type": "zee",
+  "code": "A",
+  "nl": "Noordzee",
+  "fr": "Mer du Nord",
+  "aliases": [],
+  "source": "Wateren › Zeeën, oceanen › A"
+ },
+ {
+  "id": "water-atlantische-oceaan",
+  "slug": "atlantische-oceaan",
+  "type": "zee",
+  "code": "B",
+  "nl": "Atlantische Oceaan",
+  "fr": "Océan Atlantique",
+  "aliases": [],
+  "source": "Wateren › Zeeën, oceanen › B"
+ },
+ {
+  "id": "water-middellandse-zee",
+  "slug": "middellandse-zee",
+  "type": "zee",
+  "code": "C",
+  "nl": "Middellandse Zee",
+  "fr": "Mer Méditerranée",
+  "aliases": [],
+  "source": "Wateren › Zeeën, oceanen › C"
+ },
+ {
+  "id": "water-het-kanaal",
+  "slug": "het-kanaal",
+  "type": "zee",
+  "code": "D",
+  "nl": "Het Kanaal",
+  "fr": "La Manche",
+  "aliases": [
+   "Kanaal"
+  ],
+  "source": "Wateren › Zeeën, oceanen › D"
+ },
+ {
+  "id": "water-nauw-van-calais",
+  "slug": "nauw-van-calais",
+  "type": "zee",
+  "code": "E",
+  "nl": "Nauw van Calais",
+  "fr": "Pas de Calais",
+  "aliases": [],
+  "source": "Wateren › Zeeën, oceanen › E"
+ },
+ {
+  "id": "water-golf-van-biskaje",
+  "slug": "golf-van-biskaje",
+  "type": "zee",
+  "code": "F",
+  "nl": "Golf van Biskaje",
+  "fr": "Golfe de Gascogne",
+  "aliases": [],
+  "source": "Wateren › Zeeën, oceanen › F"
+ },
+ {
+  "id": "water-garonne",
+  "slug": "garonne",
+  "type": "rivier",
+  "code": "G",
+  "nl": "Garonne",
+  "fr": "Garonne",
+  "aliases": [],
+  "source": "Wateren › Rivieren › G"
+ },
+ {
+  "id": "water-loire",
+  "slug": "loire",
+  "type": "rivier",
+  "code": "H",
+  "nl": "Loire",
+  "fr": "Loire",
+  "aliases": [],
+  "source": "Wateren › Rivieren › H"
+ },
+ {
+  "id": "water-maas",
+  "slug": "maas",
+  "type": "rivier",
+  "code": "I",
+  "nl": "Maas",
+  "fr": "Meuse",
+  "aliases": [],
+  "source": "Wateren › Rivieren › I"
+ },
+ {
+  "id": "water-rhone",
+  "slug": "rhone",
+  "type": "rivier",
+  "code": "J",
+  "nl": "Rhône",
+  "fr": "Rhône",
+  "aliases": [],
+  "source": "Wateren › Rivieren › J"
+ },
+ {
+  "id": "water-rijn",
+  "slug": "rijn",
+  "type": "rivier",
+  "code": "K",
+  "nl": "Rijn",
+  "fr": "Rhin",
+  "aliases": [],
+  "source": "Wateren › Rivieren › K"
+ },
+ {
+  "id": "water-seine",
+  "slug": "seine",
+  "type": "rivier",
+  "code": "L",
+  "nl": "Seine",
+  "fr": "Seine",
+  "aliases": [],
+  "source": "Wateren › Rivieren › L"
+ }
+]
