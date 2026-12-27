@@ -43,3 +43,8 @@ Ja, als speeltest voor een kleine, bekende groep, met "Concept" zichtbaar. Niet 
 3. Akkoord van Dennis.
 
 Punten 3 t/m 5, de Franse beelden en 1280x800 mogen na 15-01.
+
+## Herstel 27-12 (builder, na deze review; nog niet opnieuw getoetst door de design-critic)
+- **P1-1:** `K-camera-toetsenbord` (Franse land-shell): bij `data-fr-kb=true` heel Frankrijk, na sluiten de oude zoom terug. `fr-browser --only kbzoom`: 1080x810 en 810x1080, na "Zoom op hoofdstuk" en na "+" 2x, 44 plekken. Eerst rood (15/44 en 6/44 zichtbaar; zoom 34/44 terug), nu groen.
+- **P1-2:** met toetsenbord open gevraagde stip 15 px met witte rand, andere stippen 7,5 px, landnamen weg. Eerst rood (laagste 2,9 px; 88 metingen met namen), nu groen.
+- **P2-3** (stapnaam afgekapt), **P2-4** (melding 20 px vet bij Aanwijzen, Controleer violet 18 px) hersteld; **P2-5** niet aangepakt. Niet getest: Safari, echte iPad, echt toetsenbord (alleen nagebootst).

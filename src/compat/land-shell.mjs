@@ -334,17 +334,26 @@ ${discover}
  ${B}.ninoGoldRound[data-focus-task=point] #focusAnswerSheet #quiz{grid-template-rows:24px minmax(0,1fr);row-gap:4px}
  ${B}.ninoGoldRound[data-focus-task=point] #focusAnswerSheet #quiz>.buttons{grid-row:1 / span 2;align-self:center}/* regie P2-2: Volgende niet in de smalle kopregel */
  ${PS} #prompt{grid-area:1/1;font-size:22px;line-height:28px;padding:0;margin:0;align-self:center}
- ${PS} #message{grid-area:1/1;margin:0;padding:4px 10px;font-size:16px;line-height:20px;max-height:80px;overflow:hidden;align-self:center}
+ ${PS} #message{grid-area:1/1;margin:0;padding:8px 10px;min-height:40px;box-sizing:border-box;font-size:20px;line-height:24px;font-weight:700;max-height:88px;overflow:hidden;align-self:center}/* regie P2-4: de melding is niet zwakker dan de vraag */
+ ${B}.ninoGoldRound[data-focus-task=point] #focusAnswerSheet #quiz>#message{padding:4px 10px;min-height:0;font-size:16px;line-height:20px}/* goud: kop en melding delen 104 px */
  ${PS} .buttons{grid-row:1;grid-column:2}
  ${B}[data-focus-task=point][data-focus-answered=true] #focusAnswerSheet #prompt{visibility:hidden}
  ${WS} #prompt{font-size:22px;line-height:28px}
  ${WS} #message{font-size:16px;line-height:20px}
  ${B}.ninoGoldRound[data-focus-task=write] #focusAnswerSheet #quiz>#message{font-size:14px;line-height:17px;max-height:38px}
+ /* regie P2-3 en P2-4: stapnaam past naast Goud; Controleer is violet en 18 px zoals de andere hoofdknoppen */
+ body.v3Les .v3LesBar .v3LesStep{padding:0 6px!important;gap:5px!important}
+ body.v3Les .v3LesBar .v3LesSteps li{flex:0 0 auto!important;max-width:none!important}
+ ${WS} #check{background:var(--v3-accent,#5b45e0)!important;color:var(--v3-accent-ink,#fff)!important;font-size:18px;font-weight:700}
  ${DS}{width:min(720px,calc(var(--focus-vv-width,100vw) - 24px))}
  ${DS} #prompt{font-size:28px;line-height:38px}
  ${B}[data-focus-task=learn] #focusLearnBar{width:min(720px,calc(var(--focus-vv-width,100vw) - 24px))}
  ${B}[data-focus-task=learn] #focusLearnBar #learnPrompt{font-size:28px;line-height:38px}
  body.v3Les:not([data-focus-shell=true]) #learnPrompt{font-size:28px}
+ /* regie P1-2: met het toetsenbord open is de kaart klein; stippen krijgen een vaste schermmaat (--fr-px = kaarteenheden per schermpixel), landnamen zijn weg */
+ ${KB} svg#map text{display:none!important}
+ ${KB} svg#map circle.city,${KB} svg#map circle.feature{r:calc(3.75px*var(--fr-px,1))!important;stroke-width:calc(1px*var(--fr-px,1))!important}
+ ${KB} svg#map circle.activeTarget{r:calc(7.5px*var(--fr-px,1))!important;stroke:#fff!important;stroke-width:calc(2.5px*var(--fr-px,1))!important}
 }
 /* BL-084 K: kaartregel Aanwijzen op 1440 x 900 met aanraking. De knoppenrij (zoom, Heel Frankrijk, Zoom op hoofdstuk) staat in de lege marge links van de
    kaart in plaats van boven de kaart; de kaart wint zo de hoogte van die rij (54 px). Knoppen blijven 44 px. Alleen Aanwijzen, en alleen waar de marge naast de kaart de knoppen (158 px) houdt: vanaf 1280 px breed, beeldverhouding >= 8:5 en hoogte >= 900 px
@@ -376,11 +385,15 @@ svg[data-rivieren] path.lineTarget.activeTarget{stroke-width:9px!important}
   if (draft) sub('C-conceptlabel', REIS, "brand.append(make('b',null,'Topo'),make('i','v3Flag'));", `const concept=make('span','v3Concept','Concept');concept.title=${js(CONCEPT)};concept.setAttribute('role','note');concept.setAttribute('aria-label',${js(CONCEPT)});brand.append(make('b',null,'Topo'),make('i','v3Flag'),concept);`);
   // BL-084 T: data-fr-kb = de zichtbare hoogte is klein (toetsenbord open) bij een schrijfvraag, ook als het veld na Controleer de focus kwijt is.
   sub('T-kb-attribuut', FOCUS, 'document.body.dataset.focusKeyboard=String(keyboard);',
-    "document.body.dataset['focusKeyboard']=String(keyboard);document.body.dataset.frKb=String(v.height<layoutHeight*.78&&v.scale<=1.1&&state.questionMode==='write'&&state.mode!=='learn');/* BL-084 T */");
+    "document.body.dataset['focusKeyboard']=String(keyboard);document.body.dataset.frKb=String(v.height<layoutHeight*.78&&v.scale<=1.1&&state.questionMode==='write'&&state.mode!=='learn');/* BL-084 T */"
+    + "if(!window.__frPx){window.__frPx=setInterval(function(){try{const m=document.querySelector('svg#map');if(!m||document.body.dataset.frKb!=='true')return;const k=m.getScreenCTM();if(k&&k.a>0){const x=(1/k.a).toFixed(4);if(document.body.style.getPropertyValue('--fr-px')!==x)document.body.style.setProperty('--fr-px',x)}}catch(e){}},100)}/* BL-084 regie P1-2 */");
   // BL-084 S: na 'Volgende ronde' staat de pagina weer bovenaan (het pauzescherm schuift zichzelf in beeld).
   sub('S-pauze-bovenaan', KERN, 'if(pause){roundPaused=false;renderRouteTask()}', 'if(pause){roundPaused=false;renderRouteTask();window.scrollTo(0,0)/* BL-084 S */}');
   // BL-083 P: staat het hoofdstuk-zoom (Ontdekken) aan en verandert de kaartruimte (de lage balk komt pas na de eerste passing), dan
   // past de camera het hoofdstuk opnieuw in de nieuwe ruimte. Met toetsenbord open blijft het bestaande gedrag (niet opnieuw passen).
+  // BL-084 regie P1-1: met het toetsenbord open (data-fr-kb) staat heel Frankrijk in beeld; na sluiten is de zoom van daarvoor terug.
+  sub('K-camera-toetsenbord', CAMERA, '  function resize() {\n   if (!active ||',
+    "  let kbSaved = null;\n  function kbZoom() { /* BL-084 regie P1-1 */\n   const kb = document.body.dataset.frKb === 'true';\n   if (kb) { if (!kbSaved) kbSaved = { level, cameraMode, center: readCenter() }; level = 1; cameraMode = 'overview'; center = { x: 445, y: 617.5 }; render(); return true; }\n   if (kbSaved) { ({ level, cameraMode, center } = kbSaved); kbSaved = null; render(); return true; }\n   return false;\n  }\n  function resize() {\n   if (active && kbZoom()) return;\n   if (!active ||");
   sub('P-camera-herpas', CAMERA, '   // Keyboard/VisualViewport resize must not refit a chapter or reveal an answer.',
     "   // BL-083: een hoofdstukzoom past opnieuw in de nieuwe ruimte (behalve met het toetsenbord open).\n   if (cameraMode === 'chapter' && document.body.dataset.focusKeyboard !== 'true') { chapter(); return; }");
   // BL-083 R: de Reis-kaart weet of het hoofdstuk een omgevingshoofdstuk is (dan blijven buurlanden, zeeën en meren zichtbaar).

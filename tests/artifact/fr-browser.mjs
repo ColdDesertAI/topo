@@ -284,6 +284,7 @@ const FREE = () => {
             panels.push({n: e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + '.' + [...e.classList].join('.'), l: r.left, t: r.top, r: r.right, b: r.bottom});
     }
     out.panels = panels.map(q => q.n);
+    out.stepCut = [...document.querySelectorAll('.v3LesBar .v3LesStepName')].filter(e => e.offsetWidth > 1 && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent.trim()); // regie P2-3: stapnaam niet afgekapt
     { // BL-084 regie P2-1: de knoppen bij de kaart (zoom, Heel Frankrijk, Zoom op hoofdstuk) liggen niet over het getekende kaartvlak (de viewBox op het scherm)
         const m = svg.getScreenCTM(), vbx = svg.viewBox.baseVal, mr = {l: m.e, t: m.f, r: m.e + vbx.width * m.a, b: m.f + vbx.height * m.d};
         let worst = 0, nm = '';
@@ -571,6 +572,8 @@ if (want('les')) {
             }
             const wantK = {learn: kinds.includes('ontdekken') || kinds.includes('leren'), prompt: kinds.includes('schrijven') || kinds.includes('aanwijzen'), message: kinds.includes('schrijven') || kinds.includes('aanwijzen')};
             check(fsBad.length === 0 && Object.entries(cnt).every(([k, n]) => !wantK[k] || n > 0), `crit 6: ${T}: leerwoord >= 28, vraag >= 22, melding >= 16 px (gemeten ${JSON.stringify(cnt)}; te klein: ${fsBad.length}${fsBad[0] ? ' bv. ' + JSON.stringify(fsBad[0]) : ''})`);
+            const cutSteps = rows.filter(r => r.stepCut && r.stepCut.length);
+            check(cutSteps.length === 0, `regie P2-3: ${T}: stapnamen in de lesbalk zijn niet afgekapt (${cutSteps.length} metingen${cutSteps[0] ? ', bv. ' + JSON.stringify(cutSteps.map(r => [r.tag, r.id, r.n_q, r.step, r.stepCut])) : ''})`);
             const uiBad = sh.filter(r => (r.txt.ui && r.txt.ui.length) || !r.txt.pageW || ['learn', 'prompt', 'message'].some(k => r.txt[k] && (r.txt[k].cut || r.txt[k].fs < 13 || r.txt[k].cr < 4.5)));
             check(uiBad.length === 0, `UI: ${T}: geen afgekapte of overlappende tekst, contrast >= 4,5, niets onder 13 px (${sh.length} schermen, ${uiBad.length} fout${uiBad[0] ? ' bv. ' + JSON.stringify([uiBad[0].tag, uiBad[0].cur, uiBad[0].step, uiBad[0].txt.ui, ['learn', 'prompt', 'message'].map(k => uiBad[0].txt[k] && [uiBad[0].txt[k].fs, uiBad[0].txt[k].cut, +uiBad[0].txt[k].cr.toFixed(1)])]) : ''})`);
             // BL-084 regie P2-1: knoppen bij de kaart (Aanwijzen) liggen niet over het getekende kaartvlak, op elk aanraakformaat
@@ -611,6 +614,11 @@ const KBGEO = () => {
     const m = document.querySelector('svg#map').getScreenCTM(); out.scale = m.a;
     out.focus = document.activeElement && document.activeElement.id; out.val = (document.querySelector('#focusAnswerSheet #answer') || {}).value;
     out.kb = document.body.dataset.focusKeyboard; out.frKb = document.body.dataset.frKb;
+    { // regie P1-2: de gevraagde stip (alleen een punt) is op het scherm minstens 14 px; landnamen op de kaart zijn weg
+        const c = typeof state !== 'undefined' && state.current, el = c && typeof elements !== 'undefined' ? elements[c.id] : null;
+        out.dot = el && el.tagName === 'circle' ? el.getBoundingClientRect().width : null;
+        out.names = [...document.querySelectorAll('svg#map text')].filter(vis).length;
+    }
     return out;
 };
 const KBH = {1080: 410, 810: 760}, KBMIN = {1080: 240, 810: 400};
@@ -683,7 +691,58 @@ if (want('toetsenbord')) {
         check(places.length > 0 && places.every(r => r.focusOk && r.typedOk), `BL-084 crit 3: ${T}: focus en getypte tekst blijven behouden na het openen (${places.filter(r => !r.focusOk || !r.typedOk).length} vragen fout)`);
         const closed = rows.filter(r => r.stand === 'gesloten'), cBad = closed.filter(r => Math.abs(r.bar.h - 132) > 1 || Math.abs(r.geo.scale - r.dicht) / r.dicht > .005);
         check(closed.length > 0 && cBad.length === 0, `BL-084 crit 3: ${T}: na sluiten balk 132 px en kaartschaal als vóór openen (${closed.length - cBad.length}/${closed.length}${cBad[0] ? '; bv. ' + JSON.stringify([cBad[0].cur, cBad[0].bar, cBad[0].geo.scale, cBad[0].dicht]) : ''})`);
+        const dots = open_.filter(r => r.stand === 'vraag' && r.geo.dot != null), dotBad = dots.filter(r => r.geo.dot < 14), nameBad = open_.filter(r => r.geo.names > 0);
+        check(dots.length > 0 && dotBad.length === 0, `BL-084 regie P1-2: ${T}: de gevraagde stip is met toetsenbord open minstens 14 px (${dots.length - dotBad.length}/${dots.length}, laagste ${dots.length ? Math.min(...dots.map(r => r.geo.dot)).toFixed(1) : '-'} px)`);
+        check(open_.length > 0 && nameBad.length === 0, `BL-084 regie P1-2: ${T}: met toetsenbord open geen landnamen op de kaart (${nameBad.length} metingen met namen)`);
         check(!rows.errs || rows.errs.length === 0, `BL-084: ${T}: geen paginafouten ${JSON.stringify((rows.errs || []).slice(0, 2))}`);
+    });
+}
+
+
+// ---- BL-084 regie P1-1: zoom (Zoom op hoofdstuk of +) en dan het toetsenbord open bij Namen schrijven ----
+// Met het toetsenbord open staat heel Frankrijk in beeld, dus de gevraagde plek is zichtbaar; na sluiten is de zoom van vóór het openen terug.
+async function kbZoomRun(w, h, how) {
+    const p = await lesOpen(w, h, true, frPath, true), kbh = KBH[w], rows = [];
+    const chapters = await p.evaluate(() => TopoCore.lands.fr.CHAPTERS.map(c => c.id));
+    const geo = () => p.evaluate(() => {
+        const vv = window.visualViewport, svg = document.querySelector('svg#map'), a = svg.closest('.mapArea').getBoundingClientRect(), c = state.current, el = c && elements[c.id];
+        if (!el) return null; const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        const l = Math.max(a.left, vv.offsetLeft), t = Math.max(a.top, vv.offsetTop), rr = Math.min(a.right, vv.offsetLeft + vv.width), b = Math.min(a.bottom, vv.offsetTop + vv.height);
+        return {id: c.id, scale: svg.getScreenCTM().a, inside: cx >= l && cx <= rr && cy >= t && cy <= b};
+    });
+    for (const id of chapters) {
+        if (!await lesBegin(p, id, 'write')) { rows.push({id, ok: false, why: 'les startte niet'}); continue; }
+        await stable(p);
+        const ids = await p.evaluate(id => TopoCore.lands.fr.CHAPTERS.find(c => c.id === id).itemIds, id), seen = new Set();
+        let zoomed = false;
+        for (let n = 0; n < ids.length; n++) {
+            for (let k = 0; k < 3; k++) { const pb = p.getByRole('button', {name: /Volgende ronde/}).first(); if (await pb.count() && await pb.isVisible()) { await pb.click({timeout: 4000}); await p.waitForTimeout(600); } else break; }
+            await stable(p);
+            if (!zoomed) { // één tik op de zichtbare knop(pen)
+                if (how === 'chapter') await p.getByRole('button', {name: /Zoom op hoofdstuk/}).first().click({timeout: 5000});
+                else { const plus = p.locator('.atlasZoom button').nth(1); await plus.click({timeout: 5000}); await plus.click({timeout: 5000}); }
+                await stable(p); zoomed = true;
+            }
+            const cur = await p.evaluate(() => state.current && state.current.id), name = await p.evaluate(c => (ITEMS.find(i => i.id === c) || {}).name, cur);
+            const before = await geo(); await p.locator('#answer:visible').focus(); await p.evaluate(([a, b]) => window.__vv(a, b), [kbh, 0]); await stable(p);
+            const open = await geo(); await p.locator('#answer:visible').fill(name); await p.locator('#check:visible').click({timeout: 5000}); await p.waitForTimeout(150); await dismiss(p); await stable(p);
+            await p.evaluate(() => { window.__vv(null, 0); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }); await stable(p);
+            const after = await geo();
+            rows.push({id, cur, expectOk: !!cur && ids.includes(cur) && !seen.has(cur), open, restored: !!before && !!after && Math.abs(after.scale - before.scale) / before.scale <= .005});
+            seen.add(cur);
+            if (n < ids.length - 1) { await dismiss(p); await nextBtn(p, NEXT).click({timeout: 5000}); }
+        }
+    }
+    rows.errs = p.errs; await p.context().close(); return rows;
+}
+if (want('kbzoom')) {
+    const jobs = []; for (const [w, h] of [[1080, 810], [810, 1080]]) for (const how of ['chapter', 'plus']) jobs.push([w, h, how]);
+    const results = await Promise.all(jobs.map(([w, h, how]) => kbZoomRun(w, h, how)));
+    jobs.forEach(([w, h, how], i) => {
+        const rows = results[i], T = `${w}x${h} na ${how === 'chapter' ? 'Zoom op hoofdstuk' : '+ (2x)'}`, bad = rows.filter(r => !r.expectOk || !r.open || !r.open.inside), back = rows.filter(r => !r.restored);
+        check(rows.length === 44 && bad.length === 0, `BL-084 regie P1-1: ${T}: met toetsenbord open is elke gevraagde plek zichtbaar (${rows.length - bad.length}/${rows.length}${bad[0] ? '; bv. ' + JSON.stringify([bad[0].cur, bad[0].open]) : ''})`);
+        check(rows.length === 44 && back.length === 0, `BL-084 regie P1-1: ${T}: na sluiten van het toetsenbord is de zoom van vóór het openen terug (${rows.length - back.length}/${rows.length})`);
+        check(!rows.errs || rows.errs.length === 0, `BL-084 regie P1-1: ${T}: geen paginafouten ${JSON.stringify((rows.errs || []).slice(0, 2))}`);
     });
 }
 

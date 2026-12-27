@@ -167,7 +167,7 @@ test('BL-084 B, S en L: vaste balk bij Aanwijzen, pagina bovenaan na Volgende ro
   assert.ok(css.includes('[data-focus-task=point] #focusAnswerSheet{box-sizing:border-box;height:var(--aw-h);min-height:var(--aw-h)'), 'B: Aanwijzen heeft een vaste hoogte');
   assert.ok(css.includes('[data-focus-task=point] #focusAnswerSheet #message{grid-area:1/1;'), 'B: de melding staat op de plaats van de vraag');
   assert.ok(css.includes('[data-focus-task=point] #focusAnswerSheet #prompt{grid-area:1/1;font-size:22px'), 'L: vraag 22 px');
-  assert.ok(css.includes('#message{grid-area:1/1;margin:0;padding:4px 10px;font-size:16px'), 'L: melding 16 px');
+  assert.ok(css.includes('#message{grid-area:1/1;margin:0;padding:8px 10px;min-height:40px;box-sizing:border-box;font-size:20px'), 'L en regie P2-4: melding 20 px, strook >= 40 px');
   assert.ok(css.includes('[data-focus-task=discover] #focusAnswerSheet #prompt{font-size:28px') && css.includes('#focusLearnBar #learnPrompt{font-size:28px'), 'L: leerwoord 28 px');
 });
 
@@ -176,4 +176,14 @@ test('BL-084 K: de knoppenrij van Aanwijzen staat vanaf 1280 px in de marge naas
   assert.ok(css.includes('@media (min-width:1280px) and (min-aspect-ratio:8/5) and (min-height:900px){\n body.v3Les[data-v3-menu="1"][data-focus-shell=true][data-focus-task=point] .mapTools{position:absolute;left:0;top:0'));
   assert.ok(!css.includes('@media (min-width:1280px){\n body.v3Les'), 'regie P2-1: geen K-regel meer op alleen breedte');
   assert.ok(css.includes('.ninoGoldRound[data-focus-task=point] #focusAnswerSheet #quiz>.buttons{grid-row:1 / span 2;align-self:center}'), 'regie P2-2: Volgende over beide rijen in goud aanwijzen');
+});
+
+test('BL-084 regie P1-1 en P1-2: toetsenbord toont heel Frankrijk (zoom terug na sluiten), vaste schermmaat voor stippen', () => {
+  const k = record.find(r => r.name === 'K-camera-toetsenbord');
+  assert.ok(k && k.to.includes("dataset.frKb === 'true'") && k.to.includes('kbSaved'), 'P1-1: camera-patch');
+  assert.ok(!candidate.includes('kbSaved'), 'de Italiaanse bron krijgt de camera-patch niet');
+  const t = record.find(r => r.name === 'T-kb-attribuut').to;
+  assert.ok(t.includes('--fr-px'), 'P1-2: schaal per schermpixel');
+  const css = record.find(r => r.name === 'P-reis-paneel').to;
+  assert.ok(css.includes('circle.activeTarget{r:calc(7.5px*var(--fr-px,1))') && css.includes('svg#map text{display:none'), 'P1-2: stip 15 px, geen landnamen');
 });
