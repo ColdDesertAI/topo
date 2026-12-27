@@ -332,6 +332,7 @@ ${discover}
  ${PS}{box-sizing:border-box;height:var(--aw-h);min-height:var(--aw-h);width:min(720px,calc(var(--focus-vv-width,100vw) - 24px))}
  ${PS} #quiz{grid-template-rows:minmax(0,1fr)}
  ${B}.ninoGoldRound[data-focus-task=point] #focusAnswerSheet #quiz{grid-template-rows:24px minmax(0,1fr);row-gap:4px}
+ ${B}.ninoGoldRound[data-focus-task=point] #focusAnswerSheet #quiz>.buttons{grid-row:1 / span 2;align-self:center}/* regie P2-2: Volgende niet in de smalle kopregel */
  ${PS} #prompt{grid-area:1/1;font-size:22px;line-height:28px;padding:0;margin:0;align-self:center}
  ${PS} #message{grid-area:1/1;margin:0;padding:4px 10px;font-size:16px;line-height:20px;max-height:80px;overflow:hidden;align-self:center}
  ${PS} .buttons{grid-row:1;grid-column:2}
@@ -346,8 +347,9 @@ ${discover}
  body.v3Les:not([data-focus-shell=true]) #learnPrompt{font-size:28px}
 }
 /* BL-084 K: kaartregel Aanwijzen op 1440 x 900 met aanraking. De knoppenrij (zoom, Heel Frankrijk, Zoom op hoofdstuk) staat in de lege marge links van de
-   kaart in plaats van boven de kaart; de kaart wint zo de hoogte van die rij (54 px). Knoppen blijven 44 px. Alleen Aanwijzen en vanaf 1280 px. */
-@media (min-width:1280px){
+   kaart in plaats van boven de kaart; de kaart wint zo de hoogte van die rij (54 px). Knoppen blijven 44 px. Alleen Aanwijzen, en alleen waar de marge naast de kaart de knoppen (158 px) houdt: vanaf 1280 px breed, beeldverhouding >= 8:5 en hoogte >= 900 px
+   (regie P2-1: op 1366x1024 en 1280x800 is de marge 43 en 141 px en lagen de knoppen over de kaart). */
+@media (min-width:1280px) and (min-aspect-ratio:8/5) and (min-height:900px){
  ${B}[data-focus-task=point] .mapTools{position:absolute;left:0;top:0;z-index:3;min-height:0;padding:0;overflow:visible;flex-direction:column;align-items:flex-start;gap:8px;width:max-content;background:transparent}
  ${B}[data-focus-task=point] .mapTools .focusCameraTools{flex-direction:column;align-items:flex-start;gap:8px}
 }`;

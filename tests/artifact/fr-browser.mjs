@@ -284,10 +284,17 @@ const FREE = () => {
             panels.push({n: e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + '.' + [...e.classList].join('.'), l: r.left, t: r.top, r: r.right, b: r.bottom});
     }
     out.panels = panels.map(q => q.n);
+    { // BL-084 regie P2-1: de knoppen bij de kaart (zoom, Heel Frankrijk, Zoom op hoofdstuk) liggen niet over het getekende kaartvlak (de viewBox op het scherm)
+        const m = svg.getScreenCTM(), vbx = svg.viewBox.baseVal, mr = {l: m.e, t: m.f, r: m.e + vbx.width * m.a, b: m.f + vbx.height * m.d};
+        let worst = 0, nm = '';
+        for (const b of document.querySelectorAll('.mapTools button, .mapTools .button')) { if (!visible(b)) continue; const r = b.getBoundingClientRect(), ow = Math.min(r.right, mr.r) - Math.max(r.left, mr.l), oh = Math.min(r.bottom, mr.b) - Math.max(r.top, mr.t); if (ow > 1 && oh > 1 && ow * oh > worst) { worst = ow * oh; nm = (b.textContent || b.id || '').trim().slice(0, 20); } }
+        out.toolsOver = Math.round(worst); out.toolsName = nm;
+    }
     for (const sel of ['#focusAnswerSheet', '#focusLearnBar']) {
         const e = document.querySelector(sel);
         if (e && visible(e)) {
             const r = e.getBoundingClientRect(); out.bar = {sel, l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height)};
+            for (const b of e.querySelectorAll('.buttons .button')) if (visible(b)) { const q = b.getBoundingClientRect(); out.btnGap = Math.min(out.btnGap ?? 1e9, q.top - r.top, r.bottom - q.bottom); } // BL-084 regie P2-2: ruimte van de knoppen (Volgende) tot boven- en onderrand van de balk
             if (!panels.some(q => q.n.includes(sel))) panels.push({n: sel, l: r.left, t: r.top, r: r.right, b: r.bottom});
         }
     }
@@ -372,7 +379,8 @@ const TXT = () => {
     out.pageW = document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1;
     return out;
 };
-const LES_FORMATS = [[1080, 810, true, 'aanraking'], [810, 1080, true, 'aanraking'], [1440, 900, true, 'aanraking'], [1440, 900, false, 'muis']];
+const LES_FORMATS = [[1080, 810, true, 'aanraking'], [810, 1080, true, 'aanraking'], [1440, 900, true, 'aanraking'], [1440, 900, false, 'muis'], [1366, 1024, true, 'aanraking'], [1280, 800, true, 'aanraking']];
+// BL-084 regie P2-1: 1366x1024 (iPad 13 inch liggend) en 1280x800 zijn de krapste formaten voor de kaartknoppen van Aanwijzen (marge naast de kaart).
 // Alle hoofdstukken behaald. De stempelmeldingen die daardoor komen (een voor een) worden eerst weggeklikt, zodat ze niet midden in een les
 // over de kaart vallen. (Opnieuw laden helpt niet: de bewaarde voortgang wordt bij het laden gecontroleerd en valt dan terug.)
 const lesOpen = async (w, h, touch, path = frPath, fakeVV = false) => {
@@ -464,7 +472,7 @@ const range = a => a.length ? Math.max(...a) - Math.min(...a) : NaN;
 if (want('les')) {
     const lesAll = {};
     // FR_LESFMT (indexen) en FR_LESKIND (ontdekken,schrijven,aanwijzen,leren) beperken de run bij het ontwikkelen; zonder env alles.
-    const fmts = (process.env.FR_LESFMT || '0,1,2,3').split(',').map(Number), kinds = (process.env.FR_LESKIND || 'ontdekken,schrijven,aanwijzen,leren,goud,toets').split(',');
+    const fmts = (process.env.FR_LESFMT || '0,1,2,3,4,5').split(',').map(Number), kinds = (process.env.FR_LESKIND || 'ontdekken,schrijven,aanwijzen,leren,goud,toets').split(',');
     for (const [w, h, touch, label] of LES_FORMATS.filter((_, i) => fmts.includes(i))) {
         const p = await lesOpen(w, h, touch), chapters = await p.evaluate(() => TopoCore.lands.fr.CHAPTERS.map(c => c.id)), rows = [];
         if (kinds.includes('ontdekken')) for (const id of chapters) await lesRun(p, id, 'discover', null, rows, 'ontdekken');
@@ -543,6 +551,10 @@ if (want('les')) {
                     check(g.length > 0 && range(g.map(r => r.bar.t)) <= 1 && range(g.map(r => r.bar.h)) <= 1 && g.every(r => Math.abs(r.bar.h - hh) <= 1), `crit 4: ${T}: goud ${mode === 'point' ? 'aanwijzen' : 'schrijven'}: balk ${hh} px op één plaats (${g.length} metingen, h ${g.length ? [Math.min(...g.map(r => r.bar.h)), Math.max(...g.map(r => r.bar.h))] : '-'}, t ${g.length ? [Math.min(...g.map(r => r.bar.t)), Math.max(...g.map(r => r.bar.t))] : '-'})`);
                 }
             }
+            if (touch && kinds.includes('goud')) { // regie P2-2: in goud aanwijzen staat Volgende niet tegen de rand van de balk (>= 8 px boven en onder)
+                const g = rows.filter(r => r.tag.startsWith('goud') && r.bar && r.mode === 'point' && r.btnGap != null), bad = g.filter(r => r.btnGap < 8);
+                check(g.length > 0 && bad.length === 0, `crit 4: ${T}: goud aanwijzen: knoppen >= 8 px van boven- en onderrand van de balk (${g.length - bad.length}/${g.length}, laagste ${g.length ? Math.round(Math.min(...g.map(r => r.btnGap))) : '-'} px)`);
+            }
             if (touch && kinds.includes('aanwijzen')) { // de naam van de gevraagde plek blijft na een fout antwoord leesbaar
                 const f = rows.filter(r => r.tag === 'aanwijzen-fout' && r.step === 'fout'), bad = f.filter(r => !(r.txt.message && r.txt.message.txt.includes(r.name) && !r.txt.message.cut));
                 check(f.length === 44 && bad.length === 0, `crit 4: ${T}: na een fout antwoord staat de naam van de gevraagde plek leesbaar in de melding (${f.length - bad.length}/${f.length}${bad[0] ? ', bv. ' + bad[0].name + ': ' + JSON.stringify(bad[0].txt.message) : ''})`);
@@ -561,10 +573,16 @@ if (want('les')) {
             check(fsBad.length === 0 && Object.entries(cnt).every(([k, n]) => !wantK[k] || n > 0), `crit 6: ${T}: leerwoord >= 28, vraag >= 22, melding >= 16 px (gemeten ${JSON.stringify(cnt)}; te klein: ${fsBad.length}${fsBad[0] ? ' bv. ' + JSON.stringify(fsBad[0]) : ''})`);
             const uiBad = sh.filter(r => (r.txt.ui && r.txt.ui.length) || !r.txt.pageW || ['learn', 'prompt', 'message'].some(k => r.txt[k] && (r.txt[k].cut || r.txt[k].fs < 13 || r.txt[k].cr < 4.5)));
             check(uiBad.length === 0, `UI: ${T}: geen afgekapte of overlappende tekst, contrast >= 4,5, niets onder 13 px (${sh.length} schermen, ${uiBad.length} fout${uiBad[0] ? ' bv. ' + JSON.stringify([uiBad[0].tag, uiBad[0].cur, uiBad[0].step, uiBad[0].txt.ui, ['learn', 'prompt', 'message'].map(k => uiBad[0].txt[k] && [uiBad[0].txt[k].fs, uiBad[0].txt[k].cut, +uiBad[0].txt[k].cr.toFixed(1)])]) : ''})`);
+            // BL-084 regie P2-1: knoppen bij de kaart (Aanwijzen) liggen niet over het getekende kaartvlak, op elk aanraakformaat
+            if (touch && kinds.includes('aanwijzen')) {
+                const a = rows.filter(r => r.tag.startsWith('aanwijzen') && r.step === 'vraag'), bad = a.filter(r => r.toolsOver > 0);
+                check(a.length > 0 && bad.length === 0, `crit 7: ${T}: Aanwijzen: kaartknoppen liggen niet over de kaart (${a.length - bad.length}/${a.length}${bad[0] ? ', bv. ' + JSON.stringify([bad[0].cur, bad[0].toolsName, bad[0].toolsOver + ' px2']) : ''})`);
+            }
             // crit 7: kaartregel K1 (Aanwijzen: kaart >= 35% van het scherm op de aanraakformaten; muis >= 24% als open punt)
             if (kinds.includes('aanwijzen')) {
                 const a = rows.filter(r => r.tag.startsWith('aanwijzen') && r.mapShare != null), minShare = Math.min(...a.map(r => r.mapShare)), minFill = Math.min(...a.map(r => Math.max(r.fillW, r.fillH)));
                 const need = touch ? .35 : .24;
+                if (touch && w >= 1280 && w !== 1440) { note(`crit 7: ${T}: Aanwijzen: kaart ${(minShare * 100).toFixed(1)}% van het scherm (buiten de drie formaten van het contract: alleen gemeld, geen 35%-eis; open punt)`); check(a.length > 0 && minFill >= .9, `crit 7: ${T}: Aanwijzen: kaart vult >= 90% van de vrije breedte of hoogte (laagste ${(minFill * 100).toFixed(0)}%)`); } else
                 check(a.length > 0 && minShare >= need - 1e-9 && minFill >= .9, `crit 7: ${T}: Aanwijzen: kaart >= ${(need * 100).toFixed(0)}% van het scherm (laagste ${(minShare * 100).toFixed(1)}%) en >= 90% van de vrije breedte of hoogte (laagste ${(minFill * 100).toFixed(0)}%)${touch ? '' : ' [muis: open punt, geen 35%]'}`);
             }
         }
