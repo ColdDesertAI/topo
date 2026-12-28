@@ -48,3 +48,39 @@ Punten 3 t/m 5, de Franse beelden en 1280x800 mogen na 15-01.
 - **P1-1:** `K-camera-toetsenbord` (Franse land-shell): bij `data-fr-kb=true` heel Frankrijk, na sluiten de oude zoom terug. `fr-browser --only kbzoom`: 1080x810 en 810x1080, na "Zoom op hoofdstuk" en na "+" 2x, 44 plekken. Eerst rood (15/44 en 6/44 zichtbaar; zoom 34/44 terug), nu groen.
 - **P1-2:** met toetsenbord open gevraagde stip 15 px met witte rand, andere stippen 7,5 px, landnamen weg. Eerst rood (laagste 2,9 px; 88 metingen met namen), nu groen.
 - **P2-3** (stapnaam afgekapt), **P2-4** (melding 20 px vet bij Aanwijzen, Controleer violet 18 px) hersteld; **P2-5** niet aangepakt. Niet getest: Safari, echte iPad, echt toetsenbord (alleen nagebootst).
+
+## Her-toets 28-12-2026 (design-critic, HEAD `72e2e61`, Franse bouw `79d18af3…`)
+
+**Oordeel: GO-VOORSTEL voor crit. 10.** P0 0, P1 0, P2 5. Geen nieuwe P0 of P1.
+**Cijfer: 7,0** (gekalibreerd; was 6,5). De bediening klopt nu. De sfeer blijft achter bij het Italiaanse Golden Screen, en daarom niet hoger.
+
+Bekeken in Chromium met aanraking en een nagebootst toetsenbord: 1080x810, 810x1080, 1366x1024 en 1280x800 (zichtbare hoogte 410, 760, 560 en 400 px; de laatste twee zijn mijn aanname). `fr-browser --only kbzoom` zelf gedraaid: exit 0. De volledige `fr-browser` niet. Niet getest: Safari, een echte iPad, een echt toetsenbord.
+
+| P1 | Status | Bewijs |
+|---|---|---|
+| P1-1 zoom en toetsenbord | **Opgelost** | Na "Zoom op hoofdstuk" en na 2x "+": 44/44 gevraagde plekken zichtbaar en 44/44 keer de oude zoom terug, op 1080x810 en 810x1080. Op 1366x1024 en 1280x800 steekproef: 14/14 steden in beeld |
+| P1-2 stip liggend | **Opgelost voor steden** | Gevraagde stip 15 px met witte rand, andere 7,5 px, 0 landnamen, op alle vier formaten. Kleine vlakken: zie P2-1 |
+
+Eerdere P2's: stapnamen niet meer afgekapt (opgelost); "Controleer" violet, 18 px (opgelost); melding 20 px vet bij Aanwijzen, maar niet bij Namen schrijven (deels); onderbalk en achtergrond ongewijzigd (open).
+
+### Resterende P2's, op impact
+1. **"Nauw van Calais" is liggend met toetsenbord nauwelijks te vinden.** Het vlak is 14x7 px en ligt half onder de rode stip van Calais. Luxemburg is 12x16 px, maar ligt vrij. P2 en geen P1, omdat het één van de 44 plekken is en de kaart weer groot wordt als het toetsenbord dicht gaat.
+   Fix: geef een gevraagd vlak kleiner dan 24 px in deze stand een violette ring van minstens 24 px, boven de stippen.
+2. **Bij Namen schrijven is de melding na een fout nog zwak.** "De juiste naam is Lyon." staat in 16 px in een strook van 28 px hoog, terwijl dit het leermoment is.
+   Fix: zelfde stijl als bij Aanwijzen: 20 px vet, strook minstens 40 px.
+3. **Liggend blijft de kaart met toetsenbord klein:** 319x254 px, 9% van het scherm. Metz en Nancy liggen 10 px uit elkaar, dus Nancy ligt over de witte rand van de gevraagde stip Metz. De violette stip zelf blijft goed zichtbaar.
+   Fix: vraag, veld en knop op één rij; de vrije hoogte gaat naar de kaart.
+4. **De onderbalk steekt liggend door de framelijn en de achtergrond is onrustig.** De harde horizon met losse witte strepen leest als een laadfout.
+   Fix: balk minstens 8 px binnen het frame, egaal verloop zonder strepen.
+5. **Staand zit bij heel Frankrijk een leeg vlak van ongeveer 140 px tussen de zoomknoppen en de kaart.**
+   Fix: kaart bovenaan het kaartvak uitlijnen.
+
+**Eerste ingreep van een topdesigner:** de achtergrond (punt 4). Dat is nu het grootste verschil met het Golden Screen.
+
+### Directe link op 15-01
+**Verdedigbaar als speeltest** voor een kleine, bekende groep. Niet als lancering en niet in het portaal. Voorwaarden:
+1. Namen schrijven gespeeld op een echte iPad 9 in Safari, liggend en staand, ook na zoomen, met "Nauw van Calais" en "Metz" erbij. Dit is nog niet gedaan en is de belangrijkste voorwaarde: al het toetsenbordbewijs is nagebootst.
+2. "Concept" blijft zichtbaar.
+3. Akkoord van Dennis.
+
+P2-1 en P2-2 bij voorkeur vóór 15-01; de rest mag erna.
