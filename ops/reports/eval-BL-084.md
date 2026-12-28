@@ -1,4 +1,4 @@
-VERDICT: PASS
+VERDICT: FAIL (r2, 28-12-2026, zie onderaan; r1 was PASS)
 
 # Evaluatie BL-084 (r1), 26-12-2026
 
@@ -60,3 +60,66 @@ De overige claims in `ops/reports/BL-084.md` kloppen met mijn metingen.
 
 Buiten scope opgemerkt (→ backlog-idee): geen nieuw idee naast P2-1 en P2-2.
 Les: een media-query op breedte zegt niets over de marge naast een kaart die op hoogte past. Meet zo'n regel ook op het formaat waar hij het krapst is (hier 1366x1024).
+
+---
+
+# r2, 28-12-2026
+
+VERDICT: FAIL (P0 0, P1 1, P2 5)
+
+Getoetst: HEAD `14bab90` (PR #159), Franse bouw `cc824123…`, tegen het contract met beide aanvullingen. Alles zelf gedraaid, alleen in Chromium met een nagebootst toetsenbord.
+Alle gates zijn groen en de gevraagde herstelpunten werken. De FAIL komt door één nieuwe fout in het herstel van P1-1, die `fr-browser` niet ziet.
+
+| # | Criterium | Methode | Resultaat | Bewijs |
+|---|---|---|---|---|
+| 1 | Italië onaangeroerd | sha256, git diff, slottest | PASS | release `28669e7a…b6a6`, land `c6e76e9a…4ca6`, ook na `npm run build` en `test:artifact`; Frans 3x gelijk; diff exit 0 |
+| 2 | Toetsenbord verbergt geen plek | `fr-browser` volledig | PASS | alle combinaties vrij; geldt binnen Namen schrijven |
+| 3 | Toetsenbordstand bruikbaar | `fr-browser`, eigen meting | PASS | kaartvak 254 px liggend, 604 px staand; `Controleer` 18 px, niet afgekapt |
+| 4 | F5: balk staat stil | `fr-browser` | PASS | 104 px, ook met melding 20 px; knoppen in goud 27 px van de rand |
+| 5 | F6: pagina staat stil | `fr-browser` | PASS | `scrollY` 0 |
+| 6 | Leerlingtekst | `fr-browser`, 6 formaten | PASS | 0 te klein |
+| 7 | Kaartregel K1 | `fr-browser` | PASS | 39,4 / 38,0 / 35,8%; muis 24,2%; 1366x1024 41,3% en 1280x800 25,3% (alleen gemeld); kaartknoppen 0 px2 over de kaart op 5 aanraakformaten |
+| 8 | Vangnetten | M1 t/m M10 en 7 eigen mutaties | PASS | alle exit 1, zie onder |
+| 9 | Gates | zelf gedraaid | PASS | alle exit 0, zie onder; WebKit niet beschikbaar |
+| 10 | Ontwerp | design-critic | **open** | laatste oordeel is NIET KLAAR (6,5); herstel nog niet opnieuw beoordeeld |
+| 11 | Bestanden en eindmarker | git diff, `head -1` | **FAIL (P2)** | bestanden goed; geen assert zwakker; beide markers noemen nog `55436b6`, niet de laatste bouwcommit `14bab90` |
+| UI | Tekst en contrast | `fr-browser` | PASS | 0 gevallen; stapnamen niet afgekapt op 6 formaten |
+| OPS | STATE en RUNLOG | gelezen | open | STATE 60 regels; RUNLOG mist het r2-resultaat (`r1 PASS → r2 FAIL`): voor de regie |
+| P1-1 | Zoom en toetsenbord | `kbzoom` 1080x810 en 810x1080; eigen meting | **FAIL** | binnen de les goed: 44/44 zichtbaar en 44/44 zoom terug (4 combinaties), ook de positie klopt; buiten de les fout, zie P1 |
+| P1-2 | Stip liggend | `fr-browser`, eigen meting | PASS | 15,0 px op beide formaten, witte rand 2,5 px, andere 7,5 px, geen landnamen |
+
+**Gates (exit 0):** `lint`, `npm test`, `test:artifact` (94/94 in het laatste deel), `test:fr`, `browser-smoke`, `les-browser` (44 paren), `fr-browser` volledig (566 OK, 0 FOUT), `npm run build` met `SITE_ITALIE=v3 build:site`.
+
+**Mutaties (exit 1, gedragstest in een kopie):** M1 62/132 vrij; M2 93/132; M3 88/132, alleen bij `offsetTop` 100; M4 150 px; M5 schaal 24%; M6 balk 104 tot 142 px; M7 `scrollY` 79; M8 16 px; M9 29,7%; M10 alleen het slot, zoals bedoeld.
+Eigen mutaties op het nieuwe werk: camerapatch weg (15/44 en 6/44), zoom niet terug (33 tot 35/44), stip 7,5 px, landnamen terug, stapregel weg, K-regel op alleen breedte (5052 px2), goudknop in rij 1 (2 px). Allemaal rood. M1 t/m M5 alleen op 1080x810, zonder goud en toets. M6 liep eerst vast op een klik-timeout onder belasting; de tweede run gaf echte FOUT-regels.
+
+## FAIL-reden
+**P1, nieuw door `K-camera-toetsenbord`: de oude zoom lekt naar de volgende les, waardoor leerplekken buiten beeld vallen.**
+Stappen: Namen schrijven, "Zoom op hoofdstuk" of 2x "+", toetsenbord open, alle vragen beantwoorden en bij de laatste op "Volgende" tikken terwijl het toetsenbord nog open is. Sluit het daarna, tik "Terug naar mijn reis" en start een les van een volgend hoofdstuk (4 overgangen, 16 plekken per lesvorm).
+
+| Leerplekken in beeld bij de start van de volgende les | Ontdekken | Aanwijzen |
+|---|---|---|
+| Na "Zoom op hoofdstuk", 1080x810 / 810x1080 | 11/16 / 10/16 | 11/16 / 10/16 |
+| Na 2x "+", 1080x810 / 810x1080 | 3/16 / 6/16 | 0/16 / 0/16 |
+| Zelfde route, bouw vóór dit herstel (`8be5030`) | 16/16 | 16/16 |
+| Zelfde route, toetsenbord dicht vóór "Volgende" | 16/16 | 16/16 |
+
+Ontdekken toont dan bijvoorbeeld "Straatsburg" terwijl Straatsburg niet op de kaart staat.
+Oorzaak: `kbSaved` blijft staan als de camera stopt of een nieuwe les begint. De eerste `resize()` daarna zet de oude zoom terug, over de nieuwe passing heen.
+Richting: wis `kbSaved` bij het stoppen en starten van de camera en bij `overview()` en `chapter()`. Voeg deze route toe aan `kbzoom`, eerst rood.
+**Hoe vaak dit op een iPad gebeurt is niet bekend.** Het veld wordt na Controleer uitgeschakeld en verliest de focus. Sluit Safari het toetsenbord dan meteen, dan treedt de fout niet op. Het contract telt "toetsenbord nog zichtbaar na Controleer" wel uitdrukkelijk mee (vondst 3), en het gevolg is dezelfde soort fout als design-P1-1. Daarom FAIL. "Heel Frankrijk" herstelt het beeld.
+
+## P2
+1. Eindmarkers verouderd (crit. 11).
+2. `ops/reports/BL-084.md` beschrijft het herstel van de design-P1's niet. Dat staat alleen in contract, design-rapport en voortgang.
+3. STATE spreekt zichzelf tegen: "contract klaar, `ready`", "niet gepusht" naast PR #159, "2 nieuwe patches" (het zijn er 3) en 596 px staand (gemeten 604).
+4. "Controleer" is violet, maar houdt een roestbruine onderrand van de oude knop.
+5. De meting "zoom terug" in `kbzoom` vergelijkt alleen de schaal, niet de positie. Zelf gemeten: de positie klopt.
+
+De overige claims (566 OK, eerst-rood-aantallen 15/44 en 6/44, K-percentages, Italië byte-gelijk) kloppen.
+
+## Niet getest
+- **WebKit, Safari en een echte iPad:** `webkitAvailable()` is false. Ook het echte toetsenbord, een zwevend of gesplitst toetsenbord en Safari's eigen schuiven zijn niet getest.
+- Oordeel van de design-critic over het herstel; `fr-browser --perf`.
+
+Les: bewaarde toestand (hier de zoom) moet weg bij elke overgang. Test ook wat er ná de les gebeurt, niet alleen de les zelf.
