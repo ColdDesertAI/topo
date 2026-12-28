@@ -787,7 +787,7 @@
   "n": 113,
   "name": "P-reis-paneel",
   "fromSha256": "a2ab46b3dab55d8b23a97712f15129acab8bc990ede1002963b1376ee1b1e8fc",
-  "toSha256": "3f0b55b6f3a176a9a971e1effc7d0eaf858b04990b0ce5015314d147c84d9a2c",
+  "toSha256": "a6896d70ffa8b3de31dee4b8495b0dea700e0830195b58a74a08ad30fd340f3c",
   "fromBytes": 140
  },
  {
@@ -820,69 +820,97 @@
  },
  {
   "n": 118,
+  "name": "K-camera-wis-start",
+  "fromSha256": "8f8eab7ebb5850d90520390eac0a045dcbe01605cd4487f027bc0ee897a48074",
+  "toSha256": "3ed9c383f480222cf5ebaa54638fb1b18855273c91a6da54ebb90e3e9f41209c",
+  "fromBytes": 47
+ },
+ {
+  "n": 119,
+  "name": "K-camera-wis-stop",
+  "fromSha256": "a9a7f8f96f2f9add8d65b91292b975d45eaf7ad079c1ad4d577628b12886a916",
+  "toSha256": "261eec619da3d5ad973e4c00f5a09e56bbef69fb3a0af4126b078bbdf71eeac4",
+  "fromBytes": 40
+ },
+ {
+  "n": 120,
+  "name": "K-camera-wis-overview",
+  "fromSha256": "75dbb19e16657d7e3b1028ff474f70819ba20e8a7f60a8e0abad1e954ea8dd18",
+  "toSha256": "06442a2d6a569593222e72965a96e8beb55c77e71ff79c10356f9b100aad805a",
+  "fromBytes": 48
+ },
+ {
+  "n": 121,
+  "name": "K-camera-wis-chapter",
+  "fromSha256": "2222e9906bcf26fa44fa2ee951ae9a49e9334699f84cf91328c49acbf49eef43",
+  "toSha256": "b1eac39aafca74bc31b3b8a764504ce3682bf5db2129a543655659b6e702cfc6",
+  "fromBytes": 47
+ },
+ {
+  "n": 122,
   "name": "P-camera-herpas",
   "fromSha256": "ee4dd7384e5b547871e9b98639b24762ed3271cd45fe309a5eba7c3d49d6a4f2",
   "toSha256": "86136c08bd0313f9120e78125eafd68bd7e13e4839296e4e95884f6a10b2ac4b",
   "fromBytes": 82
  },
  {
-  "n": 119,
+  "n": 123,
   "name": "R-reis-omgeving",
   "fromSha256": "d664240aabb455c5785441133bf9ff0d17f9b5ee9fdd6a452e2ae0eb041b816b",
   "toSha256": "898cb6f5e2f4333dc28a71674959619e866890bce7888944d8f542699145f53e",
   "fromBytes": 72
  },
  {
-  "n": 120,
+  "n": 124,
   "name": "W-rivierdikte",
   "fromSha256": "cb36ab1823d1960d42c92cd171159ae199a84ba3c37c54e233f91f84b394b328",
   "toSha256": "ec7a67a4f280fb1ce3f78e393870e33caa71c84833bc0efd286dfdea08489555",
   "fromBytes": 24
  },
  {
-  "n": 121,
+  "n": 125,
   "name": "V-vlag",
   "fromSha256": "51d507f6ba51282ab6a8650257575fb40792f5f0532cb2a70f0766e5d7f52bbb",
   "toSha256": "e1a4fae8637769d55f6028445e26aabbc860e200b20859b0e01be55fad998edf",
   "fromBytes": 75
  },
  {
-  "n": 122,
+  "n": 126,
   "name": "N-scenes",
   "fromSha256": "16e26225ff3ef71fba5ef0f8604317212eacd6d16e13e1bc27476973fbcda104",
   "toSha256": "d6cc30e9f71facc316c8b3828104779cbf5cb9c3d3cfa695d3a5e44c8d3fac39",
   "fromBytes": 1931861
  },
  {
-  "n": 123,
+  "n": 127,
   "name": "N-beeldkaart",
   "fromSha256": "200823791c0d8e4284a5a48f56062d3364b342d5f073988799247d5f64c552b5",
   "toSha256": "09cdc3434ac4f601d6d55826e6464a83020f085c507607efb676dd6e8c851b9e",
   "fromBytes": 4154931
  },
  {
-  "n": 124,
+  "n": 128,
   "name": "N-boek",
   "fromSha256": "8d541e24003b46ef14dc90519c82c57c5930b8d666be3e05bbdec5ac1efdfedf",
   "toSha256": "0c52e139ffbd4b8ae41072a4fe16b2a354f2d39fab4edae4889988d0204c63e3",
   "fromBytes": 17749317
  },
  {
-  "n": 125,
+  "n": 129,
   "name": "N-aankomst-data",
   "fromSha256": "50a772417b3ea4712ae1a92efb9c87a103061878372186b496e4400550a75ea1",
   "toSha256": "e2fb6b16980c128d89a678b142fa405821790b34fc0022dd44f173a48b0c33a5",
   "fromBytes": 1861106
  },
  {
-  "n": 126,
+  "n": 130,
   "name": "N-panorama",
   "fromSha256": "0a9e72f0a4286e836728b8a58218d0479516f3e3859a239f213fb5b73b59358d",
   "toSha256": "ac95f17d2f7623a5a47a706fc06562d2026aae3994f328e3a99e4770609e6da2",
   "fromBytes": 231680
  },
  {
-  "n": 127,
+  "n": 131,
   "name": "N-schoolfoto",
   "fromSha256": "d5e8dc6babe1afd95135abda81992617462c8843fbeedbb02459da3f26228e82",
   "toSha256": "baa9f45d589d475a6f4390dc64b571a1ea1d533fd64535d905cca1470ad90eae",

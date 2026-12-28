@@ -344,7 +344,7 @@ ${discover}
  /* regie P2-3 en P2-4: stapnaam past naast Goud; Controleer is violet en 18 px zoals de andere hoofdknoppen */
  body.v3Les .v3LesBar .v3LesStep{padding:0 6px!important;gap:5px!important}
  body.v3Les .v3LesBar .v3LesSteps li{flex:0 0 auto!important;max-width:none!important}
- ${WS} #check{background:var(--v3-accent,#5b45e0)!important;color:var(--v3-accent-ink,#fff)!important;font-size:18px;font-weight:700}
+ ${WS} #check{background:var(--v3-accent,#5b45e0)!important;color:var(--v3-accent-ink,#fff)!important;font-size:18px;font-weight:700;border-color:var(--v3-accent,#5b45e0)!important;box-shadow:0 2px 0 rgba(29,37,35,.28)!important}
  ${DS}{width:min(720px,calc(var(--focus-vv-width,100vw) - 24px))}
  ${DS} #prompt{font-size:28px;line-height:38px}
  ${B}[data-focus-task=learn] #focusLearnBar{width:min(720px,calc(var(--focus-vv-width,100vw) - 24px))}
@@ -394,6 +394,11 @@ svg[data-rivieren] path.lineTarget.activeTarget{stroke-width:9px!important}
   // BL-084 regie P1-1: met het toetsenbord open (data-fr-kb) staat heel Frankrijk in beeld; na sluiten is de zoom van daarvoor terug.
   sub('K-camera-toetsenbord', CAMERA, '  function resize() {\n   if (!active ||',
     "  let kbSaved = null;\n  function kbZoom() { /* BL-084 regie P1-1 */\n   const kb = document.body.dataset.frKb === 'true';\n   if (kb) { if (!kbSaved) kbSaved = { level, cameraMode, center: readCenter() }; level = 1; cameraMode = 'overview'; center = { x: 445, y: 617.5 }; render(); return true; }\n   if (kbSaved) { ({ level, cameraMode, center } = kbSaved); kbSaved = null; render(); return true; }\n   return false;\n  }\n  function resize() {\n   if (active && kbZoom()) return;\n   if (!active ||");
+  // BL-084 eval r2 P1: de bewaarde zoom (kbSaved) mag niet naar een volgende les of een ander hoofdstuk lekken.
+  sub('K-camera-wis-start', CAMERA, '   active = true;last = null;lastW = lastH = 0;', '   active = true;kbSaved = null;/* BL-084 r2 */last = null;lastW = lastH = 0;');
+  sub('K-camera-wis-stop', CAMERA, '   active = false;explorationKey = null;', '   active = false;kbSaved = null;/* BL-084 r2 */explorationKey = null;');
+  sub('K-camera-wis-overview', CAMERA, '  function overview() {\n   if (!active) return;\n', '  function overview() {\n   kbSaved = null;/* BL-084 r2 */\n   if (!active) return;\n');
+  sub('K-camera-wis-chapter', CAMERA, '  function chapter() {\n   if (!active) return;\n', '  function chapter() {\n   kbSaved = null;/* BL-084 r2 */\n   if (!active) return;\n');
   sub('P-camera-herpas', CAMERA, '   // Keyboard/VisualViewport resize must not refit a chapter or reveal an answer.',
     "   // BL-083: een hoofdstukzoom past opnieuw in de nieuwe ruimte (behalve met het toetsenbord open).\n   if (cameraMode === 'chapter' && document.body.dataset.focusKeyboard !== 'true') { chapter(); return; }");
   // BL-083 R: de Reis-kaart weet of het hoofdstuk een omgevingshoofdstuk is (dan blijven buurlanden, zeeën en meren zichtbaar).

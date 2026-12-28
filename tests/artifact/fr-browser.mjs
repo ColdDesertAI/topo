@@ -735,6 +735,52 @@ async function kbZoomRun(w, h, how) {
     }
     rows.errs = p.errs; await p.context().close(); return rows;
 }
+// BL-084 eval r2 P1: de zoom van een les met toetsenbord open bij de laatste Volgende mag niet naar de volgende les lekken.
+async function kbLeakRun(w, h, how) {
+    const p = await lesOpen(w, h, true, frPath, true), kbh = KBH[w], rows = [];
+    const chapters = await p.evaluate(() => TopoCore.lands.fr.CHAPTERS.map(c => c.id));
+    const inView = (cid) => p.evaluate(cid => {
+        const a = document.querySelector('svg#map').closest('.mapArea').getBoundingClientRect(), ids = TopoCore.lands.fr.CHAPTERS.find(c => c.id === cid).itemIds;
+        const ok = ids.filter(id => { const el = elements[id]; if (!el) return false; const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return x >= a.left && x <= a.right && y >= a.top && y <= a.bottom; });
+        return {n: ids.length, ok: ok.length};
+    }, cid);
+    for (let t = 0; t < 4; t++) {
+        const A = chapters[t], B = chapters[t + 1];
+        if (!await lesBegin(p, A, 'write')) { rows.push({A, B, ok: false, why: 'les startte niet'}); continue; }
+        await stable(p);
+        const n = await p.evaluate(id => TopoCore.lands.fr.CHAPTERS.find(c => c.id === id).itemIds.length, A);
+        let zoomed = false;
+        for (let k = 0; k < n; k++) {
+            for (let q = 0; q < 3; q++) { const pb = p.getByRole('button', {name: /Volgende ronde/}).first(); if (await pb.count() && await pb.isVisible()) { await pb.click({timeout: 4000}); await p.waitForTimeout(600); } else break; }
+            await stable(p);
+            if (!zoomed) {
+                if (how === 'chapter') await p.getByRole('button', {name: /Zoom op hoofdstuk/}).first().click({timeout: 5000});
+                else { const plus = p.locator('.atlasZoom button').nth(1); await plus.click({timeout: 5000}); await plus.click({timeout: 5000}); }
+                await stable(p); zoomed = true;
+            }
+            const name = await p.evaluate(() => state.current.name), last = k === n - 1;
+            if (last) { await p.locator('#answer:visible').focus(); await p.evaluate(([a, b]) => window.__vv(a, b), [kbh, 0]); await stable(p); }
+            await p.locator('#answer:visible').fill(name); await p.locator('#check:visible').click({timeout: 5000}); await p.waitForTimeout(150); await dismiss(p); await stable(p);
+            await nextBtn(p, NEXT).click({timeout: 5000}); await p.waitForTimeout(200);
+        }
+        await p.evaluate(() => { window.__vv(null, 0); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }); await stable(p);
+        for (const kind of ['discover', 'point']) {
+            if (!await lesBegin(p, B, kind)) { rows.push({A, B, kind, ok: false, why: 'les startte niet'}); continue; }
+            await stable(p); await dismiss(p); await stable(p);
+            const v = await inView(B); rows.push({A, B, kind, ok: v.ok === v.n, v});
+        }
+    }
+    rows.errs = p.errs; await p.context().close(); return rows;
+}
+if (want('kbzoom')) {
+    const jobs2 = []; for (const [w, h] of [[1080, 810], [810, 1080]]) for (const how of ['chapter', 'plus']) jobs2.push([w, h, how]);
+    const res2 = await Promise.all(jobs2.map(([w, h, how]) => kbLeakRun(w, h, how)));
+    jobs2.forEach(([w, h, how], i) => {
+        const rows = res2[i], bad = rows.filter(r => !r.ok), T = `${w}x${h} na ${how === 'chapter' ? 'Zoom op hoofdstuk' : '+ (2x)'}`;
+        check(rows.length === 8 && bad.length === 0, `BL-084 eval r2 P1: ${T}: toetsenbord open bij de laatste Volgende, dan staan alle leerplekken van de volgende les in beeld (${rows.length - bad.length}/${rows.length} starts${bad[0] ? '; bv. ' + JSON.stringify(bad[0]) : ''})`);
+        check(!rows.errs || rows.errs.length === 0, `BL-084 eval r2 P1: ${T}: geen paginafouten ${JSON.stringify((rows.errs || []).slice(0, 2))}`);
+    });
+}
 if (want('kbzoom')) {
     const jobs = []; for (const [w, h] of [[1080, 810], [810, 1080]]) for (const how of ['chapter', 'plus']) jobs.push([w, h, how]);
     const results = await Promise.all(jobs.map(([w, h, how]) => kbZoomRun(w, h, how)));
