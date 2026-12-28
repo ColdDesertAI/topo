@@ -1,4 +1,4 @@
-VERDICT: FAIL (r2, 28-12-2026, zie onderaan; r1 was PASS)
+VERDICT: PASS (r3, 28-12-2026, zie onderaan; crit. 10 design-critic nog open; r1 PASS, r2 FAIL)
 
 # Evaluatie BL-084 (r1), 26-12-2026
 
@@ -123,3 +123,59 @@ De overige claims (566 OK, eerst-rood-aantallen 15/44 en 6/44, K-percentages, It
 - Oordeel van de design-critic over het herstel; `fr-browser --perf`.
 
 Les: bewaarde toestand (hier de zoom) moet weg bij elke overgang. Test ook wat er ná de les gebeurt, niet alleen de les zelf.
+
+---
+
+# r3, 28-12-2026
+
+VERDICT: PASS voor alles behalve crit. 10 (P0 0, P1 0, P2 4). Crit. 10 vraagt de `design-critic` en staat open; tot die tijd is BL-084 volgens het stopcriterium niet klaar.
+
+Getoetst: HEAD `31ea483` (herstel `d5973ea`, PR #159), Franse bouw `79d18af3…`, tegen het contract met beide aanvullingen. Alles zelf gedraaid, alleen in Chromium met een nagebootst toetsenbord.
+De P1 uit r2 is opgelost. `fr-browser` is nu wel volledig gedraaid, in één run: **574 OK, 0 FOUT, exit 0**.
+
+| # | Criterium | Methode | Resultaat | Bewijs |
+|---|---|---|---|---|
+| 1 | Italië onaangeroerd | sha256, git diff, slottest | PASS | release `28669e7a…b6a6`, land `c6e76e9a…4ca6`, ook na `test:artifact` en `npm run build`; Frans 3x gelijk; diff exit 0; slottest 20/20 |
+| 2 | Toetsenbord verbergt geen plek | `fr-browser` volledig | PASS | alle 16 runs vrij (2 formaten, `offsetTop` 0 en 100, goed, fout, goud, toets) |
+| 3 | Toetsenbordstand bruikbaar | `fr-browser`, eigen screenshots | PASS | kaartvak 254 px liggend, 604 px staand; na sluiten 132 px en oude schaal |
+| 4 | F5: balk staat stil | `fr-browser` | PASS | 104 px op één plaats; 88/88 vrij op elk formaat |
+| 5 | F6: pagina staat stil | `fr-browser` | PASS | 14 pauzes, `scrollY` 0; goud 176/176 vrij |
+| 6 | Leerlingtekst | `fr-browser`, 6 formaten | PASS | 0 te klein |
+| 7 | Kaartregel K1 | `fr-browser` | PASS | 39,4 / 38,0 / 35,8%; muis 24,2% (open punt); 1366x1024 41,3% en 1280x800 25,3% (alleen gemeld) |
+| 8 | Vangnetten | M1 t/m M10 en eigen mutaties | PASS | alle exit 1, zie onder |
+| 9 | Gates | zelf gedraaid | PASS | alle exit 0, zie onder; WebKit niet beschikbaar en eerlijk gemeld |
+| 10 | Ontwerp | design-critic | **open** | laatste oordeel is NIET KLAAR (6,5); het herstel is niet opnieuw beoordeeld |
+| 11 | Bestanden en eindmarker | git diff, `head -1` | PASS | geen pad buiten de lijst; geen assert weg of zwakker; beide markers `d5973ea…` |
+| UI | Tekst en contrast | `fr-browser` | PASS | 0 gevallen; `Controleer` heeft een violette rand, 18 px |
+| OPS | STATE en RUNLOG | gelezen | PASS met P2 | STATE 60 regels, maar met tegenstrijdigheden (P2-1); RUNLOG zegt `r1 PASS → r2 FAIL → r3 volgt`: de regie zet de r3-uitslag erin |
+| P1 r2 | Zoom lekt niet naar de volgende les | `kbzoom` en eigen route | PASS | zie onder |
+
+**De P1-route, los van de test van de bouwer.** Inzoomen bij Namen schrijven, toetsenbord open bij de laatste "Volgende", "Terug naar mijn reis" via de knop, daarna het volgende hoofdstuk. Ik deed alle 10 overgangen (39 plekken) in plaats van 4, en sloot het toetsenbord ook pas ná de start van de volgende les.
+- Ontdekken en Aanwijzen, beide formaten, na "Zoom op hoofdstuk" en na 2x "+", vroeg en laat gesloten: 16 combinaties, elk 39/39 plekken in beeld. Namen schrijven: 2 combinaties, elk 39/39.
+- Controle op de r2-bouw (`14bab90`, 4 overgangen, 1080x810): 14/18 en 8/18 in beeld. De route vangt de fout dus echt.
+- `kbzoom`: 8/8 starts in 4 combinaties; 44/44 zichtbaar en 44/44 zoom terug in 4 combinaties.
+
+**Gates (exit 0):** `lint`, `npm test`, `test:artifact` (94/94 in het laatste deel), `test:fr`, `browser-smoke`, `les-browser`, `fr-browser` volledig (70 min), `npm run build` met `SITE_ITALIE=v3 build:site`.
+`les-browser` stopte eerst op mijn eigen tijdslimiet van 300 s. De tweede run was groen in 6 min 17 s, terwijl `fr-browser` ernaast liep.
+
+**Mutaties (exit 1, gedragstest in een kopie):** M1 62/132 vrij; M2 93/132; M3 88/132, alleen bij `offsetTop` 100; M4 150 px; M5 kaart buiten het vak; M6 87/88 vrij; M7 `scrollY` 79; M8 16 px; M9 29,7%; M10 alleen het slot, zoals bedoeld.
+Eigen mutaties, ook rood: alle vier wis-patches weg (4/8, 0/8, 2/8 en 2/8 starts goed), camerapatch weg (15/44), zoom niet terug (35/44), stip 7,5 px, landnamen terug, goudknop in rij 1 (2 px).
+M1 t/m M5 alleen op 1080x810, zonder goud en toets.
+
+## FAIL-redenen
+Geen.
+
+## P2
+1. **STATE spreekt zichzelf nog tegen.** Kop en M2-regel zeggen "herstel r3 volgt", de BL-084-regel zegt "hersteld". De kop zegt ook "BL-074 … PR volgt", terwijl twee regels lager "gemerged (#156)" staat (dat is ouder dan deze taak).
+2. **"5 P2 hersteld" in STATE klopt niet: het zijn er 4.** `kbzoom` vergelijkt bij "zoom terug" nog steeds alleen de schaal, niet de positie (P2-5 uit r2).
+3. **Ontdekken start staand soms iets kleiner, nieuw sinds het camerawerk.** Op 810x1080, na een les waarin het toetsenbord bij de laatste "Volgende" open was, is het hoofdstukbeeld bij 3 van de 10 overgangen 4% kleiner (bijvoorbeeld 1,113 in plaats van 1,159). Dat gebeurt ook zonder zoomen; op `8be5030` niet. Alle plekken blijven in beeld. Vermoedelijke oorzaak, niet bewezen: `data-fr-kb` staat bij de start nog op `true`, waardoor de passing van vóór de balk wordt bewaard en teruggezet.
+4. **De vier wis-patches overlappen.** Alleen `stop` weg, of `start` en `overview` samen weg, blijft groen in `kbzoom`. Dat is dubbele zekerheid en geen fout, maar de test bewaakt ze alleen als groep; het slot bewaakt ze wel elk apart.
+
+## Niet getest
+- **WebKit, Safari en een echte iPad:** `webkitAvailable()` is false. Ook het echte toetsenbord, een zwevend of gesplitst toetsenbord en Safari's eigen schuiven zijn niet getest.
+- Crit. 10 (design-critic) op deze bouw; `fr-browser --perf`.
+- De eigen P1-route op andere formaten dan 1080x810 en 810x1080, en na goud of toets.
+- Twee eigen r2-mutaties (stapregel, K-regel op alleen breedte) en de oude bouw van bundel 0 zijn niet opnieuw gedraaid; die code is sinds r2 niet gewijzigd.
+
+Buiten scope opgemerkt (→ backlog-idee): geen.
+Les: geen nieuwe.
