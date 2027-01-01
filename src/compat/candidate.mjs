@@ -295,6 +295,7 @@ function applyPatch(text, {from, to}, n) {
 // Past alleen de patches toe die bij dit bestand horen; elk ander bestand blijft ongewijzigd.
 export function applyCandidateFile(path, text) {
   let out = text;
-  ALL_PATCHES.forEach((patch, n) => { if (patch.file === path) out = applyPatch(out, patch, n + 1); });
+  // BL-075a: een tekst zonder de herkenning van reis.js of shell.js (zoals de dummytekst in tests/core/storage-parity.test.mjs) blijft ongewijzigd.
+  ALL_PATCHES.forEach((patch, n) => { if (patch.file === path && (![REIS_JS, SHELL_JS].includes(path) || out.includes(FILE_MARKS[path]))) out = applyPatch(out, patch, n + 1); });
   return out;
 }
