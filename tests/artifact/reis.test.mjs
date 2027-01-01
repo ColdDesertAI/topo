@@ -43,6 +43,7 @@ for (const [name, what] of [
     ['V5', 'resultaatscherm komt terug via de startpil van de volgende les, en nog een keer'],
     ['V6', 'vrij oefenen, vraag 3, Reis, les starten, Reis, tab Oefenen'],
     ['V7', 'actieve les en geparkeerd vrij oefenen: andere les met confirm nee en ja, tab Oefenen'],
+    ['V10', 'nazorg voor knoppen zonder stopPropagation (Instellingen, afbeelding, tegel): state.mode gelijk'],
     ['V9', 'slim rondje: Reis en tab Oefenen geven dezelfde vraag; herstart met opslag en de pil']
 ]) {
     test(`${name}: ${what}: spoor gelijk aan de referentie`, async () => {
@@ -50,6 +51,13 @@ for (const [name, what] of [
         sameTrace(reference, candidate);
     });
 }
+test('V10: na de afbeelding en de tegel staat state.mode op route, zoals in de referentie (de oude luisteraar)', async () => {
+    const {reference, candidate} = await both('V10');
+    assert.equal(reference.extra['na wissen'], 'point');
+    assert.equal(candidate.extra.zoomKnop, true);
+    assert.equal(candidate.extra.tegel, true);
+    for (const moment of ['na afbeelding', 'na tegel', 'na tab Oefenen']) { assert.equal(candidate.extra[moment], 'route', moment); assert.equal(reference.extra[moment], 'route', moment); }
+});
 test('V1: het aanbod komt op de referentie precies in (a), (b) en (c) en niet bij het tweede klikken', async () => {
     const {candidate} = await both('V1');
     assert.equal(candidate.extra.aOffer, true);
@@ -68,6 +76,11 @@ test('V8: elke vorm met city2, rivers, all en mistakes geeft dezelfde vragen, en
     assert.equal(tags.length, 12);
     for (const tag of tags) {
         assert.equal(candidate.extra.ids[tag].length, 4, `${tag}: 4 vragen`);
+        assert.ok(candidate.extra.ids[tag].every(id => typeof id === 'string' && id.length > 0), `${tag}: geen lege plek-id's`);
+        if (tag.startsWith('learn')) {
+            assert.ok(candidate.extra.learnPrompts[tag].every(t => t && t.trim()), `${tag}: de getoonde plek (#learnPrompt) is niet leeg`);
+            assert.deepEqual(candidate.extra.learnPrompts[tag], reference.extra.learnPrompts[tag], `${tag}: dezelfde getoonde plekken`);
+        }
         assert.deepEqual(candidate.extra.ids[tag], reference.extra.ids[tag], `${tag}: dezelfde plek-id's in dezelfde volgorde`);
     }
     assert.equal(candidate.extra.wissel, reference.extra.wissel);

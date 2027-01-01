@@ -137,7 +137,10 @@ const TOPO_REIS = `/* BL-075a N1 */
   },true),
   naarReis:()=>reis.onclick(),
   naarOefenen:()=>practice.onclick()
- };`;
+ };
+ // The old second listener also ran for every other button in the journey screen that does not stop the click (Reis tiles, chapter picture zoom): same aftercare.
+ // #routeContinue is excluded: its onclick already calls TopoReis.verder(), which does the aftercare itself.
+ journey.addEventListener('click',e=>{if(!e.target.closest('button:not(:disabled)')||e.target.closest('#routeContinue'))return;settle();});`;
 const REIS_PILL = `const pill=(label,run,glyph)=>{const b=btn('',e=>{e.stopPropagation();run();},'v3Btn primary');if(glyph)b.append(icon(glyph));b.append(make('span',null,label));return b;};
   if(isActive){actions.append(pill('Ga verder · '+KIND[m.active.kind],()=>TopoReis.verder()));}
   else if(!c.done){

@@ -368,8 +368,10 @@ const SCENARIOS = {
             a.q('.v3Start').click(); await settle(`V8 ${tag} start`);
             ids[tag] = [];
             for (let n = 0; n < 4; n++) {
-                ids[tag].push(a.ev('state.current?.id ?? null'));
-                if (form === 'learn') a.q('#next').click(); else { answer(a, {ok: n !== 2}); await settle(`V8 ${tag} ${n} antwoord`); a.q('#next').click(); }
+                // Ontdekken toont de plek in #learnPrompt (id op de gekozen knop van #learnList) en gaat door met #learnNext; de andere vormen lezen state.current.
+                ids[tag].push(form === 'learn' ? (a.q('#learnList button.selected')?.dataset.id ?? null) : a.ev('state.current?.id ?? null'));
+                if (form === 'learn') { (extra.learnPrompts ??= {})[tag] = [...(extra.learnPrompts[tag] ?? []), a.q('#learnPrompt').textContent]; a.q('#learnNext').click(); }
+                else { answer(a, {ok: n !== 2}); await settle(`V8 ${tag} ${n} antwoord`); a.q('#next').click(); }
                 await settle(`V8 ${tag} ${n} volgende`);
             }
         }
@@ -386,6 +388,24 @@ const SCENARIOS = {
         a.w.TOPO_V3.go('reis'); await settle('V9 Reis'); a.w.TOPO_V3.go('oefenen'); await settle('V9 tab Oefenen'); extra.terug = a.ev('state.current.id');
         const saved = a.storage(); await reboot({}, saved);
         a.w.TOPO_V3.go('reis'); await settle('V9 herstart Reis'); extra.pil = pill().textContent; pill().click(); await settle('V9 pil na herstart'); extra.na = active();
+    },
+    async V10() { // de nazorg van de oude luisteraar voor knoppen zonder stopPropagation: Oefenen Start, tab Reis, Instellingen > wis, halte, afbeelding en tegel, tab Oefenen
+        const mode = label => { extra[label] = a.ev('state.mode'); };
+        a.w.Element.prototype.animate = function () { return {finished: Promise.resolve(), cancel() {}, addEventListener() {}, onfinish: null}; }; // jsdom kent animate niet (afbeelding groot)
+        a.w.TOPO_V3.shell.practice('point', 'city2'); await settle('V10 vrij oefenen'); mode('na start');
+        a.w.TOPO_V3.go('reis'); await settle('V10 tab Reis'); mode('na tab Reis');
+        a.w.TOPO_V3.go('instellingen'); await settle('V10 Instellingen');
+        a.q('#resetAll').click(); await settle('V10 wis voortgang bevestigd'); mode('na wissen');
+        a.q('dialog.ninoSettings').close(); await settle('V10 Instellingen dicht'); mode('na Escape');
+        a.w.TOPO_V3.ui.selected = 'city1'; a.w.TOPO_V3.render(); await settle('V10 halte');
+        const zoom = a.q('.v3Panel .v3SceneZoom'); extra.zoomKnop = !!zoom;
+        if (zoom) { zoom.click(); await settle('V10 afbeelding groot'); a.d.dispatchEvent(new a.w.KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true})); await settle('V10 afbeelding dicht'); }
+        mode('na afbeelding');
+        a.w.TOPO_V3.go('rewards'); await settle('V10 Beloningen');
+        const tile = a.q('.v3TileGold'); extra.tegel = !!tile;
+        if (tile) { tile.click(); await settle('V10 tegel'); a.d.querySelectorAll('dialog[open]').forEach(d => d.close()); await settle('V10 tegel dicht'); }
+        mode('na tegel');
+        a.w.TOPO_V3.go('oefenen'); await settle('V10 tab Oefenen'); mode('na tab Oefenen');
     },
     async R15() { await start('gold', 3); await settle('start'); await playToPause(ok, 'R15'); }
 };
