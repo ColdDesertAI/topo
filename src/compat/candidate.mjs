@@ -101,6 +101,90 @@ const MARK_FINISH = `function markFinish(m){
   // After a finished chapter both V2 buttons call renderRouteHome: show one.
   const [go,home]=buttons;if(go&&home){if(!paused&&passed&&(s.kind==='smart'||r.stage>=3))home.dataset.v3Aside='';else delete home.dataset.v3Aside;}
  }`;
+// BL-075a: Reis en Oefenen starten en hervatten een les via window.TopoReis (nino-v2.js), niet via klikken op verborgen V2-knoppen; de verborgen
+// routekaarten, #routeReview, #smartStart, .smartNote en #chapterScene verdwijnen. 25 patches (K 7, H 2, U 1, N 4, R 5, S 6), achter de bestaande.
+// `from` is altijd gesneden (cut); `to` is nooit leeg en bevat een uniek commentaar `BL-075a <naam>`. Alles verdwijnt in stap 5 met de V2-assemblage.
+const REIS_JS = 'scripts/v3/reis.js', SHELL_JS = 'scripts/v3/shell.js';
+const n75 = (tag, open = '/* ', close = ' */') => `${open}BL-075a ${tag}${close}`;
+const wipe75 = (file, start, end, tag, open, close) => ({file, from: cut(start, end, file), to: n75(tag, open, close)});
+// Een stuk vervangen door code met (achteraan) het commentaar van de patch.
+const swap75 = (file, start, end, to, tag) => ({file, from: cut(start, end, file), to: to + n75(tag)});
+// De ene ingang van Reis en Oefenen: kennismakingsaanbod, geparkeerde les terugzetten, actie, nazorg (de twee oude luisteraars op #journeyScreen).
+const TOPO_REIS = `/* BL-075a N1 */
+ // One entrance for the V3 screens Reis and Oefenen: no pressing of hidden V2 buttons. Order: offer the skipped introduction once,
+ // resume a suspended route lesson as is (verder only), do the action, then the aftercare of the old second listener.
+ const settle=()=>{
+  const opened=!isHome();if(views.reis&&(opened||state.route.active!==views.reis.active))views.reis=null;
+  if(state.mode==='route')return;
+  const v=views.oefenen;
+  if(v&&!opened&&state.current===v.current&&state.route===v.route)return;
+  views.oefenen=null;mode('route');if(opened)renderRouteTask();update();
+ };
+ const comeBack=()=>{const v=views.reis;if(valid(v)&&state.route.active===v.active&&(v.layout.includes('finishLayout')||(v.active&&!v.active.done))){views.reis=null;restore(v);return true;}return false;};
+ const begin=(act,resume)=>{
+  const run=()=>{act();settle();};
+  if(intro()==='skipped'&&!routeProgress()){setIntro('offered');return offerIntro(run);}
+  if(resume&&comeBack())return;
+  run();
+ };
+ const startLesson=(chapterId,kind)=>begin(()=>startRouteLesson(chapterId,kind),false);
+ root.TopoReis={
+  les:startLesson,
+  slim:()=>startLesson('smart','smart'),
+  verder:()=>begin(()=>{
+   const active=state.route.active,nextChapter=ROUTE_CHAPTERS.find(c=>TopoRoute.record(state.route,c.id).stage<3);
+   if(active&&!active.done)renderRouteTask();else if(nextChapter)startRouteLesson(nextChapter.id,TopoRoute.STAGES[TopoRoute.record(state.route,nextChapter.id).stage]);else startRouteLesson('smart','smart');
+  },true),
+  naarReis:()=>reis.onclick(),
+  naarOefenen:()=>practice.onclick()
+ };
+ // The old second listener also ran for every other button in the journey screen that does not stop the click (Reis tiles, chapter picture zoom): same aftercare.
+ // #routeContinue is excluded: its onclick already calls TopoReis.verder(), which does the aftercare itself.
+ journey.addEventListener('click',e=>{if(!e.target.closest('button:not(:disabled)')||e.target.closest('#routeContinue'))return;settle();});`;
+const REIS_PILL = `const pill=(label,run,glyph)=>{const b=btn('',e=>{e.stopPropagation();run();},'v3Btn primary');if(glyph)b.append(icon(glyph));b.append(make('span',null,label));return b;};
+  if(isActive){actions.append(pill('Ga verder · '+KIND[m.active.kind],()=>TopoReis.verder()));}
+  else if(!c.done){
+   const s=TopoRoute.STAGES[c.r.stage];
+   const viaContinue=!m.active&&c===m.next;
+   actions.append(pill(STAGE[s],()=>viaContinue?TopoReis.verder():TopoReis.les(c.id,s)));
+  }else{
+   const due=m.due.some(d=>d.id===c.id);
+   if(!c.gold)actions.append(pill('Verdien goud',()=>TopoReis.les(c.id,'gold'),'v3medal'));
+   else actions.append(due?pill('Opfrissen',()=>TopoReis.les(c.id,'review'),'v3again'):pill('Goud nog eens',()=>TopoReis.les(c.id,'gold'),'v3medal'));
+  }`;
+const REIS_PATCHES = [
+  // K1-K7: V2-kern. De verborgen kaarten en knoppen worden niet meer bijgewerkt of gemaakt; #routeContinue roept TopoReis.verder() aan.
+  wipe75(KERN, "$('#routeReview').classList.toggle(", "startRouteLesson(due[0].id,'review');", 'K1'),
+  swap75(KERN, "$('#routeContinue').onclick=()=>{", "else startRouteLesson('smart','smart')};", "$('#routeContinue').onclick=()=>TopoReis.verder();", 'K2'),
+  wipe75(KERN, "$('#smartStart').classList.toggle(", "(!active||active.done));", 'K3'),
+  wipe75(KERN, "TopoArt.update(ninoSlots.chapter,", "focusChapter.id)});", 'K4'),
+  wipe75(KERN, "const cards=$('#routeCards');cards.replaceChildren();", "' · herhalen en goud',finished);", 'K5'),
+  swap75(KERN, "$('#routeCards').after(daily);", "$('#routeCards').after(daily);", "$('#routeContinue').parentNode.after(daily);", 'K6'),
+  wipe75(KERN, "const smartButton=routeButton(", "smartButton.after(smartNote);", 'K7'),
+  // H1-H2: de markup van #routeReview en #routeCards.
+  wipe75(KAART_BODY, '<button id="routeReview"', '</button>', 'H1', '<!-- ', ' -->'),
+  wipe75(KAART_BODY, '<div id="routeCards">', '</div>', 'H2', '<!-- ', ' -->'),
+  // U1: de kaartillustratie (#chapterScene).
+  wipe75(NINO_ART, "slots.chapter=TopoArt.create(document,{},'scene');", "$('#routeCards').before(slots.chapter);", 'U1'),
+  // N1-N4: nino-v2.js: één ingang in plaats van de twee luisteraars; het aanbod krijgt een functie; kaarten ordenen en waarnemer weg.
+  {file: NINO_V2, from: cut("journey.addEventListener('click',e=>{\n  const b=e.target.closest('button:not(:disabled)');if(!b||bypass)return;", "if(opened)renderRouteTask();update();\n });", NINO_V2), to: TOPO_REIS},
+  swap75(NINO_V2, "const go=()=>{bypass=true;", "finally{bypass=false;}};", 'const go=()=>target();', 'N2'),
+  wipe75(NINO_V2, "const cards=document.querySelector('#routeCards');", "card.prepend(image('chapter'+i,'chapterPicture'));});", 'N3'),
+  wipe75(NINO_V2, "new MutationObserver(update).observe(document.querySelector('#routeCards'),{childList:true});", "{childList:true});", 'N4'),
+  // R1-R5: reis.js: geen v2Card meer; elke knop start de les via TopoReis.
+  wipe75(REIS_JS, "const v2Card=id=>$('#routeCards", '"]\');', 'R1'),
+  swap75(REIS_JS, "press(()=>v2Card(c.id)?.querySelectorAll('.routeStep')[n]),'v3StepRow'", "press(()=>v2Card(c.id)?.querySelectorAll('.routeStep')[n]),'v3StepRow'", "e=>{e.stopPropagation();TopoReis.les(c.id,s);},'v3StepRow'", 'R2'),
+  swap75(REIS_JS, "const pill=(label,find,glyph)=>", "'v3medal'));\n  }", REIS_PILL, 'R3'),
+  swap75(REIS_JS, "press(()=>v2Card(c.id)?.querySelectorAll('.routeStep')[n]));b.append(", "[n]));b.append(", "e=>{e.stopPropagation();TopoReis.les(c.id,s);}/* BL-075a R4 */);b.append(", 'R4'),
+  swap75(REIS_JS, "press,v2Card,v2Nav,", "press,v2Card,v2Nav,", 'press,/* BL-075a R5 */v2Nav,', 'R5'),
+  // S1-S6: shell.js: de navigatie en Start rechtstreeks op TopoReis.
+  swap75(SHELL_JS, "V.v2Nav('Reis')?.click();", "V.v2Nav('Reis')?.click();", 'TopoReis.naarReis();', 'S1'),
+  swap75(SHELL_JS, "if(suspended==='oefenen'&&FREE.includes(state.mode)){suspended=null;return V.v2Nav('Oefenen')?.click();}", "return V.v2Nav('Oefenen')?.click();}", "if(suspended==='oefenen'&&FREE.includes(state.mode)){suspended=null;return TopoReis.naarOefenen();}", 'S2'),
+  swap75(SHELL_JS, "if(suspended==='smart'&&state.route?.active?.kind==='smart'&&!state.route.active.done){suspended=null;return $('#routeContinue')?.click();}", "return $('#routeContinue')?.click();}", "if(suspended==='smart'&&state.route?.active?.kind==='smart'&&!state.route.active.done){suspended=null;return TopoReis.verder();}", 'S3'),
+  swap75(SHELL_JS, "if(suspended==='toets'&&state.mode==='exam'&&!state.examEnded){suspended=null;return V.v2Nav('Oefenen')?.click();}", "return V.v2Nav('Oefenen')?.click();}", "if(suspended==='toets'&&state.mode==='exam'&&!state.examEnded){suspended=null;return TopoReis.naarOefenen();}", 'S4'),
+  swap75(SHELL_JS, "if(pick.form==='smart'){show('reis');return $('#smartStart')?.click();}", "legacyTab(pick.form)?.click();", "if(pick.form==='smart'){show('reis');return TopoReis.slim();}\n  ui.view='reis';\n  TopoReis.naarOefenen();\n  mode(pick.form);", 'S5'),
+  wipe75(SHELL_JS, "const legacyTab=m=>", "+'\"]');", 'S6')
+];
 export const SCREEN_PATCHES = [
   // L1-L3: de lesstappen starten de les rechtstreeks op de motor (startRouteLesson, dezelfde functie als de routekaart), niet via een klik op de verborgen routekaart.
   (() => { const from = cut("press(()=>v2Card(m.c.id)?.querySelectorAll('.routeStep')[n])", "[n])", LES_JS); return {file: LES_JS, from, to: 'e=>{e.stopPropagation();startRouteLesson(m.c.id,stage)}'}; })(),
@@ -161,13 +245,15 @@ export const SCREEN_PATCHES = [
   dropIn(CSS_DISCOVERY, '{display:block!important}.routeLessonLayout .routeMapDock{display:none}.routeLessonLayout .mapTools{display:flex}', '.routeLessonLayout .mapTools{display:flex}', '.routeLessonLayout .routeMapDock{display:none}', 'C6'),
   wipe(CSS_DISCOVERY, '.routeMapDock>.atlasOptions{display:inline-block}', '.routeMapDock>.atlasOptions{display:inline-block}', 'C7'),
   dropIn(CSS_FOCUS, 'body[data-focus-mode="true"] #routeMapDock,', 'body[data-focus-mode="true"] #routeMapDock,', 'body[data-focus-mode="true"] #routeMapDock,', 'C8'),
-  wipe(CSS_SCHOOLBLAD, '.schoolbladDockButton{margin-top:10px}', '.schoolbladDockButton{margin-top:10px}', 'C9')
-
+  wipe(CSS_SCHOOLBLAD, '.schoolbladDockButton{margin-top:10px}', '.schoolbladDockButton{margin-top:10px}', 'C9'),
+  ...REIS_PATCHES
 ];
 // Herkenning (gesneden uit de bron) van een tekst die een V3-bestand bevat; patches op zo'n bestand gelden alleen als de tekst het bevat.
 const FILE_MARKS = {
   [TOETS_JS]: cut('const KEY=', ';', TOETS_JS),
-  [LES_JS]: cut('function setupV3Les()', '{', LES_JS)
+  [LES_JS]: cut('function setupV3Les()', '{', LES_JS),
+  [REIS_JS]: cut('function setupV3Reis()', '{', REIS_JS),
+  [SHELL_JS]: cut('function setupV3Shell()', '{', SHELL_JS)
 };
 
 // Alle patchlijsten in toepassingsvolgorde (latere patches komen hier bij).
@@ -212,6 +298,7 @@ function applyPatch(text, {from, to}, n) {
 // Past alleen de patches toe die bij dit bestand horen; elk ander bestand blijft ongewijzigd.
 export function applyCandidateFile(path, text) {
   let out = text;
-  ALL_PATCHES.forEach((patch, n) => { if (patch.file === path) out = applyPatch(out, patch, n + 1); });
+  // BL-075a: een tekst zonder de herkenning van reis.js of shell.js (zoals de dummytekst in tests/core/storage-parity.test.mjs) blijft ongewijzigd.
+  ALL_PATCHES.forEach((patch, n) => { if (patch.file === path && (![REIS_JS, SHELL_JS].includes(path) || out.includes(FILE_MARKS[path]))) out = applyPatch(out, patch, n + 1); });
   return out;
 }

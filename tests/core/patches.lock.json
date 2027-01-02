@@ -425,5 +425,180 @@
   "fromSha256": "c56d76cf1c6d7a98015f6d8c95062e29b0955bae1b950f25c9a02572568fe361",
   "toSha256": "7973ee4b6e4915338cf5b6bad6d5c9cb983906bdb44d316401c1ae5ee01e986f",
   "fromBytes": 38
+ },
+ {
+  "n": 62,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "15e87358f7059f7cddc91d3832b6142e620148eccc02ffe0202fd6fe7a11ba8c",
+  "toSha256": "caebecc826799fe7e8ec91ffd2546a0c8c68886bf592deb14532de378f10a8a7",
+  "fromBytes": 223
+ },
+ {
+  "n": 63,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "3b1502bc2321bec1f6b00333df7751f439295734f03563ad66b47ec33a970ddf",
+  "toSha256": "21cfdbb2d084ef9c40b1c4655fb5a946fb53f719c1fb9f7a6c89b68a4286778a",
+  "fromBytes": 237
+ },
+ {
+  "n": 64,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "35f8b7b0235dc6eb52ee0c05169f715237b70dfb5e30ed5331e71c51e855d91c",
+  "toSha256": "a440393226d1e6580a0d0b1c983d885343f7b68b1dc2e1755fe5aeef4ac2c0f4",
+  "fromBytes": 81
+ },
+ {
+  "n": 65,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "d1129665147b0aa82929cd992501eed7f3782c3157349b8b805c30f2ffbea606",
+  "toSha256": "ed0cd029e1ecdb7b34a27ead59fa4c3a19c94d13241192ef6bae12c3a4701ca2",
+  "fromBytes": 147
+ },
+ {
+  "n": 66,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "f296f3727600e9d6f343d37e563ed2e47f6833cf1c1ac1ec5b07b7db8ea5191f",
+  "toSha256": "4bede78c101a8e4e9f5bc6b19d13c2d6d23ff35c25648cda80d1535a9d702d76",
+  "fromBytes": 3534
+ },
+ {
+  "n": 67,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "135d2b83cb8c789519124468908f3dc9d6972c668f18aab660965b9a55ac767b",
+  "toSha256": "aec10a479202b551d7c4ab636998aecd4dabdd98fe9cb8ce5844cb37bde010f7",
+  "fromBytes": 30
+ },
+ {
+  "n": 68,
+  "file": "src/v2/scripts/05-app-kern.js",
+  "fromSha256": "900e5a00ee2bdcea13082d69aa0a542a82fb0bfe23e54e2931bf77154c404418",
+  "toSha256": "0a348dc3e2dbe660b13fa471d591a04afb66977c082b45c4b854478405beb652",
+  "fromBytes": 413
+ },
+ {
+  "n": 69,
+  "file": "src/v2/markup/01-body-voor-kaart.html",
+  "fromSha256": "c7537756a956fe25694ebfdb607ed59c8bc31f25956355c3bb8f94cc51f09c4d",
+  "toSha256": "34d82eb2609f9ec23bdfbc9bedcbaa6c241bee8d49bf9c75a3ad519b463d9ec1",
+  "fromBytes": 56
+ },
+ {
+  "n": 70,
+  "file": "src/v2/markup/01-body-voor-kaart.html",
+  "fromSha256": "dade8863010fa0e682ff61f345709f111dbdb49098088e11814aa474fa4387b4",
+  "toSha256": "01694ad46af7dc0f83e469414c0f2c77e5a28079c9162f2d9415149cb9710440",
+  "fromBytes": 27
+ },
+ {
+  "n": 71,
+  "file": "scripts/nino-art-ui.js",
+  "fromSha256": "6c933628271503c9f2d4431a4913b255ec4e9c81f3d422564890ff0f254868f5",
+  "toSha256": "dbdc58285cbce019bdd99ce11fa27f4beca3023c597c2432632d9c7a77b816db",
+  "fromBytes": 121
+ },
+ {
+  "n": 72,
+  "file": "scripts/nino-v2.js",
+  "fromSha256": "b66ba795e1040901ee07308e223319f66cefe71ad67f0f4304684e89e9d1da54",
+  "toSha256": "2e749a3e3e94b6dda335394c60d40a6d39200c386b943f8fbda6ef3dd0ff4941",
+  "fromBytes": 1221
+ },
+ {
+  "n": 73,
+  "file": "scripts/nino-v2.js",
+  "fromSha256": "3c6dbd300620fcb8b90f6bd2866b33653268f7d3ffa76190459d4b57305e82d7",
+  "toSha256": "0d8c6e74a7b5c1a4a796d32af1a779f489d3927693d183eb71f6bd513cbf5c1d",
+  "fromBytes": 92
+ },
+ {
+  "n": 74,
+  "file": "scripts/nino-v2.js",
+  "fromSha256": "90fa1882d43b87190fe6e850606bbc56ffb59a9d3de71ab0a4f8521aa4ae943a",
+  "toSha256": "3c28ea8fe9fddbe9bb3da54e64f562b8454b77aaa666b516d6b242aa5b2a6e19",
+  "fromBytes": 612
+ },
+ {
+  "n": 75,
+  "file": "scripts/nino-v2.js",
+  "fromSha256": "d16a70dcd3208301c96bbfa693634e8105f39a283ab407807b42ef42a9ab03a3",
+  "toSha256": "a47680e57c08d78d78af266cc7b4e306608dea8242a2a401bcd7048002554c70",
+  "fromBytes": 93
+ },
+ {
+  "n": 76,
+  "file": "scripts/v3/reis.js",
+  "fromSha256": "9c9caeb95fed5f61eef36083e700a77556d7c694b902174e7f820ec4246fea32",
+  "toSha256": "2702f44d0acb59a96c09a0d8c7b49cc1d384fe2328fa5a8c31037cda7c7f2098",
+  "fromBytes": 65
+ },
+ {
+  "n": 77,
+  "file": "scripts/v3/reis.js",
+  "fromSha256": "1fc24d3cd5eec2672b85de19c89db4fa2c186bd7c68973e003728a44cf2724db",
+  "toSha256": "6f6b6fe835ec1fe4e758c1c9779aa7d863394442b5d57978d45f22e1ba6991c7",
+  "fromBytes": 70
+ },
+ {
+  "n": 78,
+  "file": "scripts/v3/reis.js",
+  "fromSha256": "1a69d564db714234b912b802e4fd304a28b521945f393245c149a9a308f6ce35",
+  "toSha256": "45b67dfe1b89692c9509d508bd03dccb40e55240c1032d24dc506d2f29641349",
+  "fromBytes": 854
+ },
+ {
+  "n": 79,
+  "file": "scripts/v3/reis.js",
+  "fromSha256": "88418bb6ecd8f6769e08b8cba57636134b5e08fea6151a16c6e5beae074397d2",
+  "toSha256": "dc3dabe9c3bba4845655dc9055da15d666df19ea491b6fe025c42edfcee87c7c",
+  "fromBytes": 69
+ },
+ {
+  "n": 80,
+  "file": "scripts/v3/reis.js",
+  "fromSha256": "347d1dbee3c7670f8dfeb317440ea31e5c721e02dec3a9dd29c57f04200709c4",
+  "toSha256": "ac6bb928be0b2069b726746f10d74eedd5e502cbfa0baf00bb8d08de9c23d864",
+  "fromBytes": 19
+ },
+ {
+  "n": 81,
+  "file": "scripts/v3/shell.js",
+  "fromSha256": "f7e483a0cfc352a109bec0d51e208edd2bba4392acf36159a47aa48cddaa995c",
+  "toSha256": "bdc8c5b0d1287a583dd875f4801d969cfe36e9fef20b42d97ec21f1e7ff7490e",
+  "fromBytes": 25
+ },
+ {
+  "n": 82,
+  "file": "scripts/v3/shell.js",
+  "fromSha256": "dbec7cabf1303f3966a54242b0d02563e38095355b4d3968ba869fe7b785bf33",
+  "toSha256": "0b17946b52ec3f6938bcaac2c35b5fdbe8c7e9e85e13cf2a7dfb35eecd479290",
+  "fromBytes": 104
+ },
+ {
+  "n": 83,
+  "file": "scripts/v3/shell.js",
+  "fromSha256": "65138166d97eac4317dfee491657ea917f6ef05b1b927fd39860983071528eea",
+  "toSha256": "4dbd405e9ec6c4e6fff13964b754ab7ea44b62feb0b831322368f852df16dec2",
+  "fromBytes": 139
+ },
+ {
+  "n": 84,
+  "file": "scripts/v3/shell.js",
+  "fromSha256": "8c5f9aed0dcd082e747b775771088a93de6a900a8ee29b94b867aa4dacadd85b",
+  "toSha256": "de3e9221a9bdb103dc2c4ac50fbbb300bf2cce78a5bc05d6c2f71771eaa6f5ff",
+  "fromBytes": 114
+ },
+ {
+  "n": 85,
+  "file": "scripts/v3/shell.js",
+  "fromSha256": "544d9f982e2bb66806cab498ad6001c594b825fe88edd3c76748d4388441f4b4",
+  "toSha256": "6156fe1fcd729e80937497b441feba5c650cd451f4fd13932d084b8d2b85cfc1",
+  "fromBytes": 153
+ },
+ {
+  "n": 86,
+  "file": "scripts/v3/shell.js",
+  "fromSha256": "7bca9bd59c5a13b65cec69c02790cc619c57c2878f3e7c2b9886a54abbda8442",
+  "toSha256": "d19e71608e2927b6a367bc885bd0f994130244d4116872d4670b618f9d7ac47f",
+  "fromBytes": 57
  }
 ]

@@ -16,6 +16,7 @@ const hook = () => { confirms = 0; a.w.confirm = () => { confirms++; return conf
 hook();
 const trace = [];
 const extra = {};
+const counts = {}; // BL-075a: aantallen verborgen elementen (crit. 5); apart van `extra`, want referentie en kandidaat verschillen hier bewust
 
 // Het spoor van crit. 2-6. `c` (het hoofdstukobject) blijft weg: dat is geen opslag of weergave.
 function snap(label) {
@@ -39,8 +40,20 @@ function snap(label) {
         data: Object.fromEntries(Object.entries(a.d.body.dataset).filter(([k]) => k.startsWith('v3')).sort()),
         confirms,
         focus: a.d.activeElement?.id || a.d.activeElement?.tagName || null,
-        ...extended()
+        ...extended(),
+        reis: reisState()
     });
+}
+// BL-075a: het veld `reis` in het spoor (crit. 2, 3): tekst, label en disabled van alle knoppen in .v3Panel; per .v3Row data-state, aria-pressed en
+// aria-current; de tab (body.dataset.v3Tab); bestaat het kennismakingsaanbod (dialog.ninoIntroOffer) en staat het open.
+function reisState() {
+    const panel = a.q('.v3Panel'), offer = a.q('dialog.ninoIntroOffer');
+    return {
+        buttons: panel ? [...panel.querySelectorAll('button')].map(b => ({text: b.textContent, label: b.getAttribute('aria-label'), disabled: b.disabled})) : null,
+        rows: [...a.d.querySelectorAll('.v3Row')].map(r => ({state: r.dataset.state ?? null, pressed: r.getAttribute('aria-pressed'), current: r.getAttribute('aria-current')})),
+        tab: a.d.body.dataset.v3Tab ?? null,
+        offer: offer ? {open: offer.open} : null
+    };
 }
 // BL-073b: uitbreiding van het spoor (crit. 2-5). Het id van de goudteller (routeLessonCount tegen ninoGoldCount) en het anker van de
 // pizzameter (routeLessonBar tegen freeCoach) staan bewust niet in het spoor: ze zijn genormaliseerd (crit. 4).
@@ -110,6 +123,11 @@ async function laterIfStamp(label) {
 }
 const finishGo = async label => { a.q('#finishScreen button.primary').click(); await settle(label); };
 const ok = () => 'ok';
+// BL-075a: een verse boot (met eigen beginopslag of een bewaarde opslag) binnen één scenario, en de pil van de gekozen halte.
+const reboot = async (extraStorage, saved) => { a.close(); a = await boot(null, {storage: saved ?? extraStorage}); hook(); };
+const pill = () => a.q('.v3Panel .v3Actions button');
+const GEWEEST = ['#routeCards', '.routeCard', '#routeReview', '#smartStart', '.smartNote', '#chapterScene'], HEEL = ['#routeContinue', '#groupSelect', '#dailyGoal', 'details.mastery'];
+const count75 = label => { counts[label] = {weg: Object.fromEntries(GEWEEST.map(sel => [sel, a.d.querySelectorAll(sel).length])), heel: Object.fromEntries(HEEL.map(sel => [sel, a.d.querySelectorAll(sel).length]))}; };
 const bar = stage => a.q(`.v3LesBar .v3LesStep[data-stage="${stage}"]`);
 const goldBtn = () => a.q('.v3LesBar .v3LesGoldBtn');
 const active = () => a.json('state.route.active&&{chapterId:state.route.active.chapterId,kind:state.route.active.kind,index:state.route.active.index,done:state.route.active.done}');
@@ -254,12 +272,147 @@ const SCENARIOS = {
         // Deels bewaard: één (foute) antwoord van een ronde van zes; de rondegegevens blijven onbekend (een onbekende ronde telt niet als bekend).
         a.ev('state.route.active.answers=[{ok:false}];renderRouteResult()'); await settle('R14 zonder answers (deels)');
     },
+    // BL-075a V1-V9 (crit. 2 en 3): Reis en Oefenen. Alleen via de V3-knoppen, zoals een kind; referentie naast kandidaat.
+    async V1() { // kennismaking `skipped`, geen voortgang
+        const SKIPPED = {'topo-nino-intro-v1': 'skipped'};
+        const offerBtn = text => [...a.d.querySelectorAll('dialog.ninoIntroOffer button')].find(b => b.textContent.trim() === text);
+        // (a) pil -> aanbod -> Start meteen -> les; terug en opnieuw: geen aanbod
+        await reboot(SKIPPED); a.w.TOPO_V3.go('reis'); await settle('a Reis');
+        pill().click(); await settle('a aanbod'); extra.aOffer = !!a.q('dialog.ninoIntroOffer'); extra.aIntro = a.w.localStorage.getItem('topo-nino-intro-v1');
+        offerBtn('Start meteen').click(); await settle('a les'); extra.aActive = active(); extra.aIntro2 = a.w.localStorage.getItem('topo-nino-intro-v1');
+        a.w.TOPO_V3.go('reis'); await settle('a terug naar Reis'); pill().click(); await settle('a opnieuw'); extra.aAgain = {offer: !!a.q('dialog.ninoIntroOffer'), active: active()};
+        // (b) pil -> Maak kennis -> opslaan -> les
+        await reboot(SKIPPED); a.w.TOPO_V3.go('reis'); await settle('b Reis');
+        pill().click(); await settle('b aanbod'); offerBtn('Maak kennis met Nino').click(); await settle('b profiel');
+        const dlg = a.q('dialog.ninoProfile'); extra.bProfile = !!dlg;
+        const name = dlg.querySelector('input:not([type=radio]):not([type=checkbox])'); name.value = 'Bo';
+        dlg.querySelector('form').dispatchEvent(new a.w.Event('submit', {cancelable: true, bubbles: true})); await settle('b opgeslagen');
+        extra.bActive = active(); extra.bIntro = a.w.localStorage.getItem('topo-nino-intro-v1'); extra.bProfileSaved = a.w.localStorage.getItem('topo-nino-profile-v1');
+        // (c) Oefenen > Slim rondje -> aanbod -> les
+        await reboot(SKIPPED); a.w.TOPO_V3.go('oefenen'); await settle('c Oefenen');
+        a.q('.v3FormBtn[data-form="smart"]').click(); await settle('c Slim rondje'); a.q('.v3Start').click(); await settle('c aanbod');
+        extra.cOffer = !!a.q('dialog.ninoIntroOffer'); offerBtn('Start meteen').click(); await settle('c les'); extra.cActive = active();
+    },
+    async V2() { // de pil in elke toestand
+        const states = [
+            ['stap 0', 'TopoRoute.record(state.route,"city1").stage=0'],
+            ['stap 1', 'TopoRoute.record(state.route,"city1").stage=1'],
+            ['stap 2', 'TopoRoute.record(state.route,"city1").stage=2'],
+            ['Verdien goud', 'TopoRoute.record(state.route,"city1").stage=3'],
+            ['Goud nog eens', 'const r=TopoRoute.record(state.route,"city1");r.stage=3;r.goldAt=1;r.nextReviewAt=Date.now()+86400000*5'],
+            ['Opfrissen', 'const r=TopoRoute.record(state.route,"city1");r.stage=3;r.goldAt=1;r.nextReviewAt=1']
+        ];
+        count75('boot');
+        for (const [label, code] of states) {
+            await reboot({});
+            a.ev(`${code};state.route=TopoRoute.restore(state.route,ROUTE_CHAPTERS);renderRouteHome()`);
+            a.w.TOPO_V3.ui.selected = 'city1'; a.w.TOPO_V3.render(); a.w.TOPO_V3.go('reis'); await settle(`V2 ${label} Reis`);
+            extra[`${label} pil`] = pill().textContent;
+            pill().click(); await settle(`V2 ${label} pil`); extra[label] = active();
+        }
+        count75('naV2');
+    },
+    async V3() { // herhaalknop op een klare halte: zonder actieve les, en met een actieve les bij confirm nee en ja
+        const again = n => [...a.d.querySelectorAll('.v3Panel .v3Again button')][n];
+        const toReis = async label => { a.w.TOPO_V3.ui.selected = 'city1'; a.w.TOPO_V3.render(); a.w.TOPO_V3.go('reis'); await settle(label); };
+        a.ev('TopoRoute.record(state.route,"city1").stage=3;state.route=TopoRoute.restore(state.route,ROUTE_CHAPTERS);renderRouteHome()');
+        await toReis('V3 Reis'); extra.knoppen = [...a.d.querySelectorAll('.v3Panel .v3Again button')].map(b => b.getAttribute('aria-label'));
+        again(1).click(); await settle('V3 zonder les: herhaal Aanwijzen'); extra.zonder = active();
+        for (const [flag, label] of [[false, 'nee'], [true, 'ja']]) {
+            await toReis(`V3 ${label} Reis`); confirmAnswer = flag; confirms = 0;
+            again(0).click(); await settle(`V3 ${label}: herhaal Ontdekken`); extra[label] = {active: active(), confirms};
+            confirms = 0;
+        }
+    },
+    async V4() { // namen schrijven met concept en selectie -> Reis -> Ga verder
+        const conceptThenBack = async label => {
+            const input = a.q('#answer'); input.value = 'Ro'; input.focus(); input.setSelectionRange(0, 1, 'backward'); await settle(`${label} concept`);
+            a.w.TOPO_V3.go('reis'); await settle(`${label} Reis`); extra[`${label} pil`] = pill().textContent; pill().click(); await settle(`${label} Ga verder`);
+        };
+        await start('write', 2); await settle('start'); await conceptThenBack('V4 a');
+        answer(a, {ok: false}); await settle('V4 fout antwoord'); await conceptThenBack('V4 b');
+        await playToPause(ok, 'V4 c'); a.w.TOPO_V3.go('reis'); await settle('V4 c Reis'); pill().click(); await settle('V4 c Ga verder');
+    },
+    async V5() { // resultaatscherm -> Reis -> startpil van de volgende les (viaContinue), en nog een keer
+        await start('discover', 0); await settle('start'); await play(ok, 'V5');
+        for (let n = 0; n < 2; n++) {
+            a.w.TOPO_V3.go('reis'); await settle(`V5 Reis ${n}`); extra[`pil ${n}`] = pill().textContent; pill().click(); await settle(`V5 startpil ${n}`); extra[`actief ${n}`] = active();
+        }
+        await finishGo('V5 volgende les'); await settle('V5 les'); extra.daarna = active();
+    },
+    async V6() { // vrij oefenen, vraag 3 -> Reis -> les starten -> Reis -> tab Oefenen
+        a.w.TOPO_V3.shell.practice('point', 'city2'); await settle('V6 start');
+        for (let n = 0; n < 2; n++) { answer(a, {ok: true}); await settle(`V6 ${n} antwoord`); a.q('#next').click(); await settle(`V6 ${n} volgende`); }
+        a.w.TOPO_V3.go('reis'); await settle('V6 Reis'); pill().click(); await settle('V6 les gestart'); extra.les = active();
+        a.w.TOPO_V3.go('reis'); await settle('V6 Reis 2'); a.w.TOPO_V3.go('oefenen'); await settle('V6 tab Oefenen');
+        a.w.TOPO_V3.go('oefenen'); await settle('V6 tab Oefenen opnieuw');
+    },
+    async V7() { // actieve les én geparkeerd vrij oefenen -> Reis -> andere les (confirm nee) -> tab Oefenen: dezelfde vrije vraag
+        await start('point', 1); await settle('V7 les');
+        a.w.TOPO_V3.shell.practice('point', 'city2'); await settle('V7 vrij'); extra.vrij = a.ev('state.current.id');
+        const again = n => [...a.d.querySelectorAll('.v3Panel .v3Again button')][n];
+        for (const [flag, label] of [[false, 'nee'], [true, 'ja']]) {
+            a.w.TOPO_V3.go('reis'); await settle(`V7 ${label} Reis`); confirmAnswer = flag; confirms = 0;
+            again(0).click(); await settle(`V7 ${label} andere les`); extra[`${label} actief`] = active(); extra[`${label} confirms`] = confirms;
+            a.w.TOPO_V3.go('oefenen'); await settle(`V7 ${label} tab Oefenen`); extra[`${label} vraag`] = a.ev('state.current?.id ?? null'); extra[`${label} modus`] = a.ev('state.mode');
+        }
+    },
+    async V8() { // Oefenen: elke vorm met elke groep, telkens 4 vragen, in één proces (de toevalsstroom loopt door)
+        a.ev("state.mistakes=['city-1','city-2','city-3','city-8','area-a'];persist()"); a.w.TOPO_V3.render();
+        const ids = {}; count75('boot');
+        for (const form of ['learn', 'point', 'write']) for (const group of ['city2', 'rivers', 'all', 'mistakes']) {
+            const tag = `${form} ${group}`;
+            a.w.TOPO_V3.go('oefenen'); await settle(`V8 ${tag} keuze`);
+            a.q(`.v3FormBtn[data-form="${form}"]`).click(); await settle(`V8 ${tag} vorm`);
+            a.q(`.v3OefGroep .v3Chip[data-group="${group}"]`).click(); await settle(`V8 ${tag} groep`);
+            a.q('.v3Start').click(); await settle(`V8 ${tag} start`);
+            ids[tag] = [];
+            for (let n = 0; n < 4; n++) {
+                // Ontdekken toont de plek in #learnPrompt (id op de gekozen knop van #learnList) en gaat door met #learnNext; de andere vormen lezen state.current.
+                ids[tag].push(form === 'learn' ? (a.q('#learnList button.selected')?.dataset.id ?? null) : a.ev('state.current?.id ?? null'));
+                if (form === 'learn') { (extra.learnPrompts ??= {})[tag] = [...(extra.learnPrompts[tag] ?? []), a.q('#learnPrompt').textContent]; a.q('#learnNext').click(); }
+                else { answer(a, {ok: n !== 2}); await settle(`V8 ${tag} ${n} antwoord`); a.q('#next').click(); }
+                await settle(`V8 ${tag} ${n} volgende`);
+            }
+        }
+        extra.ids = ids; count75('naV8');
+        // dan een andere vorm zonder herstart: van Aanwijzen naar Namen schrijven met dezelfde groep
+        a.w.TOPO_V3.go('oefenen'); a.q('.v3FormBtn[data-form="point"]').click(); a.q('.v3Start').click(); await settle('V8 wissel: Aanwijzen');
+        a.w.TOPO_V3.go('oefenen'); a.q('.v3FormBtn[data-form="write"]').click(); a.q('.v3Start').click(); await settle('V8 wissel: Namen schrijven');
+        extra.wissel = a.ev('state.current?.id ?? null');
+    },
+    async V9() { // slim rondje, vraag 2 -> Reis -> tab Oefenen: zelfde vraag; en een herstart met opslag -> pil
+        a.ev("for(const mode of ['point','write'])for(let n=0;n<2;n++)TopoRoute.track(state.route,'city-1',mode,true,Date.now())");
+        a.w.TOPO_V3.go('oefenen'); await settle('V9 Oefenen'); a.q('.v3FormBtn[data-form="smart"]').click(); a.q('.v3Start').click(); await settle('V9 start');
+        answer(a, {ok: true}); await settle('V9 0 antwoord'); a.q('#next').click(); await settle('V9 vraag 2'); extra.vraag2 = a.ev('state.current.id');
+        a.w.TOPO_V3.go('reis'); await settle('V9 Reis'); a.w.TOPO_V3.go('oefenen'); await settle('V9 tab Oefenen'); extra.terug = a.ev('state.current.id');
+        const saved = a.storage(); await reboot({}, saved);
+        a.w.TOPO_V3.go('reis'); await settle('V9 herstart Reis'); extra.pil = pill().textContent; pill().click(); await settle('V9 pil na herstart'); extra.na = active();
+    },
+    async V10() { // de nazorg van de oude luisteraar voor knoppen zonder stopPropagation: Oefenen Start, tab Reis, Instellingen > wis, halte, afbeelding en tegel, tab Oefenen
+        const mode = label => { extra[label] = a.ev('state.mode'); };
+        a.w.Element.prototype.animate = function () { return {finished: Promise.resolve(), cancel() {}, addEventListener() {}, onfinish: null}; }; // jsdom kent animate niet (afbeelding groot)
+        a.w.TOPO_V3.shell.practice('point', 'city2'); await settle('V10 vrij oefenen'); mode('na start');
+        a.w.TOPO_V3.go('reis'); await settle('V10 tab Reis'); mode('na tab Reis');
+        a.w.TOPO_V3.go('instellingen'); await settle('V10 Instellingen');
+        a.q('#resetAll').click(); await settle('V10 wis voortgang bevestigd'); mode('na wissen');
+        a.q('dialog.ninoSettings').close(); await settle('V10 Instellingen dicht'); mode('na Escape');
+        a.w.TOPO_V3.ui.selected = 'city1'; a.w.TOPO_V3.render(); await settle('V10 halte');
+        const zoom = a.q('.v3Panel .v3SceneZoom'); extra.zoomKnop = !!zoom;
+        if (zoom) { zoom.click(); await settle('V10 afbeelding groot'); a.d.dispatchEvent(new a.w.KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true})); await settle('V10 afbeelding dicht'); }
+        mode('na afbeelding');
+        a.w.TOPO_V3.go('rewards'); await settle('V10 Beloningen');
+        const tile = a.q('.v3TileGold'); extra.tegel = !!tile;
+        if (tile) { tile.click(); await settle('V10 tegel'); a.d.querySelectorAll('dialog[open]').forEach(d => d.close()); await settle('V10 tegel dicht'); }
+        mode('na tegel');
+        a.w.TOPO_V3.go('oefenen'); await settle('V10 tab Oefenen'); mode('na tab Oefenen');
+    },
     async R15() { await start('gold', 3); await settle('start'); await playToPause(ok, 'R15'); }
 };
 const [name, arg] = scenario.split(':');
 if (!SCENARIOS[name]) throw new Error('onbekend scenario ' + scenario);
 await SCENARIOS[name](arg === undefined ? undefined : Number(arg));
-const out = {engine, scenario, trace, extra, errors: [...a.errors]};
+const out = {engine, scenario, trace, extra, counts, errors: [...a.errors]};
 a.close();
 // Pas afsluiten als de pijp leeg is: een groot spoor wordt anders afgekapt.
 process.stdout.write(JSON.stringify(out) + '\n', () => process.exit(0));
